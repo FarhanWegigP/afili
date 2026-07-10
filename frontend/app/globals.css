@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --grad-main: linear-gradient(135deg, #ff0050 0%, #ff2d78 45%, #7b2ff7 100%);
+  --grad-accent: linear-gradient(135deg, #25f4ee 0%, #7b2ff7 100%);
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink font-sans antialiased;
+  }
+}
+
+@layer components {
+  .bg-grad-main {
+    background-image: var(--grad-main);
+  }
+  .bg-grad-accent {
+    background-image: var(--grad-accent);
+  }
+  /* Gradient text — dipakai di 1 kata H1 & judul (eksplisit diminta brief). */
+  .text-grad {
+    background-image: var(--grad-main);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Reveal fade-up dipegang motion (whileInView). Reduced motion dihormati di komponennya.
+   Blob dekoratif pakai animasi float; matikan saat user minta reduce. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-float-slow {
+    animation: none !important;
+  }
+}
