@@ -1,0 +1,185 @@
+/**
+ * Bentuk data script + semua turunannya. Sengaja dipisah dari store.ts: modul
+ * ini nol dependensi React Native, jadi bisa dites langsung pakai node.
+ */
+import { addDays, todayISO, toISO } from './date';
+import type { Draft } from './prompt';
+
+export type Script = Draft & {
+  id: string;
+  produk: string;
+  kategori: string;
+  /** id tone card: fun | racun | storytelling | edukatif | formal */
+  tone: string;
+  /** detik */
+  durasi: number;
+  /** 'YYYY-MM-DD' jadwal shooting */
+  date: string;
+  /** udah direkam belum */
+  shot: boolean;
+  /** file video hasil rekaman (cache app; aslinya udah disalin ke galeri) */
+  videoUri?: string;
+  /** kapan ditandai selesai direkam — dipakai quest harian & streak */
+  shotAt?: number;
+  /** potongan yang dipilih user di preview, dalam detik */
+  trimStart?: number;
+  trimEnd?: number;
+  createdAt: number;
+};
+
+export type NewScript = Omit<Script, 'id' | 'shot' | 'createdAt'>;
+
+/** Urutan bagian script buat ditampilkan. */
+export const SECTIONS = [
+  ['Hook', 'hook'],
+  ['Alur', 'body'],
+  ['Product Reveal', 'reveal'],
+  ['CTA', 'cta'],
+] as const;
+
+export const asPlainText = (s: Script) =>
+  SECTIONS.map(([label, field]) => `${label.toUpperCase()}\n${s[field]}`).join('\n\n');
+
+export const byDate = (scripts: Script[], date: string) =>
+  scripts.filter((s) => s.date === date).sort((a, b) => a.createdAt - b.createdAt);
+
+export const countsByDate = (scripts: Script[]) => {
+  const m: Record<string, number> = {};
+  for (const s of scripts) m[s.date] = (m[s.date] ?? 0) + 1;
+  return m;
+};
+
+// ---------------------------------------------------------------------------
+// Quest
+//
+// Board: "streak feature -> setiap orang slesaiin daily task nambah streak 1",
+// "milestone streak setiap minggu -> dapet discount subscription bulan
+// selanjutnya", "daily quest: create video script, record video".
+// Jadi yang dihitung HARIAN, bukan total sepanjang masa.
+// ---------------------------------------------------------------------------
+
+const day = (ms: number) => toISO(new Date(ms));
+
+type Hari = { dibuat: number; direkam: number };
+
+/**
+ * Rekap per tanggal, sekali jalan.
+ *
+ * Dulu `streakOf` manggil `dailyQuest` 400 kali dan tiap panggilan nyaring
+ * seluruh array dua kali — O(400N) tiap kali Home render, dan Home manggil ini
+ * lewat tiga jalan (stats, weeklyQuest, questPct). Sekarang O(N + 400).
+ */
+function rekap(scripts: Script[]): Map<string, Hari> {
+  const m = new Map<string, Hari>();
+  const naik = (iso: string, k: keyof Hari) => {
+    const e = m.get(iso) ?? { dibuat: 0, direkam: 0 };
+    e[k]++;
+    m.set(iso, e);
+  };
+  for (const s of scripts) {
+    naik(day(s.createdAt), 'dibuat');
+    if (s.shot && s.shotAt) naik(day(s.shotAt), 'direkam');
+  }
+  return m;
+}
+
+const KOSONG_HARI: Hari = { dibuat: 0, direkam: 0 };
+
+function dailyDari(m: Map<string, Hari>, date: string) {
+  const h = m.get(date) ?? KOSONG_HARI;
+  const items = [
+    { id: 'script', title: 'Bikin 1 script', now: h.dibuat, target: 1 },
+    { id: 'record', title: 'Rekam 1 video', now: h.direkam, target: 1 },
+  ];
+  return { items, done: items.every((i) => i.now >= i.target) };
+}
+
+/** Dua tugas harian dari board. Beres dua-duanya = streak hari itu kekunci. */
+export function dailyQuest(scripts: Script[], date = todayISO()) {
+  return dailyDari(rekap(scripts), date);
+}
+
+/** Hari berturut-turut yang daily quest-nya beres, dihitung mundur. */
+export function streakOf(scripts: Script[], now = new Date()) {
+  const m = rekap(scripts);
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const iso = toISO(addDays(now, -i));
+    if (dailyDari(m, iso).done) n++;
+    // Hari ini yang belum beres nggak mutusin streak kemarin — putusnya baru
+    // kehitung besok pagi, sama kayak Duolingo.
+    else if (i > 0) break;
+  }
+  return n;
+}
+
+/** Milestone tiap 7 hari: 1 minggu penuh = 1 hadiah diskon. */
+export const STREAK_MILESTONE = 7;
+
+export function streakReward(streak: number) {
+  const tercapai = Math.floor(streak / STREAK_MILESTONE);
+  const kePos = streak % STREAK_MILESTONE;
+  return {
+    tercapai,
+    kePos,
+    sisa: STREAK_MILESTONE - kePos,
+    pct: Math.round((kePos / STREAK_MILESTONE) * 100),
+  };
+}
+
+/** Senin & Minggu dari pekan berjalan, sebagai ISO. Scope semua quest mingguan. */
+const weekRange = (now = new Date()) => {
+  const senin = addDays(now, -((now.getDay() + 6) % 7));
+  return { awal: toISO(senin), akhir: toISO(addDays(senin, 6)) };
+};
+
+/**
+ * Quest mingguan — judulnya ngikutin goal board di mockup, tapi angkanya
+ * di-reset tiap Senin biar ada yang dikejar terus.
+ */
+export function weeklyQuest(scripts: Script[], now = new Date()) {
+  const { awal, akhir } = weekRange(now);
+  const today = todayISO();
+  const mingguIni = scripts.filter((s) => day(s.createdAt) >= awal);
+  const direkam = scripts.filter((s) => s.shot && s.shotAt && day(s.shotAt) >= awal);
+  // Dibatasi sampai akhir pekan. Sebelumnya cuma `date >= today`, jadi script
+  // yang dijadwalin jauh ke depan kehitung terus tiap minggu dan targetnya
+  // nggak pernah reset — padahal ini quest MINGGUAN.
+  const terjadwal = scripts.filter((s) => !s.shot && s.date >= today && s.date <= akhir);
+  return [
+    { index: '01', title: 'Buat 5 script', now: mingguIni.length, target: 5 },
+    { index: '02', title: 'Shooting 5 konten', now: direkam.length, target: 5 },
+    { index: '03', title: 'Schedule 5 shoot', now: terjadwal.length, target: 5 },
+    { index: '04', title: '7 days streak', now: streakOf(scripts, now), target: STREAK_MILESTONE },
+  ];
+}
+
+/** Satu angka buat kartu Quest di Home: daily dulu, baru mingguan. */
+export function questPct(scripts: Script[], now = new Date()) {
+  const daily = dailyQuest(scripts);
+  const weekly = weeklyQuest(scripts, now);
+  const d = daily.items.reduce((t, i) => t + Math.min(1, i.now / i.target), 0) / daily.items.length;
+  const w = weekly.reduce((t, i) => t + Math.min(1, i.now / i.target), 0) / weekly.length;
+  // Daily yang paling sering berubah, jadi dia yang paling kerasa di bar.
+  return Math.round((d * 0.6 + w * 0.4) * 100);
+}
+
+/** Angka ringkas buat Home. */
+export function stats(scripts: Script[], now = new Date()) {
+  const today = todayISO();
+  return {
+    dibuat: scripts.length,
+    direkam: scripts.filter((s) => s.shot).length,
+    terjadwal: scripts.filter((s) => !s.shot && s.date >= today).length,
+    streak: streakOf(scripts, now),
+  };
+}
+
+export function nextToRecord(scripts: Script[], id?: string): Script | null {
+  if (id) return scripts.find((s) => s.id === id) ?? null;
+  const today = todayISO();
+  const belum = scripts.filter((s) => !s.shot);
+  const lewat = belum.filter((s) => s.date <= today).sort((a, b) => b.date.localeCompare(a.date));
+  const nanti = belum.filter((s) => s.date > today).sort((a, b) => a.date.localeCompare(b.date));
+  return lewat[0] ?? nanti[0] ?? null;
+}

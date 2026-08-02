@@ -1,0 +1,425 @@
+/**
+ * Preview hasil rekaman + pilih potongan (trim).
+ *
+ * PENTING soal "cut": memotong FILE video butuh encoder native (AVFoundation /
+ * FFmpeg) yang nggak ada di Expo Go. Yang bisa dilakukan tanpa itu ada dua, dan
+ * dua-duanya dipakai di sini:
+ *   1. Potong saat REKAM — durasi yang dipilih jadi maxDuration, jadi filenya
+ *      memang berhenti pas di detik itu. Ini potongan sungguhan.
+ *   2. Potong SETELAH rekam — titik masuk/keluar disimpan di script dan dipakai
+ *      pas diputar. Filenya sendiri belum dipotong sampai ada dev build dengan
+ *      modul trim native.
+ */
+import { useEvent } from 'expo';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { StrokeIcon } from './icons';
+import { FONT, GUTTER, RADIUS, S } from '../theme';
+
+const HANDLE = 22;
+/**
+ * Potongan terpendek yang masuk akal. 0.1 detik = satu-dua frame, dan itu
+ * memang tujuannya: buang potongan sekecil mungkin, bukan bikin videonya pendek.
+ */
+const MIN_LEN = 0.1;
+/** Besar satu ketukan tombol halus. */
+const NUDGE = 0.1;
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+const mmss = (d: number) =>
+  `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(Math.floor(d % 60)).padStart(2, '0')}`;
+
+export type Trim = { start: number; end: number };
+
+export default function Preview({
+  uri,
+  busy,
+  error,
+  onRetake,
+  onSave,
+}: {
+  uri: string;
+  busy?: boolean;
+  error?: string | null;
+  onRetake: () => void;
+  onSave: (trim: Trim) => void;
+}) {
+  const insets = useSafeAreaInsets();
+
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = false;
+    p.timeUpdateEventInterval = 0.1;
+    p.play();
+  });
+
+  // Payload timeUpdate punya field live-stream juga; yang dipakai cuma
+  // currentTime, jadi diambil lewat listener sendiri biar tipenya nggak
+  // maksa kita ngarang field yang nggak relevan.
+  const [currentTime, setCurrentTime] = useState(0);
+  useEffect(() => {
+    const sub = player.addListener('timeUpdate', (e) => setCurrentTime(e.currentTime));
+    return () => sub.remove();
+  }, [player]);
+
+  const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+
+  // duration awalnya 0 sampai filenya kebaca; disimpen begitu udah jelas.
+  const [dur, setDur] = useState(0);
+  const [trim, setTrim] = useState<Trim>({ start: 0, end: 0 });
+  const end = trim.end || dur;
+  const trimRef = useRef(trim);
+  trimRef.current = { start: trim.start, end };
+
+  // Lebar track diukur, bukan ditebak dari lebar layar — padding bisa berubah.
+  const [trackW, setTrackW] = useState(0);
+  const perSec = dur > 0 && trackW > 0 ? trackW / dur : 0;
+
+  const seekTo = (t: number) => player.seekBy(t - player.currentTime);
+
+  useEffect(() => {
+    if (!dur && player.duration > 0) setDur(player.duration);
+  }, [dur, currentTime, player]);
+
+  // Balik ke awal potongan begitu kelewat ujungnya. Ini yang bikin preview
+  // cuma muterin bagian yang dipilih, bukan seluruh file.
+  useEffect(() => {
+    if (dur > 0 && currentTime > end + 0.05) seekTo(trim.start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTime, end, dur, trim.start]);
+
+  const drag = (which: 'start' | 'end') =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, g) => {
+        if (!perSec) return;
+        const base = which === 'start' ? trimRef.current.start : trimRef.current.end;
+        const raw = base + g.dx / perSec;
+        setTrim((t) => {
+          const e = t.end || dur;
+          return which === 'start'
+            ? { start: Math.min(Math.max(0, raw), e - MIN_LEN), end: e }
+            : { start: t.start, end: Math.max(Math.min(dur, raw), t.start + MIN_LEN) };
+        });
+      },
+      onPanResponderRelease: () => {
+        trimRef.current = { start: trim.start, end: trim.end || dur };
+        seekTo(trimRef.current.start);
+      },
+    });
+
+  const startPan = useMemo(() => drag('start'), [perSec, dur]);
+  const endPan = useMemo(() => drag('end'), [perSec, dur]);
+
+  /** Geser satu titik sebanyak d detik, tetap jaga jarak minimum & batas file. */
+  const nudge = (which: 'start' | 'end', d: number) =>
+    setTrim((t) => {
+      const e = t.end || dur;
+      if (which === 'start') {
+        return { start: round1(Math.min(Math.max(0, t.start + d), e - MIN_LEN)), end: e };
+      }
+      return { start: t.start, end: round1(Math.max(Math.min(dur, e + d), t.start + MIN_LEN)) };
+    });
+
+  const len = Math.max(0, end - trim.start);
+  const dipotong = dur > 0 && len < dur - 0.05;
+  const buangDepan = trim.start;
+  const buangBelakang = Math.max(0, dur - end);
+
+  return (
+    <View style={styles.screen}>
+      <VideoView player={player} style={StyleSheet.absoluteFill} nativeControls={false} contentFit="contain" />
+
+      {/* Tap di mana aja buat play/pause */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={() => {
+          if (isPlaying) player.pause();
+          else {
+            if (currentTime < trim.start || currentTime > end) seekTo(trim.start);
+            player.play();
+          }
+        }}
+      >
+        {!isPlaying ? (
+          <View style={styles.playWrap}>
+            <View style={styles.playBtn}>
+              <View style={styles.playTri} />
+            </View>
+          </View>
+        ) : null}
+      </Pressable>
+
+      <View style={[styles.top, { paddingTop: insets.top + S.sm }]} pointerEvents="box-none">
+        <Pressable style={styles.roundBtn} hitSlop={8} onPress={onRetake}>
+          <StrokeIcon name="close" size={20} color="#fff" strokeWidth={2.4} />
+        </Pressable>
+        <Text style={styles.title}>Preview</Text>
+        <View style={styles.roundBtn} />
+      </View>
+
+      <View style={[styles.bottom, { paddingBottom: insets.bottom + S.lg }]}>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <View style={styles.timeRow}>
+          <Text style={styles.time}>{mmss(Math.max(0, currentTime - trim.start))}</Text>
+          <Text style={[styles.time, dipotong && styles.timeCut]}>
+            {dipotong ? `${len.toFixed(1)}s dari ${dur.toFixed(1)}s` : `${dur.toFixed(1)}s`}
+          </Text>
+        </View>
+
+        {/* Track trim */}
+        <View style={styles.track} onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}>
+          <View style={styles.trackBase} />
+          {perSec ? (
+            <>
+              <View
+                style={[
+                  styles.trackSel,
+                  { left: trim.start * perSec, width: Math.max(2, len * perSec) },
+                ]}
+              />
+              <View style={[styles.playhead, { left: Math.min(trackW, currentTime * perSec) }]} />
+              <View
+                style={[styles.handle, { left: trim.start * perSec - HANDLE / 2 }]}
+                {...startPan.panHandlers}
+              >
+                <View style={styles.handleBar} />
+              </View>
+              <View
+                style={[styles.handle, { left: end * perSec - HANDLE / 2 }]}
+                {...endPan.panHandlers}
+              >
+                <View style={styles.handleBar} />
+              </View>
+            </>
+          ) : (
+            <ActivityIndicator color="#fff" style={styles.trackLoading} />
+          )}
+        </View>
+
+        {/* Tombol halus. Narik pegangan di layar 390pt itu ~0.1 detik per
+            piksel buat video 40 detik — nggak cukup teliti buat buang potongan
+            0.1 detik, jadi disediain ketukan pasti. */}
+        <View style={styles.fineRow}>
+          <Fine
+            label="Awal"
+            value={trim.start}
+            onMinus={() => nudge('start', -NUDGE)}
+            onPlus={() => nudge('start', NUDGE)}
+          />
+          <Fine
+            label="Akhir"
+            value={end}
+            onMinus={() => nudge('end', -NUDGE)}
+            onPlus={() => nudge('end', NUDGE)}
+          />
+        </View>
+
+        <Text style={styles.hint}>
+          {dipotong
+            ? `Kebuang ${buangDepan.toFixed(1)}s di depan, ${buangBelakang.toFixed(1)}s di belakang. Preview cuma muterin bagian yang dipilih — filenya sendiri belum dipotong.`
+            : 'Tarik pegangan di garis waktu, atau pakai tombol −/+ buat geser 0,1 detik.'}
+        </Text>
+
+        <View style={styles.actions}>
+          <Pressable style={styles.ghost} onPress={onRetake} disabled={busy}>
+            <Text style={styles.ghostText}>Rekam ulang</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.primary, busy && styles.primaryBusy]}
+            disabled={busy || !dur}
+            onPress={() => onSave({ start: trim.start, end })}
+          >
+            {busy ? <ActivityIndicator color="#fff" /> : null}
+            <Text style={styles.primaryText}>Simpan</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Satu pasang tombol −/+ dengan angka detik di tengahnya. */
+function Fine({
+  label,
+  value,
+  onMinus,
+  onPlus,
+}: {
+  label: string;
+  value: number;
+  onMinus: () => void;
+  onPlus: () => void;
+}) {
+  return (
+    <View style={styles.fine}>
+      <Text style={styles.fineLabel}>{label}</Text>
+      <View style={styles.fineCtrl}>
+        <Pressable style={styles.fineBtn} onPress={onMinus} hitSlop={6}>
+          <Text style={styles.fineSign}>−</Text>
+        </Pressable>
+        <Text style={styles.fineValue}>{value.toFixed(1)}s</Text>
+        <Pressable style={styles.fineBtn} onPress={onPlus} hitSlop={6}>
+          <Text style={styles.fineSign}>+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { ...StyleSheet.absoluteFillObject, backgroundColor: '#0b0d10', zIndex: 10 },
+
+  playWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  playBtn: {
+    width: 74,
+    height: 74,
+    borderRadius: 37,
+    backgroundColor: 'rgba(0,0,0,.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 6,
+  },
+  playTri: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 15,
+    borderBottomWidth: 15,
+    borderLeftWidth: 25,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: '#fff',
+  },
+
+  top: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: GUTTER,
+  },
+  roundBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(0,0,0,.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff' },
+
+  bottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: GUTTER,
+    paddingTop: S.lg,
+    backgroundColor: 'rgba(0,0,0,.45)',
+  },
+  error: {
+    fontFamily: FONT.semibold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#ffd9d3',
+    backgroundColor: 'rgba(150,40,25,.8)',
+    borderRadius: RADIUS.chip,
+    padding: S.md,
+    marginBottom: S.md,
+  },
+
+  timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.sm },
+  time: { fontFamily: FONT.bold, fontSize: 12.5, color: 'rgba(255,255,255,.8)' },
+  timeCut: { color: '#8fd0ff' },
+
+  track: { height: 44, justifyContent: 'center' },
+  trackBase: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.22)' },
+  trackSel: {
+    position: 'absolute',
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#54abf2',
+  },
+  playhead: {
+    position: 'absolute',
+    width: 2,
+    height: 18,
+    borderRadius: 1,
+    backgroundColor: '#fff',
+  },
+  handle: {
+    position: 'absolute',
+    width: HANDLE,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  handleBar: {
+    width: 6,
+    height: 26,
+    borderRadius: 3,
+    backgroundColor: '#fff',
+    boxShadow: '0 2px 6px rgba(0,0,0,.5)',
+  },
+  trackLoading: { alignSelf: 'center' },
+
+  fineRow: { flexDirection: 'row', gap: S.md, marginTop: S.xs },
+  fine: { flex: 1, alignItems: 'center', gap: S.xs },
+  fineLabel: { fontFamily: FONT.semibold, fontSize: 11, color: 'rgba(255,255,255,.6)' },
+  fineCtrl: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,.12)',
+    borderRadius: RADIUS.chip,
+    paddingHorizontal: S.xs,
+  },
+  fineBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  fineSign: { fontFamily: FONT.bold, fontSize: 19, lineHeight: 22, color: '#fff' },
+  fineValue: {
+    minWidth: 52,
+    textAlign: 'center',
+    fontFamily: FONT.bold,
+    fontSize: 13,
+    color: '#fff',
+  },
+
+  hint: {
+    fontFamily: FONT.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: 'rgba(255,255,255,.65)',
+    marginTop: S.xs,
+  },
+
+  actions: { flexDirection: 'row', gap: S.md, marginTop: S.lg },
+  ghost: {
+    flex: 1,
+    height: 52,
+    borderRadius: RADIUS.card,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ghostText: { fontFamily: FONT.bold, fontSize: 15.5, color: '#fff' },
+  primary: {
+    flex: 1,
+    height: 52,
+    borderRadius: RADIUS.card,
+    backgroundColor: '#3b8ee0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: S.sm,
+  },
+  primaryBusy: { opacity: 0.7 },
+  primaryText: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff' },
+});

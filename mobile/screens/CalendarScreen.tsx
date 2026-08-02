@@ -1,0 +1,799 @@
+import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import BackButton from '../components/BackButton';
+import Marquee from '../components/Marquee';
+import TabBar from '../components/TabBar';
+import { CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
+import {
+  addDays,
+  dayName,
+  fmtLong,
+  fmtShort,
+  fromISO,
+  monthGrid,
+  monthLabel,
+  todayISO,
+  toISO,
+  WEEKDAYS,
+  weekOf,
+} from '../lib/date';
+import { kategoriIcon, toneIcon, toneLabel } from '../lib/options';
+import {
+  asPlainText,
+  byDate,
+  countsByDate,
+  removeScript,
+  SECTIONS,
+  updateScript,
+  useStore,
+  type Script,
+} from '../lib/store';
+import type { Nav } from '../navigation';
+import {
+  BLUE,
+  CARD_GRAD as GRAD,
+  DIAG,
+  DIAG135,
+  FONT,
+  GUTTER,
+  INK,
+  RADIUS,
+  S,
+  tabBarClearance,
+  VERT,
+} from '../theme';
+
+const CARD_GRAD = GRAD;
+
+/** Seberapa jauh sheet naik menutupi banner. Maskot dihitung dari angka ini. */
+const SHEET_OVERLAP = 26;
+
+/** Kartu yang datar atau ber-gradient, tergantung terpilih atau nggak. */
+function Surface({
+  colors,
+  style,
+  children,
+}: {
+  colors?: readonly [string, string];
+  style?: ViewStyle | ViewStyle[];
+  children: React.ReactNode;
+}) {
+  return colors ? (
+    <LinearGradient {...DIAG135} colors={colors} style={style}>
+      {children}
+    </LinearGradient>
+  ) : (
+    <View style={style}>{children}</View>
+  );
+}
+
+export default function CalendarScreen({ nav }: { nav: Nav }) {
+  const insets = useSafeAreaInsets();
+  const { scripts } = useStore();
+  const today = todayISO();
+
+  const [selected, setSelected] = useState(nav.params.date ?? today);
+  const [view, setView] = useState<'month' | 'day' | 'detail'>(
+    nav.params.scriptId ? 'detail' : nav.params.date ? 'day' : 'month',
+  );
+  const [activeId, setActiveId] = useState<string | null>(nav.params.scriptId ?? null);
+  const [cursor, setCursor] = useState(() => {
+    const d = fromISO(nav.params.date ?? today);
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+
+  const counts = countsByDate(scripts);
+  const hariIni = byDate(scripts, selected);
+  const active = hariIni.find((s) => s.id === activeId) ?? hariIni[0] ?? null;
+
+  const goBack = () => {
+    if (view === 'detail') setView('day');
+    else if (view === 'day') setView('month');
+    else if (nav.canBack) nav.back();
+    else nav.select('home');
+  };
+
+  const openDay = (iso: string) => {
+    setSelected(iso);
+    setActiveId(null);
+    setView('day');
+  };
+
+  const geserBulan = (n: number) => {
+    const d = new Date(cursor.year, cursor.month + n, 1);
+    setCursor({ year: d.getFullYear(), month: d.getMonth() });
+  };
+
+  const hapus = (s: Script) =>
+    Alert.alert('Hapus script?', `"${s.premis}" bakal ilang dari jadwal.`, [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: () => {
+          removeScript(s.id);
+          setActiveId(null);
+          setView('day');
+        },
+      },
+    ]);
+
+  // Agenda minggu ini: tanggal yang punya script, sama daftar produknya.
+  const agenda = weekOf(new Date())
+    .map((d) => ({ d, iso: toISO(d), items: byDate(scripts, toISO(d)) }))
+    .filter((a) => a.items.length);
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        // flexGrow bikin sheet ngisi sisa layar pas isinya pendek; tanpa ini
+        // ada pita warna latar di bawah sheet yang kebaca kayak kepotong.
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header banner */}
+        <LinearGradient
+          {...VERT}
+          colors={['#eaf1f8', '#eef3f9']}
+          style={[styles.header, { height: 224 + insets.top }]}
+        >
+          <Marquee phrase="Jangan lupa Shooting" rows={9} angle={-16} speed={20} style={styles.watermark} />
+          {/* Scrim: teksnya dipudarin ke arah sheet, biar maskot punya alas
+              bersih dan banner nggak nabrak sheet dengan garis keras. */}
+          <LinearGradient
+            {...VERT}
+            colors={['rgba(238,243,249,0)', 'rgba(238,243,249,0.72)', '#eef3f9']}
+            locations={[0, 0.55, 1]}
+            style={styles.scrim}
+          />
+          <Image
+            source={require('../assets/mascots/cal-mascot.webp')}
+            style={styles.mascot}
+            contentFit="contain"
+            contentPosition="bottom"
+          />
+          <BackButton onPress={goBack} top={insets.top + S.sm} />
+        </LinearGradient>
+
+        {/* Sheet */}
+        <View style={[styles.sheet, { paddingBottom: tabBarClearance(insets.bottom) }]}>
+          <Text style={styles.sheetTitle}>Your Schedule</Text>
+          <Text style={styles.sheetSub}>Today, {fmtLong(new Date())}</Text>
+
+          {view === 'month' ? (
+            <>
+              <View style={styles.panel}>
+                <View style={styles.monthNav}>
+                  <Pressable hitSlop={12} onPress={() => geserBulan(-1)} style={styles.monthArrow}>
+                    <StrokeIcon name="back" size={20} color="#5a6b7a" strokeWidth={2.4} />
+                  </Pressable>
+                  <Text style={styles.monthLabel}>{monthLabel(cursor.year, cursor.month)}</Text>
+                  <Pressable hitSlop={12} onPress={() => geserBulan(1)} style={styles.monthArrowFlip}>
+                    <StrokeIcon name="back" size={20} color="#5a6b7a" strokeWidth={2.4} />
+                  </Pressable>
+                </View>
+
+                <View style={styles.weekdayRow}>
+                  {WEEKDAYS.map((w) => (
+                    <Text key={w} style={styles.weekday}>
+                      {w}
+                    </Text>
+                  ))}
+                </View>
+                <View style={styles.grid}>
+                  {monthGrid(cursor.year, cursor.month).map((d) => {
+                    const iso = toISO(d);
+                    const luar = d.getMonth() !== cursor.month;
+                    const isToday = iso === today;
+                    const n = counts[iso] ?? 0;
+                    return (
+                      <Pressable key={iso} style={styles.gridCell} onPress={() => openDay(iso)}>
+                        <View style={[styles.dateBubble, isToday && styles.dateBubbleOn]}>
+                          <Text
+                            style={[
+                              styles.dateText,
+                              isToday && styles.dateTextOn,
+                              !isToday && luar && styles.dateTextMuted,
+                            ]}
+                          >
+                            {d.getDate()}
+                          </Text>
+                        </View>
+                        {n ? (
+                          <View style={styles.countPill}>
+                            <Text style={styles.countText}>{n}</Text>
+                          </View>
+                        ) : (
+                          <View style={styles.dateDot} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <Text style={styles.agendaHead}>This Week’s Agenda</Text>
+              {agenda.length ? (
+                agenda.map((a) => (
+                  <Pressable key={a.iso} onPress={() => openDay(a.iso)}>
+                    <Surface colors={CARD_GRAD} style={styles.agendaCard}>
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.agendaDay}>{dayName(a.d)}</Text>
+                        <Text style={styles.agendaDate}>{fmtShort(a.d)}</Text>
+                      </View>
+                      <Text style={styles.agendaItems}>
+                        {[...new Set(a.items.map((s) => s.produk))].join(', ')}
+                      </Text>
+                    </Surface>
+                  </Pressable>
+                ))
+              ) : (
+                <Text style={styles.empty}>
+                  Minggu ini belum ada jadwal. Bikin script dulu, nanti muncul di sini.
+                </Text>
+              )}
+              <View style={styles.actionRow}>
+                <Pressable onPress={() => nav.push('create', { date: selected })}>
+                  <LinearGradient {...DIAG135} colors={['#5cb0f4', '#2b83de']} style={styles.addBtnWide}>
+                    <Text style={styles.addWideText}>+  Script baru</Text>
+                  </LinearGradient>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+
+          {view === 'day' ? (
+            <View style={styles.panelDay}>
+              <View style={styles.stripRow}>
+                {weekOf(fromISO(selected)).map((d, i) => {
+                  const iso = toISO(d);
+                  const sel = iso === selected;
+                  const isToday = iso === today;
+                  return (
+                    <Pressable
+                      key={iso}
+                      style={styles.stripCell}
+                      onPress={() => {
+                        setSelected(iso);
+                        setActiveId(null);
+                      }}
+                    >
+                      <Text style={styles.weekday}>{WEEKDAYS[i]}</Text>
+                      <View style={[styles.stripBubble, sel && styles.stripBubbleOn]}>
+                        <Text
+                          style={[styles.stripText, sel && styles.dateTextOn, !sel && isToday && styles.stripTextToday]}
+                        >
+                          {d.getDate()}
+                        </Text>
+                      </View>
+                      <View style={[styles.stripDot, (counts[iso] ?? 0) > 0 && styles.dateDotOn]} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {hariIni.length ? (
+                <View style={styles.timeline}>
+                  {hariIni.map((it, i) => {
+                    const isActive = active?.id === it.id;
+                    const last = i === hariIni.length - 1;
+                    return (
+                      <View key={it.id} style={styles.timelineRow}>
+                        <View style={styles.rail}>
+                          <View
+                            style={[
+                              styles.railLine,
+                              { top: i === 0 ? 30 : 0 },
+                              last ? { height: 30 } : { bottom: 0 },
+                            ]}
+                          />
+                          <View style={isActive ? styles.nodeOn : styles.node} />
+                        </View>
+                        <Pressable
+                          style={styles.timelineCardWrap}
+                          onPress={() => (isActive ? setView('detail') : setActiveId(it.id))}
+                        >
+                          <Surface
+                            colors={isActive ? CARD_GRAD : undefined}
+                            style={[
+                              styles.timelineCard,
+                              isActive ? styles.timelineCardOn : styles.timelineCardOff,
+                            ]}
+                          >
+                            <View style={styles.rowBetween}>
+                              <Text style={[styles.tlTitle, isActive && styles.tlTitleOn]} numberOfLines={1}>
+                                {it.produk}
+                              </Text>
+                              {it.shot ? (
+                                <View style={[styles.shotTag, isActive && styles.shotTagOn]}>
+                                  <CheckIcon size={12} color={isActive ? '#fff' : '#2f9e6b'} />
+                                  <Text style={[styles.shotText, isActive && styles.shotTextOn]}>Direkam</Text>
+                                </View>
+                              ) : null}
+                            </View>
+                            <Text style={[styles.tlMeta, isActive && styles.tlMetaOn]}>
+                              Durasi : {it.durasi} detik - tone : {toneLabel(it.tone)}
+                            </Text>
+                            {isActive ? (
+                              <>
+                                <Text style={styles.tlHookLabel}>Hook</Text>
+                                <Text style={styles.tlHook}>{it.hook}</Text>
+                              </>
+                            ) : null}
+                          </Surface>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text style={styles.empty}>Nggak ada shooting di {fmtLong(fromISO(selected))}.</Text>
+              )}
+
+              <View style={styles.actionRow}>
+                <Pressable
+                  style={[
+                    styles.recordBtn,
+                    active?.shot && styles.recordBtnDone,
+                    !active && styles.recordBtnOff,
+                  ]}
+                  disabled={!active}
+                  onPress={() => active && nav.push('record', { scriptId: active.id })}
+                >
+                  <Text style={[styles.recordText, active?.shot && styles.recordTextDone]}>
+                    {active?.shot ? '✓ Rekam ulang' : 'Record'}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={() => nav.push('create', { date: selected })}>
+                  <LinearGradient {...DIAG135} colors={['#5cb0f4', '#2b83de']} style={styles.addBtn}>
+                    <Text style={styles.addText}>+</Text>
+                  </LinearGradient>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
+          {view === 'detail' && active ? (
+            <LinearGradient {...DIAG} colors={['#5cb0f4', '#3f93ea']} style={styles.detail}>
+              <Text style={styles.detailTitle}>{active.produk}</Text>
+              <Text style={styles.detailPremis}>{active.premis}</Text>
+
+              <View style={styles.detailFacts}>
+                <View style={styles.fact}>
+                  <StrokeIcon name={kategoriIcon(active.kategori)} size={19} color="#2b3440" />
+                  <Text style={styles.factText}>{active.kategori}</Text>
+                </View>
+                <View style={styles.fact}>
+                  <StrokeIcon name={toneIcon(active.tone)} size={19} color="#2b3440" />
+                  <Text style={styles.factText}>{toneLabel(active.tone)}</Text>
+                </View>
+                <View style={styles.fact}>
+                  <StrokeIcon name="clock" size={19} color="#2b3440" />
+                  <Text style={styles.factDuration}>{active.durasi}s</Text>
+                </View>
+              </View>
+              <Text style={styles.detailDate}>{fmtLong(fromISO(active.date))}</Text>
+
+              <View style={styles.detailScript}>
+                {SECTIONS.map(([label, field], i) => (
+                  <View key={label} style={i > 0 ? { marginTop: 18 } : undefined}>
+                    <Text style={styles.detailSecLabel}>{label}</Text>
+                    <Text style={styles.detailSecBody}>{active[field]}</Text>
+                  </View>
+                ))}
+                {active.visual ? <Text style={styles.detailVisual}>🎬 {active.visual}</Text> : null}
+              </View>
+
+              <View style={styles.detailTools}>
+                <Pressable style={styles.toolBtn} onPress={() => Clipboard.setStringAsync(asPlainText(active))}>
+                  <CopyIcon size={17} color="#3f93ea" />
+                  <Text style={styles.toolText}>Copy</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.toolBtn}
+                  onPress={() => {
+                    // Ikut pindah ke tanggal barunya, kalau nggak script-nya
+                    // ilang dari daftar hari yang lagi dibuka.
+                    const besok = toISO(addDays(fromISO(active.date), 1));
+                    updateScript(active.id, { date: besok });
+                    setSelected(besok);
+                    setActiveId(active.id);
+                  }}
+                >
+                  <StrokeIcon name="clock" size={17} color="#3f93ea" strokeWidth={2} />
+                  <Text style={styles.toolText}>Geser +1 hari</Text>
+                </Pressable>
+                {/* Buat yang syutingnya di app lain — Quest baca flag ini. */}
+                <Pressable style={styles.toolBtn} onPress={() => updateScript(active.id, { shot: !active.shot })}>
+                  <CheckIcon size={16} color={active.shot ? '#8a97a5' : '#2f9e6b'} />
+                  <Text style={[styles.toolText, { color: active.shot ? '#8a97a5' : '#2f9e6b' }]}>
+                    {active.shot ? 'Batal tandai' : 'Tandai selesai'}
+                  </Text>
+                </Pressable>
+                <Pressable style={styles.toolBtn} onPress={() => hapus(active)}>
+                  <StrokeIcon name="trash" size={17} color="#d4674f" strokeWidth={2} />
+                  <Text style={[styles.toolText, { color: '#d4674f' }]}>Hapus</Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.actionRow}>
+                <Pressable
+                  style={[styles.recordBtnGhost, active.shot && styles.recordBtnGhostDone]}
+                  onPress={() => nav.push('record', { scriptId: active.id })}
+                >
+                  <Text style={[styles.recordTextGhost, active.shot && { color: '#3f93ea' }]}>
+                    {active.shot ? '✓ Rekam ulang' : 'Record'}
+                  </Text>
+                </Pressable>
+                <Pressable style={styles.addBtnLight} onPress={() => nav.push('create', { date: active.date })}>
+                  <Text style={styles.addTextLight}>+</Text>
+                </Pressable>
+              </View>
+            </LinearGradient>
+          ) : null}
+
+          {view === 'detail' && !active ? (
+            <Text style={styles.empty}>Script-nya udah nggak ada. Tekan back buat balik ke jadwal.</Text>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      <TabBar active="calendar" onSelect={nav.select} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Warna layar = warna sheet, biar bounce BAWAH nyambung. Bounce ATAS
+  // ditutup styles.bounceTop.
+  screen: { flex: 1, backgroundColor: '#f4f6f9' },
+  scroll: { flexGrow: 1 },
+  bounceTop: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: -600,
+    height: 600,
+    backgroundColor: '#eaf1f8',
+  },
+
+  header: { overflow: 'hidden' },
+  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 132 },
+  watermark: {
+    fontFamily: FONT.extrabold,
+    fontStyle: 'italic',
+    fontSize: 21,
+    lineHeight: 40,
+    letterSpacing: 0.4,
+    color: '#9cc4ec',
+    opacity: 0.45,
+  },
+  // bottom:0 = badannya mentok ke tepi bawah banner, dan sheet yang naik
+  // SHEET_OVERLAP nutup bagian bawahnya. Efeknya maskot kayak ngintip dari
+  // balik kartu "Your Schedule", bukan ngambang di atasnya.
+  mascot: {
+    position: 'absolute',
+    alignSelf: 'center',
+    bottom: 0,
+    width: 268,
+    height: 194,
+  },
+
+  sheet: {
+    marginTop: -SHEET_OVERLAP,
+    backgroundColor: '#f4f6f9',
+    borderTopLeftRadius: RADIUS.sheet,
+    borderTopRightRadius: RADIUS.sheet,
+    paddingTop: S.xxl,
+    paddingHorizontal: GUTTER,
+    flexGrow: 1,
+  },
+  sheetTitle: {
+    fontFamily: FONT.extrabold,
+    fontSize: 44,
+    lineHeight: 46,
+    color: '#3a3f45',
+    letterSpacing: -1,
+    textAlign: 'center',
+  },
+  sheetSub: { fontFamily: FONT.medium, fontSize: 15, color: '#9aa2ab', textAlign: 'center', marginTop: 8 },
+
+  panel: {
+    backgroundColor: '#fff',
+    borderRadius: 26,
+    paddingTop: 18,
+    paddingHorizontal: 18,
+    paddingBottom: 20,
+    marginTop: 20,
+    boxShadow: '0 14px 34px -16px rgba(60,90,130,.28)',
+  },
+  panelDay: {
+    backgroundColor: '#fff',
+    borderRadius: 26,
+    paddingTop: 22,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    marginTop: 20,
+    boxShadow: '0 14px 34px -16px rgba(60,90,130,.28)',
+  },
+
+  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  monthLabel: { fontFamily: FONT.extrabold, fontSize: 19, color: '#3a3f45' },
+  monthArrow: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  monthArrowFlip: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '180deg' }],
+  },
+
+  weekdayRow: { flexDirection: 'row', marginBottom: 6 },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13.5, color: '#9aa2ab' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
+  gridCell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  dateBubble: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  dateBubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
+  dateText: { fontFamily: FONT.semibold, fontSize: 16, color: '#2b3440' },
+  dateTextOn: { fontFamily: FONT.extrabold, color: '#fff' },
+  dateTextMuted: { color: '#c4c9d0' },
+  dateDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: 'transparent' },
+  dateDotOn: { backgroundColor: BLUE },
+  countPill: {
+    minWidth: 16,
+    height: 15,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: '#e3eefb',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countText: { fontFamily: FONT.bold, fontSize: 10, color: '#2f88e0' },
+
+  agendaHead: {
+    fontFamily: FONT.extrabold,
+    fontSize: 17,
+    color: '#3a3f45',
+    textAlign: 'center',
+    marginTop: 26,
+    marginBottom: 14,
+  },
+  agendaCard: {
+    borderRadius: RADIUS.card,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    marginBottom: 14,
+    boxShadow: '0 12px 24px -10px rgba(59,142,224,.6)',
+  },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  agendaDay: { fontFamily: FONT.extrabold, fontSize: 19, color: '#fff', letterSpacing: -0.2 },
+  agendaDate: { fontFamily: FONT.semibold, fontSize: 13, color: 'rgba(255,255,255,.9)' },
+  agendaItems: {
+    fontFamily: FONT.regular,
+    fontStyle: 'italic',
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,.92)',
+    marginTop: 8,
+  },
+
+  empty: {
+    fontFamily: FONT.medium,
+    fontSize: 14,
+    lineHeight: 21,
+    color: '#9aa2ab',
+    textAlign: 'center',
+    marginTop: 26,
+    marginBottom: 6,
+    paddingHorizontal: 20,
+  },
+
+  stripRow: { flexDirection: 'row' },
+  stripCell: { flex: 1, alignItems: 'center', gap: 8 },
+  stripBubble: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  stripBubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
+  stripText: { fontFamily: FONT.semibold, fontSize: 17, color: '#2b3440' },
+  stripTextToday: { fontFamily: FONT.extrabold, color: BLUE },
+  stripDot: { width: 5, height: 5, borderRadius: 2.5, marginTop: -4, backgroundColor: 'transparent' },
+
+  timeline: { marginTop: 24 },
+  timelineRow: { flexDirection: 'row', gap: 14 },
+  rail: { width: 18 },
+  railLine: { position: 'absolute', left: 8, width: 2, backgroundColor: '#cfe0f2' },
+  node: {
+    position: 'absolute',
+    left: 1.5,
+    top: 22.5,
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
+    backgroundColor: '#fff',
+    borderWidth: 2.5,
+    borderColor: '#a9cef0',
+    zIndex: 2,
+  },
+  nodeOn: {
+    position: 'absolute',
+    left: 0,
+    top: 21,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: BLUE,
+    borderWidth: 4,
+    borderColor: '#d3e6f8',
+    zIndex: 2,
+  },
+  timelineCardWrap: { flex: 1, marginBottom: 14 },
+  timelineCard: { borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16 },
+  // Isiannya nyaris sama sama panel putihnya, jadi sudut membulatnya nggak
+  // kebaca dan kartunya keliatan kotak. Garis tepi tipis yang bikin bentuknya
+  // kelihatan — bukan radius yang kurang.
+  timelineCardOff: {
+    backgroundColor: '#f7f9fc',
+    borderWidth: 1,
+    borderColor: '#e4ebf3',
+  },
+  timelineCardOn: { boxShadow: '0 14px 28px -10px rgba(59,142,224,.6)' },
+  tlTitle: { flexShrink: 1, fontFamily: FONT.extrabold, fontSize: 19, color: '#3a3f45', letterSpacing: -0.2 },
+  tlTitleOn: { color: '#fff' },
+  shotTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: '#e2f4ec',
+  },
+  shotTagOn: { backgroundColor: 'rgba(255,255,255,.25)' },
+  shotText: { fontFamily: FONT.bold, fontSize: 11.5, color: '#2f9e6b' },
+  shotTextOn: { color: '#fff' },
+  tlMeta: {
+    fontFamily: FONT.regular,
+    fontStyle: 'italic',
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#8a93a0',
+    marginTop: 8,
+  },
+  tlMetaOn: { color: 'rgba(255,255,255,.92)' },
+  tlHookLabel: { fontFamily: FONT.bold, fontSize: 14, color: '#fff', marginTop: 14 },
+  tlHook: { fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 20, color: 'rgba(255,255,255,.92)', marginTop: 4 },
+
+  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 10 },
+  recordBtn: {
+    height: 52,
+    paddingHorizontal: 30,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#cdd5de',
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+  },
+  recordBtnDone: { borderColor: '#b6e0cd', backgroundColor: '#eefaf4' },
+  recordBtnOff: { opacity: 0.45 },
+  recordText: { fontFamily: FONT.bold, fontSize: 16, color: '#4a5560' },
+  recordTextDone: { color: '#2f9e6b' },
+  addBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 10px 20px -6px rgba(43,131,222,.6)',
+  },
+  addText: { fontFamily: FONT.regular, fontSize: 26, lineHeight: 30, color: '#fff' },
+  addBtnWide: {
+    height: 52,
+    paddingHorizontal: 28,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 10px 20px -6px rgba(43,131,222,.6)',
+  },
+  addWideText: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
+
+  detail: {
+    borderRadius: 30,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 22,
+    marginTop: 20,
+    boxShadow: '0 18px 36px -14px rgba(45,120,210,.6)',
+  },
+  detailTitle: {
+    fontFamily: FONT.extrabold,
+    fontSize: 34,
+    lineHeight: 38,
+    color: '#fff',
+    textAlign: 'center',
+    letterSpacing: -0.8,
+  },
+  detailPremis: {
+    fontFamily: FONT.semibold,
+    fontStyle: 'italic',
+    fontSize: 14,
+    color: 'rgba(255,255,255,.85)',
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  detailFacts: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  fact: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 18,
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 10,
+    boxShadow: '0 6px 14px -8px rgba(0,0,0,.32)',
+  },
+  factText: { fontFamily: FONT.bold, fontSize: 14, color: '#2b3440', flexShrink: 1 },
+  factDuration: { fontFamily: FONT.extrabold, fontStyle: 'italic', fontSize: 17, color: '#2f88e0' },
+  detailDate: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff', textAlign: 'center', marginTop: 14 },
+
+  detailScript: {
+    backgroundColor: 'rgba(255,255,255,.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,.22)',
+    borderRadius: 22,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    marginTop: 16,
+  },
+  detailSecLabel: { fontFamily: FONT.extrabold, fontSize: 18, color: '#fff' },
+  detailSecBody: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,.9)', marginTop: 3 },
+  detailVisual: {
+    fontFamily: FONT.regular,
+    fontStyle: 'italic',
+    fontSize: 13,
+    lineHeight: 19,
+    color: 'rgba(255,255,255,.8)',
+    marginTop: 18,
+  },
+
+  // 4 tombol, dua per baris — muat tanpa teksnya kepotong.
+  detailTools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  toolBtn: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 42,
+    paddingHorizontal: 6,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,.92)',
+  },
+  toolText: { fontFamily: FONT.bold, fontSize: 12.5, color: '#3f93ea' },
+
+  recordBtnGhost: {
+    height: 50,
+    paddingHorizontal: 28,
+    borderRadius: 24,
+    borderWidth: 1.6,
+    borderColor: '#fff',
+    justifyContent: 'center',
+  },
+  recordBtnGhostDone: { backgroundColor: '#fff' },
+  recordTextGhost: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
+  addBtnLight: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 8px 16px -5px rgba(0,0,0,.35)',
+  },
+  addTextLight: { fontFamily: FONT.regular, fontSize: 26, lineHeight: 30, color: '#3f93ea' },
+});

@@ -1,0 +1,179 @@
+/**
+ * Sesi user. Dua jalur, satu API:
+ *   - Supabase kalau .env-nya diisi (akun beneran, bisa dipakai lintas device)
+ *   - akun lokal kalau belum (tetap punya id sendiri, data tetap kepisah)
+ * Layar nggak perlu tau yang mana yang lagi jalan.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+
+import { isRemote, supabase } from './supabase';
+
+const KEY = 'afili.session.v1';
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  /** true = akun lokal, belum kesambung ke Supabase */
+  local: boolean;
+};
+
+type State = { ready: boolean; user: User | null };
+
+let state: State = { ready: false, user: null };
+const listeners = new Set<() => void>();
+
+function set(next: State) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+async function persist(user: User | null) {
+  if (user) await AsyncStorage.setItem(KEY, JSON.stringify(user));
+  else await AsyncStorage.removeItem(KEY);
+}
+
+/** Nama tampilan: dari metadata, kalau kosong ambil bagian depan email. */
+const displayName = (email: string, meta?: Record<string, unknown>) =>
+  (typeof meta?.name === 'string' && meta.name.trim()) || email.split('@')[0] || 'Kreator';
+
+let loading: Promise<void> | null = null;
+export function loadAuth() {
+  loading ??= (async () => {
+    try {
+      if (isRemote && supabase) {
+        const { data } = await supabase.auth.getSession();
+        const s = data.session;
+        if (s?.user?.email) {
+          const u: User = {
+            id: s.user.id,
+            email: s.user.email,
+            name: displayName(s.user.email, s.user.user_metadata),
+            local: false,
+          };
+          set({ ready: true, user: u });
+          await persist(u);
+          return;
+        }
+      }
+      const raw = await AsyncStorage.getItem(KEY);
+      const saved: User | null = raw ? JSON.parse(raw) : null;
+      // Sampai sini artinya Supabase nggak punya sesi aktif. Sesi lokal boleh
+      // dipulihkan; sesi remote yang tersimpan berarti udah kedaluwarsa.
+      set({ ready: true, user: saved?.local ? saved : null });
+    } catch {
+      set({ ready: true, user: null });
+    }
+  })();
+  return loading;
+}
+
+export function useAuth(): State {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+  );
+}
+
+export class AuthError extends Error {}
+
+const cleanEmail = (e: string) => e.trim().toLowerCase();
+
+function validate(email: string, password: string) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail(email))) {
+    throw new AuthError('Format emailnya belum bener.');
+  }
+  if (password.length < 6) throw new AuthError('Password minimal 6 karakter.');
+}
+
+export async function signIn(email: string, password: string) {
+  validate(email, password);
+  if (isRemote && supabase) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail(email),
+      password,
+    });
+    if (error) throw new AuthError(translate(error.message));
+    const u: User = {
+      id: data.user.id,
+      email: data.user.email ?? cleanEmail(email),
+      name: displayName(cleanEmail(email), data.user.user_metadata),
+      local: false,
+    };
+    set({ ready: true, user: u });
+    await persist(u);
+    return u;
+  }
+  return localSession(cleanEmail(email));
+}
+
+export async function signUp(email: string, password: string, name: string) {
+  validate(email, password);
+  if (!name.trim()) throw new AuthError('Namanya diisi dulu ya.');
+  if (isRemote && supabase) {
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail(email),
+      password,
+      options: { data: { name: name.trim() } },
+    });
+    if (error) throw new AuthError(translate(error.message));
+    if (!data.session) {
+      throw new AuthError('Cek emailmu buat konfirmasi, terus login lagi ya.');
+    }
+    const u: User = {
+      id: data.user!.id,
+      email: cleanEmail(email),
+      name: name.trim(),
+      local: false,
+    };
+    set({ ready: true, user: u });
+    await persist(u);
+    return u;
+  }
+  return localSession(cleanEmail(email), name.trim());
+}
+
+/** Masuk tanpa backend — buat demo dan buat kerja offline. */
+export async function signInLocal(name = 'Kreator') {
+  return localSession('demo@afili.local', name);
+}
+
+async function localSession(email: string, name?: string) {
+  const u: User = {
+    // id turunan email biar login ulang dengan email sama balik ke data yang sama
+    id: `local-${hash(email)}`,
+    email,
+    name: name || displayName(email),
+    local: true,
+  };
+  set({ ready: true, user: u });
+  await persist(u);
+  return u;
+}
+
+export async function signOut() {
+  if (isRemote && supabase) await supabase.auth.signOut().catch(() => {});
+  set({ ready: true, user: null });
+  await persist(null);
+}
+
+/** djb2 — cuma buat bikin id stabil dari email, bukan buat keamanan. */
+function hash(s: string) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/** Pesan Supabase itu bahasa Inggris teknis; yang sering muncul diterjemahin. */
+function translate(msg: string) {
+  const m = msg.toLowerCase();
+  if (m.includes('invalid login')) return 'Email atau passwordnya salah.';
+  if (m.includes('already registered')) return 'Email ini udah kedaftar. Coba login aja.';
+  if (m.includes('email not confirmed')) return 'Emailnya belum dikonfirmasi. Cek inbox kamu.';
+  if (m.includes('network')) return 'Nggak bisa nyambung ke server. Cek koneksimu.';
+  return msg;
+}

@@ -1,0 +1,81 @@
+# Taksonomi produk Afili.
+# Struktur: kategori > product_type > variants[]
+# - product_type = level yang di-key example_bank (riset web + generate script 1x per ini)
+# - variants = level insight (digest murah, dipakai nempel detail di prompt runtime)
+# Fashion diisi penuh (data cowok). Kategori lain kerangka, diisi di Fase C.
+
+Fashion:
+  Kaos:
+    - Reguler Fit
+    - Slim Fit
+    - Muscle Fit
+    - Oversized
+    - Boxy Fit
+    - Oversized Boxy
+    - V-Neck
+    - Crew Neck
+    - Henley
+    - Raglan
+    - Ringer Tee
+    - Longline
+    - Sleeveless / Tank Top
+    - Pocket Tee
+  Kemeja:
+    - Oxford (OCBD)
+    - Flanel
+    - Cuban Collar
+    - Linen
+    - Corduroy
+    - Denim / Chambray
+    - Tactical
+    - Bowling Shirt
+  Polo:
+    - Pique Polo
+    - Knit Polo
+    - Zipper Polo
+    - Rugby Shirt
+  Jaket:
+    - Trucker
+    - Bomber (MA-1)
+    - Varsity / Letterman
+    - Harrington
+    - Coach Jacket
+    - Windbreaker / Parasut
+    - Track Jacket
+    - Biker / Leather
+    - Puffer / Down
+  Sweater & Hoodie:
+    - Pullover Hoodie
+    - Zip-up Hoodie
+    - Crewneck Sweater
+    - Turtleneck / Roll-neck
+    - Mock Neck
+    - Cardigan
+  Celana Panjang:
+    - Jeans Skinny
+    - Jeans Slim
+    - Jeans Straight
+    - Jeans Bootcut / Flare
+    - Jeans Baggy
+    - Carpenter
+    - Chino
+    - Cargo
+    - Parachute
+    - Formal / Trousers
+    - Jogger / Sweatpants
+    - Corduroy Pants
+  Celana Pendek:
+    - Jorts
+    - Chino Shorts
+    - Cargo Shorts
+    - Board Shorts
+    - Mesh / Sweat Shorts
+
+# --- Kerangka, diisi Fase C ---
+Skincare & Beauty: {}
+Home & Living: {}
+Elektronik & Gadget: {}
+Food & Beverage: {}
+Ibu & Anak: {}
+Olahraga: {}
+Otomotif: {}

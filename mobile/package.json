@@ -1,0 +1,44 @@
+{
+  "name": "mobile",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@expo/metro-runtime": "~6.1.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@supabase/supabase-js": "^2.111.0",
+    "expo": "^54.0.0",
+    "expo-camera": "~17.0.10",
+    "expo-clipboard": "~8.0.8",
+    "expo-font": "~14.0.12",
+    "expo-image": "~3.0.11",
+    "expo-linear-gradient": "~15.0.8",
+    "expo-media-library": "~18.2.1",
+    "expo-notifications": "~0.32.17",
+    "expo-status-bar": "~3.0.9",
+    "expo-video": "~3.0.16",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-svg": "15.12.1",
+    "react-native-web": "^0.21.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "typescript": "~5.9.2"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "sync-prompt": "node scripts/sync-prompt.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc lib/selftest.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node .testbuild/lib/selftest.js",
+    "lab:v3": "tsc lib/labV3.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labV3.js",
+    "lab:wawancara": "tsc lib/labWawancara.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labWawancara.js",
+    "lab": "tsc lib/promptLab.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/promptLab.js"
+  },
+  "private": true
+}

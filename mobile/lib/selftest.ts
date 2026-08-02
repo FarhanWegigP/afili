@@ -1,0 +1,298 @@
+/**
+ * Cek logika yang gampang salah diam-diam: tanggal (timezone!), premis,
+ * tone card, dan hitungan quest. Jalanin: npm test
+ */
+import assert from 'node:assert/strict';
+
+import { addDays, fmtLong, fromISO, monthGrid, startOfWeek, todayISO, toISO, weekOf } from './date';
+import { ambilScript, isValid, kataRobot, loadToneCard, PREMIS, premisBuat } from './prompt';
+import { bersihJawaban, groundingBlock, parsePaham } from './analyze';
+import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
+import { clampBox, defaultBox, MIN_H, MIN_W } from './prompterBox';
+import {
+  dailyQuest,
+  nextToRecord,
+  questPct,
+  SECTIONS,
+  stats,
+  STREAK_MILESTONE,
+  streakOf,
+  streakReward,
+  weeklyQuest,
+  type Script,
+} from './script';
+
+// --- tanggal ---------------------------------------------------------------
+// Yang bikin bug diam-diam: toISOString() geser ke UTC, di WIB tanggal mundur.
+assert.equal(toISO(new Date(2026, 4, 5, 1, 30)), '2026-05-05');
+assert.equal(toISO(fromISO('2026-05-05')), '2026-05-05');
+assert.equal(fmtLong(fromISO('2026-05-07')), '7 May 2026');
+
+// Minggu mulai Senin. 2026-05-05 = Selasa -> Senin-nya 4 Mei.
+assert.equal(toISO(startOfWeek(fromISO('2026-05-05'))), '2026-05-04');
+// Minggu (getDay()===0) harus mundur 6 hari, bukan maju.
+assert.equal(toISO(startOfWeek(fromISO('2026-05-10'))), '2026-05-04');
+assert.deepEqual(
+  weekOf(fromISO('2026-05-07')).map(toISO),
+  ['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08', '2026-05-09', '2026-05-10'],
+);
+
+// Grid selalu 42 sel, mulai Senin, dan memuat tanggal 1.
+const grid = monthGrid(2026, 4);
+assert.equal(grid.length, 42);
+assert.equal(grid[0].getDay(), 1);
+assert.ok(grid.some((d) => toISO(d) === '2026-05-01'));
+assert.ok(grid.filter((d) => d.getMonth() === 4).length === 31);
+
+// Lewat batas bulan & tahun.
+assert.equal(toISO(addDays(fromISO('2026-12-31'), 1)), '2027-01-01');
+assert.equal(toISO(addDays(fromISO('2026-03-01'), -1)), '2026-02-28');
+
+// --- prompt ----------------------------------------------------------------
+// Premis kategori lain nggak boleh bocor: "Ketiak Kuning" ke blender itu ngawur.
+assert.ok(premisBuat('Skincare', 8).every((p) => p[0] === 'umum' || p[0] === 'skincare'));
+assert.ok(premisBuat('Fashion', 8).every((p) => p[0] === 'umum' || p[0] === 'fashion'));
+// Nggak pernah duplikat dalam satu batch.
+const fs = premisBuat('Fashion', 10);
+assert.equal(new Set(fs.map((p) => p[1])).size, 10);
+// Minta lebih banyak dari isi kolam: dipotong, bukan error.
+assert.equal(premisBuat('Gadget', 99).length, 16);
+// Kategori yang nggak dikenal tetap jalan, jatuh ke premis 'umum'.
+assert.equal(premisBuat('Otomotif', 99).length, 6);
+
+// Tone card ke-load dari tone_cards.md dan berhenti sebelum '## ' berikutnya.
+const fun = loadToneCard('fun');
+assert.ok(fun.length > 0 && !fun.includes('## racun'));
+assert.equal(loadToneCard('gaya-yang-gak-ada'), '');
+for (const id of ['fun', 'racun', 'storytelling', 'edukatif', 'formal']) {
+  assert.ok(loadToneCard(id).length > 0, `tone card '${id}' kosong`);
+}
+
+// Groq kadang bungkus hasilnya di list.
+assert.equal(ambilScript('{"hook":"a"}').hook, 'a');
+assert.equal(ambilScript('{"scripts":[{"hook":"b"}]}').hook, 'b');
+assert.equal(ambilScript('[{"hook":"c"}]').hook, 'c');
+
+const lengkap = { premis: 'X', hook: 'a', body: 'b', reveal: 'c', cta: 'd' };
+assert.ok(isValid(lengkap));
+assert.ok(!isValid({ ...lengkap, cta: '   ' }));
+assert.ok(!isValid({ ...lengkap, premis: '' }));
+
+// --- store -----------------------------------------------------------------
+const mk = (over: Partial<Script>): Script => ({
+  ...lengkap,
+  id: Math.random().toString(),
+  produk: 'Kaos',
+  kategori: 'Fashion',
+  tone: 'fun',
+  durasi: 30,
+  date: '2099-01-01',
+  shot: false,
+  createdAt: Date.now(),
+  ...over,
+});
+
+// Tiap bagian yang ditampilkan harus ada field-nya di Script.
+for (const [, field] of SECTIONS) assert.ok(field in lengkap, `field '${field}' nggak ada di Script`);
+
+// --- pilih script buat direkam ---------------------------------------------
+const lewat2000 = mk({ date: '2000-01-01' });
+const lewat2010 = mk({ date: '2010-01-01' });
+const nanti2099 = mk({ date: '2099-01-01' });
+const nanti2100 = mk({ date: '2100-01-01' });
+
+assert.equal(nextToRecord([]), null);
+// id menang dari segalanya.
+assert.equal(nextToRecord([lewat2000, nanti2099], nanti2099.id), nanti2099);
+assert.equal(nextToRecord([lewat2000], 'id-yang-gak-ada'), null);
+// Yang kelewat didahulukan, dan yang paling baru kelewat duluan.
+assert.equal(nextToRecord([nanti2099, lewat2000, lewat2010]), lewat2010);
+// Nggak ada yang kelewat -> ambil jadwal terdekat.
+assert.equal(nextToRecord([nanti2100, nanti2099]), nanti2099);
+// Yang udah direkam dilewat.
+assert.equal(nextToRecord([mk({ date: '2000-01-01', shot: true }), nanti2099]), nanti2099);
+assert.equal(nextToRecord([mk({ date: '2000-01-01', shot: true })]), null);
+
+// --- quest harian & streak ------------------------------------------------
+const hariLaluMs = (n: number) => Date.now() - n * 86_400_000;
+/** script dibuat n hari lalu, direkam di hari yang sama */
+const beres = (n: number) => mk({ createdAt: hariLaluMs(n), shot: true, shotAt: hariLaluMs(n) });
+
+// Kosong = nol.
+assert.equal(streakOf([]), 0);
+assert.equal(questPct([]), 0);
+assert.equal(dailyQuest([]).done, false);
+
+// Daily quest butuh DUA-DUANYA. Bikin script doang belum cukup.
+assert.equal(dailyQuest([mk({})]).done, false);
+assert.equal(dailyQuest([mk({ shot: true, shotAt: Date.now() })]).done, true);
+assert.deepEqual(
+  dailyQuest([mk({})]).items.map((i) => i.now),
+  [1, 0],
+);
+
+// Script yang shot=true tapi tanpa shotAt (data lama) nggak boleh ngitung.
+assert.equal(dailyQuest([mk({ shot: true })]).done, false);
+
+// Streak = hari beruntun yang daily-nya beres.
+assert.equal(streakOf([beres(0)]), 1);
+assert.equal(streakOf([beres(0), beres(1), beres(2)]), 3);
+// Bolong satu hari mutus.
+assert.equal(streakOf([beres(0), beres(2)]), 1);
+// Hari ini belum beres nggak langsung mutus streak kemarin.
+assert.equal(streakOf([beres(1), beres(2)]), 2);
+// Rekaman tanpa script di hari itu = daily nggak beres = streak nggak jalan.
+assert.equal(streakOf([mk({ createdAt: hariLaluMs(0) })]), 0);
+
+// Hadiah tiap 7 hari.
+assert.deepEqual(streakReward(0), { tercapai: 0, kePos: 0, sisa: 7, pct: 0 });
+assert.equal(streakReward(STREAK_MILESTONE).tercapai, 1);
+assert.equal(streakReward(STREAK_MILESTONE + 3).kePos, 3);
+assert.equal(streakReward(STREAK_MILESTONE * 2).tercapai, 2);
+
+// Weekly quest: 4 baris, dan yang lewat target nggak bikin persen > 100.
+assert.equal(weeklyQuest([]).length, 4);
+
+// "Schedule 5 shoot" itu quest MINGGUAN. Jadwal di luar pekan ini nggak boleh
+// ngitung — kalau ngitung, targetnya nggak pernah reset tiap Senin.
+const jadwalNow = (list: Script[]) =>
+  weeklyQuest(list).find((q) => q.title === 'Schedule 5 shoot')!.now;
+assert.equal(jadwalNow([mk({ date: todayISO() })]), 1);
+assert.equal(jadwalNow([mk({ date: '2099-01-01' })]), 0);
+// Yang udah direkam juga nggak ngitung sebagai "terjadwal".
+assert.equal(jadwalNow([mk({ date: todayISO(), shot: true, shotAt: Date.now() })]), 0);
+const banyak = Array.from({ length: 40 }, () => mk({ shot: true, shotAt: Date.now() }));
+assert.ok(weeklyQuest(banyak).some((g) => g.now > g.target));
+assert.ok(questPct(banyak) <= 100);
+assert.ok(questPct(banyak) > questPct([mk({})]));
+
+// stats dipakai Home — pastiin bentuknya tetap.
+const st = stats([mk({ shot: true, shotAt: Date.now() }), mk({}), mk({ date: '2000-01-01' })]);
+assert.equal(st.dibuat, 3);
+assert.equal(st.direkam, 1);
+assert.equal(st.terjadwal, 1);
+
+// --- panel prompter --------------------------------------------------------
+const stage = { w: 350, h: 500 };
+
+// Default selalu muat di panggung.
+const d = defaultBox(stage);
+assert.deepEqual(clampBox(d, stage), d);
+
+// Digeser keluar kiri/atas -> ditarik balik ke tepi, bukan ilang.
+assert.deepEqual(clampBox({ x: -80, y: -50, w: 300, h: 300 }, stage), { x: 0, y: 0, w: 300, h: 300 });
+// Digeser keluar kanan/bawah -> berhenti pas di tepi.
+assert.deepEqual(clampBox({ x: 999, y: 999, w: 300, h: 300 }, stage), { x: 50, y: 200, w: 300, h: 300 });
+// Dikecilin melewati batas baca -> ditahan di minimum.
+const kecil = clampBox({ x: 0, y: 0, w: 10, h: 10 }, stage);
+assert.equal(kecil.w, MIN_W);
+assert.equal(kecil.h, MIN_H);
+// Dibesarin lebih dari panggung -> dipotong sepanggung, dan x/y ikut mundur.
+assert.deepEqual(clampBox({ x: 40, y: 40, w: 9999, h: 9999 }, stage), {
+  x: 0,
+  y: 0,
+  w: stage.w,
+  h: stage.h,
+});
+// Panggung lebih kecil dari batas minimum: jangan sampai x/y jadi negatif.
+const sempit = clampBox({ x: 0, y: 0, w: 300, h: 300 }, { w: 100, h: 100 });
+assert.ok(sempit.x >= 0 && sempit.y >= 0);
+
+// --- durasi take -----------------------------------------------------------
+// Preset harus urut naik dan semuanya lolos clamp tanpa berubah.
+assert.deepEqual([...DURASI], [15, 30, 45, 60]);
+for (const d of DURASI) assert.equal(clampDurasi(d), d);
+// Ketikan ngawur di custom nggak boleh bikin maxDuration 0 atau negatif.
+assert.equal(clampDurasi(0), DURASI_MIN);
+assert.equal(clampDurasi(-40), DURASI_MIN);
+assert.equal(clampDurasi(99999), DURASI_MAX);
+assert.equal(clampDurasi(31.6), 32);
+
+// --- TAHAP 1: normalisasi hasil analisa ------------------------------------
+// Ini gerbang anti-halunya. Model sering nulis "tidak disebutkan" / "-" bukan
+// null; kalau itu lolos, dia muncul di script sebagai fakta.
+const p1 = parsePaham(
+  {
+    kategori: 'skincare',
+    sub_kategori: 'serum wajah',
+    jenis_produk: 'serum',
+    atribut_diketahui: {
+      bahan: 'tidak disebutkan',
+      brand: '-',
+      harga: 'null',
+      ukuran: '   ',
+      warna: 'N/A',
+      keunggulan: ['adem', '', null],
+      target_pembeli: 'cowok',
+      promo: 'tidak diketahui',
+    },
+    atribut_tidak_diketahui: ['bahan', 'harga'],
+    asumsi: [],
+    ringkasan: 'Serum.',
+    cukup_untuk_script: false,
+    pertanyaan_klarifikasi: ['Kandungannya apa?'],
+  },
+  'Skincare',
+);
+for (const k of ['bahan', 'brand', 'harga', 'ukuran', 'warna', 'promo'] as const) {
+  assert.equal(p1.atribut_diketahui[k], null, `'${k}' harusnya jadi null`);
+}
+assert.deepEqual(p1.atribut_diketahui.keunggulan, ['adem']);
+assert.equal(p1.atribut_diketahui.target_pembeli, 'cowok');
+assert.equal(p1.cukup_untuk_script, false);
+
+// Input rusak/kosong nggak boleh bikin crash — generate harus tetep jalan.
+const p2 = parsePaham(null, 'Fashion');
+assert.equal(p2.kategori, 'fashion');
+assert.deepEqual(p2.atribut_tidak_diketahui, []);
+assert.equal(p2.cukup_untuk_script, true); // default aman: jangan nahan user
+assert.equal(parsePaham({ atribut_diketahui: 'bukan objek' }, 'Home').atribut_diketahui.bahan, null);
+
+// Blok grounding wajib nyebut yang diketahui DAN larangan buat yang nggak.
+const blok = groundingBlock(p1);
+assert.ok(blok.includes('cowok'), 'fakta yang diketahui harus ikut');
+assert.ok(blok.includes('adem'));
+assert.ok(/HARAM DISEBUT/.test(blok));
+assert.ok(blok.includes('- bahan') && blok.includes('- harga'));
+// Nol atribut -> instruksi khusus "bangun dari adegan", bukan diem aja.
+assert.ok(/NOL atribut/.test(groundingBlock(parsePaham({}, 'Skincare'))));
+
+// Detektor register robot: nangkep di semua bagian, dan longgar buat formal/edukatif.
+assert.deepEqual(kataRobot({ ...lengkap, reveal: 'ini memberikan kenyamanan' }, 'fun'), ['memberikan']);
+assert.deepEqual(kataRobot({ ...lengkap, hook: 'Anda pasti — setuju' }, 'fun'), ['anda', '—']);
+assert.deepEqual(kataRobot({ ...lengkap, reveal: 'ini memberikan' }, 'formal'), []);
+assert.deepEqual(kataRobot({ ...lengkap, reveal: 'ini memberikan' }, 'Edukatif'), []);
+assert.deepEqual(kataRobot(lengkap, 'fun'), []);
+// "membuat" kena, tapi kata biasa yang memuatnya jangan ikut kesapu.
+assert.deepEqual(kataRobot({ ...lengkap, body: 'pembuatan' }, 'fun'), []);
+
+// Tiap kategori di UI wajib punya kolam premis sendiri, bukan cuma 6 premis
+// "umum". Kalau nggak, dua user yang jualan produk sama dapet kerangka sama.
+for (const k of KATEGORI) {
+  const kolam = PREMIS.filter((p) => p[0] === 'umum' || k.label.toLowerCase().includes(p[0]));
+  assert.ok(
+    kolam.length >= 6 + 8,
+    `kategori '${k.label}' cuma punya ${kolam.length} premis — tambahin di PREMIS`,
+  );
+  assert.equal(premisBuat(k.label, Math.max(...VARIASI)).length, Math.max(...VARIASI), `premis '${k.label}' kurang`);
+}
+// Nama premis harus unik: dipakai sebagai label di kartu hasil.
+assert.equal(new Set(PREMIS.map((p) => p[1])).size, PREMIS.length, 'ada nama premis dobel');
+
+// Jawaban wawancara: yang kosong/sekadar spasi dibuang, yang keisi masuk utuh.
+const qa = bersihJawaban([
+  { tanya: 'Jahitannya rapi?', jawab: '  ada benang nyembul di ketiak  ' },
+  { tanya: 'Baunya gimana?', jawab: '   ' },
+  { tanya: 'Melar nggak?', jawab: '-' },
+]);
+assert.equal(qa.length, 1);
+assert.equal(qa[0].jawab, 'ada benang nyembul di ketiak');
+
+const blokQA = groundingBlock(p1, qa);
+assert.ok(blokQA.includes('ada benang nyembul di ketiak'), 'jawaban user harus masuk grounding');
+assert.ok(blokQA.includes('Jahitannya rapi?'), 'pertanyaannya ikut biar jawabannya ada konteks');
+assert.ok(/JAWABAN LANGSUNG DARI PENJUALNYA/.test(blokQA));
+// Ada jawaban = nggak lagi dianggap "nol atribut", walau atributnya emang nol.
+assert.ok(!/NOL atribut/.test(groundingBlock(parsePaham({}, 'Skincare'), qa)));
+
+console.log('selftest OK');

@@ -1,0 +1,60 @@
+import { Pressable, StyleSheet } from 'react-native';
+
+import { StrokeIcon } from './icons';
+
+/** `light` matches the blue Calendar/Create headers, `warm` the Quest header. */
+export default function BackButton({
+  onPress,
+  variant = 'light',
+  top = 8,
+}: {
+  onPress: () => void;
+  variant?: 'light' | 'warm';
+  /** Distance from the top of the positioned parent; pass insets.top + 8 when
+   *  the banner runs under the status bar. */
+  top?: number;
+}) {
+  const warm = variant === 'warm';
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      style={[styles.base, warm ? styles.warm : styles.light, { top }]}
+    >
+      <StrokeIcon
+        name="back"
+        size={warm ? 26 : 24}
+        color={warm ? '#4a4a4a' : '#5a6b7a'}
+        strokeWidth={2.6}
+      />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    position: 'absolute',
+    zIndex: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  light: {
+    top: 8,
+    left: 18,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#fbfdff',
+    boxShadow:
+      '0 6px 16px -4px rgba(45,90,140,.28), inset 0 0 0 1px rgba(0,0,0,.02)',
+  },
+  warm: {
+    top: 8,
+    left: 18,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#fbfaf6',
+    boxShadow: '0 6px 16px -4px rgba(120,100,70,.24)',
+  },
+});
