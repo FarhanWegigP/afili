@@ -8,17 +8,18 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { REMINDER } from './config';
 import { fromISO } from './date';
 import type { Script } from './script';
 
-/** Jam syuting default (24h). Diubah lewat setShootHour(). */
-let shootHour = 19;
+/** Jam syuting default (24h) dari .env. Diubah pas jalan lewat setShootHour(). */
+let shootHour = REMINDER.shootHour;
 export const getShootHour = () => shootHour;
 export const setShootHour = (h: number) => {
   shootHour = Math.min(23, Math.max(1, Math.round(h)));
 };
 
-const LEAD_MINUTES = 60;
+const LEAD_MINUTES = REMINDER.leadMinutes;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({

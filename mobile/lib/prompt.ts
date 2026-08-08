@@ -136,7 +136,48 @@ export type Draft = {
   cta: string;
 };
 
-export type Message = { role: 'system' | 'user'; content: string };
+/**
+ * Bentuk pesan chat-completions. `content` boleh string biasa, atau daftar
+ * bagian kalau ada gambar yang ikut dikirim (lihat lampirGambar).
+ */
+export type Part =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
+export type Message = { role: 'system' | 'user'; content: string | Part[] };
+
+/**
+ * Tempelin foto produk ke pesan user TERAKHIR.
+ *
+ * Sengaja nempel ke pesan yang udah ada, bukan bikin pesan baru: model baca
+ * gambar sebagai bagian dari instruksi yang sama, dan urutan teks-lalu-gambar
+ * bikin dia tau gambar itu buat apa. Pesan gambar terpisah gampang diabaikan.
+ */
+export function lampirGambar(messages: Message[], dataUrl?: string | null): Message[] {
+  if (!dataUrl) return messages;
+  const i = messages.map((m) => m.role).lastIndexOf('user');
+  if (i < 0) return messages;
+  const asli = messages[i];
+  const teks: Part[] =
+    typeof asli.content === 'string' ? [{ type: 'text', text: asli.content }] : asli.content;
+  const salin = [...messages];
+  salin[i] = { role: 'user', content: [...teks, { type: 'image_url', image_url: { url: dataUrl } }] };
+  return salin;
+}
+
+/** Blok instruksi yang nempel di prompt kalau user ngasih foto produknya. */
+export const BLOK_GAMBAR = `
+FOTO PRODUKNYA IKUT DILAMPIRIN DI PESAN INI. Lihat dulu sebelum nulis.
+- Yang KELIATAN di foto itu fakta: warna, bentuk, potongan, jahitan, tekstur,
+  kemasan, ukuran relatif, siapa yang make. Boleh disebut.
+- Yang NGGAK keliatan tetap haram: bahan, harga, wangi, rasa, hasil pemakaian.
+  Foto nggak bisa ngasih tau kain itu adem atau serumnya lengket.
+- Pakai SATU detail visual yang paling nyambung sama premis script ini, dan
+  omongin kayak orang yang lagi megang barangnya, bukan kayak orang yang lagi
+  mendeskripsikan foto. "yang bagian bawahnya nggak ngegantung" itu ngomong;
+  "terlihat pada gambar" itu ngetik.
+- Jangan nyebut kata "foto ini" atau "gambar ini". Penonton nggak liat fotonya.
+`;
 
 export type BuildArgs = {
   produk: string;
@@ -151,6 +192,8 @@ export type BuildArgs = {
   ctaGaya: string;
   /** hasil TAHAP 1 (lihat analyze.ts). Kosong = jalan tanpa grounding. */
   grounding?: string;
+  /** true = ada foto produk yang ikut dikirim, jadi aturannya ditambahin. */
+  adaGambar?: boolean;
 };
 
 /**
@@ -194,6 +237,7 @@ export function buildMessages({
   sebelumnya,
   ctaGaya,
   grounding,
+  adaGambar,
 }: BuildArgs): Message[] {
   const [, nama, sasaran, dur, sapaan] = slot;
   const tone = loadToneCard(gaya);
@@ -262,7 +306,7 @@ kenapa dia berhenti scroll. Baru nulis. Kalau script ini bisa dipindah ke sasara
 lain tanpa diubah, berarti gagal.
 
 Yang ~15-20 detik memang harus pendek: 3-4 kalimat total. Jangan dipanjangin.
-${grounding ?? ''}${notesBlok}${hindari}
+${grounding ?? ''}${adaGambar ? BLOK_GAMBAR : ''}${notesBlok}${hindari}
 BAGIAN:
 - hook   : 0-3 detik. SITUASI atau RISIKO, bukan klaim produk.
 - body   : konteks. Boleh dibuka dengan ngaku ragu/gagal/nyerah dulu.

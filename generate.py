@@ -1,19 +1,22 @@
 """POC generator script Afili — tes di terminal.
 
-Rakit prompt: playbook.md + tone card gaya + input user -> Groq -> N script.
+Rakit prompt: playbook.md + tone card gaya + input user -> OpenAI -> N script.
 Tiap variasi ditugasi PREMIS + segmen penonton BEDA (lihat PREMIS).
 Standar rasa ada di contoh_emas.md, dipakai few-shot.
 
+Kunci & model dibaca dari mobile/.env (EXPO_PUBLIC_OPENAI_*), satu sumber sama
+kayak appnya. Boleh dioverride lewat OPENAI_API_KEY / OPENAI_MODEL.
+
 Pakai:
     # interaktif (tanya satu-satu):
-    GROQ_API_KEY=xxx python generate.py
+    python generate.py
 
     # sekali jalan:
-    GROQ_API_KEY=xxx python generate.py --produk "Kaos Oversized katun" \
+    python generate.py --produk "Kaos Oversized katun" \
         --kategori Fashion --gaya racun --durasi 30 --variasi 10 \
         --notes "harga 89rb, bahan tebal gak nerawang, promo hari ini"
 
-    python generate.py --selftest    # cek validator, tanpa Groq
+    python generate.py --selftest    # cek validator, tanpa manggil API
 
 Butuh: pip install requests
 """
@@ -32,20 +35,33 @@ ROOT = Path(__file__).parent
 
 
 def load_env():
-    """Muat .env ke os.environ (kalau ada). Biar loop headless nggak perlu export."""
-    f = ROOT / ".env"
-    if not f.exists():
-        return
-    for line in f.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    """Muat .env ke os.environ. mobile/.env yang dipakai app dibaca duluan biar
+    kunci & modelnya nggak kembar dua tempat; .env root tetap ikut kalau ada."""
+    for f in (ROOT / "mobile" / ".env", ROOT / ".env"):
+        if not f.exists():
+            continue
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
 load_env()
-MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
-API = "https://api.groq.com/openai/v1/chat/completions"
+
+
+def _env(*names, default=""):
+    for n in names:
+        v = os.environ.get(n, "").strip()
+        if v:
+            return v
+    return default
+
+
+MODEL = _env("OPENAI_MODEL", "EXPO_PUBLIC_OPENAI_MODEL", default="gpt-4.1")
+BASE = _env("OPENAI_BASE_URL", "EXPO_PUBLIC_OPENAI_BASE_URL",
+            default="https://api.openai.com/v1").rstrip("/")
+API = f"{BASE}/chat/completions"
 
 # ponytail: 9 iterasi maksa variasi lewat tipe hook retoris (Curiosity Gap dsb)
 # dan mentok — 8 script tetep sebunyi. Contoh emas user ngebuktiin sumbunya salah:
@@ -180,7 +196,7 @@ def build_messages(produk, kategori, notes, durasi, gaya, slot, sebelumnya, cta_
     )
 
     # ponytail: cuma NAMPILIN hook/cta sebelumnya apa adanya biar model ngehindar
-    # sendiri. Nol manipulasi teks hasil Groq.
+    # sendiri. Nol manipulasi teks hasil model.
     hindari = ""
     if sebelumnya:
         baris = "\n".join(
@@ -280,22 +296,18 @@ Balas HANYA JSON satu objek:
 
 
 def api_keys():
-    """Semua kunci Groq di .env, urut. Kuota harian free tier cekak (100k token),
-    jadi kunci kedua dipakai kalau yang pertama abis."""
-    raw = (ROOT / ".env").read_text(encoding="utf-8") if (ROOT / ".env").exists() else ""
-    keys = re.findall(r"gsk_[A-Za-z0-9]+", raw)
-    env = os.environ.get("GROQ_API_KEY", "").strip()
-    if env and env not in keys:
-        keys.insert(0, env)
-    return keys
+    """Kunci OpenAI, urut. Boleh lebih dari satu (pisah koma di .env) — kalau
+    yang pertama kena rate-limit, yang berikutnya dipakai."""
+    raw = _env("OPENAI_API_KEY", "EXPO_PUBLIC_OPENAI_API_KEY")
+    return [k.strip() for k in raw.split(",") if k.strip()]
 
 
-def call_groq(messages, jeda=20, coba=6):
+def call_llm(messages, jeda=20, coba=6):
     """Satu panggilan -> satu script (dict). Kunci dirotasi kalau kena limit;
     kalau semua kunci kena, tunggu lalu ulang (limit per-menit cepet pulih)."""
     keys = api_keys()
     if not keys:
-        sys.exit("Nggak ada GROQ_API_KEY di .env")
+        sys.exit("Nggak ada kunci OpenAI. Isi EXPO_PUBLIC_OPENAI_API_KEY di mobile/.env")
     r = None
     for putaran in range(coba):
         for i, key in enumerate(keys):
@@ -318,7 +330,7 @@ def call_groq(messages, jeda=20, coba=6):
         print(f"    (semua kunci limit/gagal, tunggu {jeda}s)")
         time.sleep(jeda)
     if r is None:
-        sys.exit("Semua kunci gagal nyambung ke Groq. Cek koneksi.")
+        sys.exit("Semua kunci gagal nyambung ke OpenAI. Cek koneksi.")
     r.raise_for_status()
 
 
@@ -381,7 +393,7 @@ def main():
     p.add_argument("--variasi", type=int, default=3)
     p.add_argument("--selftest", action="store_true")
     p.add_argument("--show-prompt", action="store_true",
-                   help="cetak prompt utuh (system+user) lalu berhenti, tanpa manggil Groq")
+                   help="cetak prompt utuh (system+user) lalu berhenti, tanpa manggil API")
     a = p.parse_args()
 
     if a.selftest:
@@ -422,7 +434,7 @@ def main():
         print(f"  [{i}/{len(slots)}] {slot[1]} ...", flush=True)
         msgs = build_messages(produk, kategori, notes, durasi, gaya, slot,
                               scripts, ctas[i - 1])
-        scripts.append(call_groq(msgs))
+        scripts.append(call_llm(msgs))
 
     errs = validate(scripts)
     render(scripts)

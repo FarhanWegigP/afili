@@ -8,7 +8,7 @@
  * Jawaban di bawah disimulasikan (user beneran yang ngisi di app). Skornya:
  * berapa banyak isi jawaban yang beneran nyangkut di script.
  */
-import { analyzeProduct, generateScripts } from './groq';
+import { analyzeProduct, generateScripts } from './llm';
 import type { Jawaban } from './analyze';
 
 /** Jawaban simulasi per kasus, dicocokin ke pertanyaan lewat urutan. */

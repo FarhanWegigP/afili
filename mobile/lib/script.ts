@@ -2,6 +2,7 @@
  * Bentuk data script + semua turunannya. Sengaja dipisah dari store.ts: modul
  * ini nol dependensi React Native, jadi bisa dites langsung pakai node.
  */
+import { QUEST } from './config';
 import { addDays, todayISO, toISO } from './date';
 import type { Draft } from './prompt';
 
@@ -17,6 +18,10 @@ export type Script = Draft & {
   date: string;
   /** udah direkam belum */
   shot: boolean;
+  /** id foto produk di lib/image.ts. Satu foto bisa dipakai banyak script. */
+  fotoId?: string;
+  /** true = ditulis tangan user, bukan dari AI. */
+  manual?: boolean;
   /** file video hasil rekaman (cache app; aslinya udah disalin ke galeri) */
   videoUri?: string;
   /** kapan ditandai selesai direkam — dipakai quest harian & streak */
@@ -88,8 +93,18 @@ const KOSONG_HARI: Hari = { dibuat: 0, direkam: 0 };
 function dailyDari(m: Map<string, Hari>, date: string) {
   const h = m.get(date) ?? KOSONG_HARI;
   const items = [
-    { id: 'script', title: 'Bikin 1 script', now: h.dibuat, target: 1 },
-    { id: 'record', title: 'Rekam 1 video', now: h.direkam, target: 1 },
+    {
+      id: 'script',
+      title: `Bikin ${QUEST.dailyScript} script`,
+      now: h.dibuat,
+      target: QUEST.dailyScript,
+    },
+    {
+      id: 'record',
+      title: `Rekam ${QUEST.dailyRecord} video`,
+      now: h.direkam,
+      target: QUEST.dailyRecord,
+    },
   ];
   return { items, done: items.every((i) => i.now >= i.target) };
 }
@@ -113,8 +128,8 @@ export function streakOf(scripts: Script[], now = new Date()) {
   return n;
 }
 
-/** Milestone tiap 7 hari: 1 minggu penuh = 1 hadiah diskon. */
-export const STREAK_MILESTONE = 7;
+/** Milestone tiap N hari: 1 minggu penuh = 1 hadiah diskon. */
+export const STREAK_MILESTONE = QUEST.streakMilestone;
 
 export function streakReward(streak: number) {
   const tercapai = Math.floor(streak / STREAK_MILESTONE);
@@ -146,11 +161,17 @@ export function weeklyQuest(scripts: Script[], now = new Date()) {
   // yang dijadwalin jauh ke depan kehitung terus tiap minggu dan targetnya
   // nggak pernah reset — padahal ini quest MINGGUAN.
   const terjadwal = scripts.filter((s) => !s.shot && s.date >= today && s.date <= akhir);
+  const n = QUEST.weeklyTarget;
   return [
-    { index: '01', title: 'Buat 5 script', now: mingguIni.length, target: 5 },
-    { index: '02', title: 'Shooting 5 konten', now: direkam.length, target: 5 },
-    { index: '03', title: 'Schedule 5 shoot', now: terjadwal.length, target: 5 },
-    { index: '04', title: '7 days streak', now: streakOf(scripts, now), target: STREAK_MILESTONE },
+    { index: '01', title: `Buat ${n} script`, now: mingguIni.length, target: n },
+    { index: '02', title: `Shooting ${n} konten`, now: direkam.length, target: n },
+    { index: '03', title: `Schedule ${n} shoot`, now: terjadwal.length, target: n },
+    {
+      index: '04',
+      title: `${STREAK_MILESTONE} days streak`,
+      now: streakOf(scripts, now),
+      target: STREAK_MILESTONE,
+    },
   ];
 }
 

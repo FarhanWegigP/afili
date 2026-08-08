@@ -11,7 +11,7 @@
  *   ROBOT   : kata tulisan/em-dash/"Anda" yang dilarang playbook & v3.
  * Makin kecil semuanya makin bagus.
  */
-import { generateScripts, generateV3 } from './groq';
+import { generateScripts, generateV3 } from './llm';
 import { CONTOH_EMAS } from './promptData';
 import type { Draft } from './prompt';
 
@@ -98,7 +98,7 @@ const VARIASI = 3;
  * Temperature 1.0 bikin skor goyang antar-run. Kejadian nyata: satu arm geser
  * 0.079 -> 0.111 TANPA ganti kode, dan itu hampir dibaca sebagai regresi.
  * Median dari beberapa run bikin geseran segitu nggak keliatan kayak sinyal.
- * 3 = kompromi sama kuota harian Groq; naikin kalau kuotanya lega.
+ * 3 = kompromi sama kuota harian API; naikin kalau kuotanya lega.
  */
 const ULANG = Number(process.env.LAB_ULANG ?? 3);
 

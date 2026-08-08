@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { addDays, fmtLong, fromISO, monthGrid, startOfWeek, todayISO, toISO, weekOf } from './date';
 import { ambilScript, isValid, kataRobot, loadToneCard, PREMIS, premisBuat } from './prompt';
 import { bersihJawaban, groundingBlock, parsePaham } from './analyze';
+import { parse } from './config';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
 import { clampBox, defaultBox, MIN_H, MIN_W } from './prompterBox';
 import {
@@ -21,6 +22,26 @@ import {
   weeklyQuest,
   type Script,
 } from './script';
+
+// --- pembacaan .env --------------------------------------------------------
+// Variabel yang nggak diisi HARUS jatuh ke default. Number('') itu 0 dan 0 lolos
+// isFinite, jadi versi naifnya bikin streak milestone 0 & durasi [0] diam-diam.
+assert.equal(parse.num(undefined, 7), 7);
+assert.equal(parse.num('', 7), 7);
+assert.equal(parse.num('   ', 7), 7);
+assert.equal(parse.num('abc', 7), 7);
+assert.equal(parse.num('0', 7), 0); // 0 yang emang diketik user tetap dipakai
+assert.equal(parse.num('19', 7), 19);
+assert.equal(parse.num('0.7', 1), 0.7);
+assert.deepEqual(parse.nums(undefined, [15, 30]), [15, 30]);
+assert.deepEqual(parse.nums('', [15, 30]), [15, 30]);
+assert.deepEqual(parse.nums(' , ,', [15, 30]), [15, 30]);
+assert.deepEqual(parse.nums('15, 45 ,60', [15, 30]), [15, 45, 60]);
+assert.equal(parse.str(undefined, 'gpt-4.1'), 'gpt-4.1');
+assert.equal(parse.str('  ', 'gpt-4.1'), 'gpt-4.1');
+assert.equal(parse.str(' gpt-5 ', 'gpt-4.1'), 'gpt-5');
+assert.deepEqual(parse.keys(undefined), []);
+assert.deepEqual(parse.keys(' sk-a , sk-b ,'), ['sk-a', 'sk-b']);
 
 // --- tanggal ---------------------------------------------------------------
 // Yang bikin bug diam-diam: toISOString() geser ke UTC, di WIB tanggal mundur.
@@ -68,7 +89,7 @@ for (const id of ['fun', 'racun', 'storytelling', 'edukatif', 'formal']) {
   assert.ok(loadToneCard(id).length > 0, `tone card '${id}' kosong`);
 }
 
-// Groq kadang bungkus hasilnya di list.
+// Model kadang bungkus hasilnya di list.
 assert.equal(ambilScript('{"hook":"a"}').hook, 'a');
 assert.equal(ambilScript('{"scripts":[{"hook":"b"}]}').hook, 'b');
 assert.equal(ambilScript('[{"hook":"c"}]').hook, 'c');

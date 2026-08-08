@@ -7,7 +7,7 @@
  * fakta. Cara ukurnya bukan "kelihatan bagus", tapi hitung berapa banyak
  * angka/klaim yang muncul di script padahal user nggak pernah nyebut.
  */
-import { analyzeProduct, generateScripts } from './groq';
+import { analyzeProduct, generateScripts } from './llm';
 import type { Draft } from './prompt';
 
 type Kasus = {

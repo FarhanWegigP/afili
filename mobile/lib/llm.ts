@@ -1,7 +1,11 @@
 /**
- * Panggil Groq langsung dari app. Prototype: kunci ikut ke-bundle lewat
- * EXPO_PUBLIC_*, jadi jangan dipakai buat build yang disebar.
- * Ganti provider (Claude/OpenAI) = ganti `callOnce` doang; sisanya provider-agnostik.
+ * Panggil OpenAI langsung dari app (chat completions). Prototype: kunci ikut
+ * ke-bundle lewat EXPO_PUBLIC_*, jadi jangan dipakai buat build yang disebar.
+ *
+ * Semua angka (model, suhu, timeout, jumlah ulangan) datang dari .env lewat
+ * lib/config.ts — nggak ada yang di-hardcode di sini.
+ *
+ * Ganti provider = ganti `fetchKey` doang; sisanya provider-agnostik.
  */
 import {
   bersihJawaban,
@@ -11,41 +15,30 @@ import {
   type Jawaban,
   type Paham,
 } from './analyze';
+import { LLM } from './config';
 import {
   ambilScript,
   buildMessages,
   ctaBuat,
   isValid,
   kataRobot,
+  lampirGambar,
   premisBuat,
   type Draft,
   type Message,
 } from './prompt';
 import { ambilV3, buildV3Messages, type V3Args } from './promptV3';
 
-const API = 'https://api.groq.com/openai/v1/chat/completions';
-// expo-env.d.ts (yang ngetikin process.env) baru dibikin pas `expo start`,
-// jadi dibaca lewat cast biar tsc bersih walau file itu belum ada.
-const env = process.env as Record<string, string | undefined>;
-const MODEL = env.EXPO_PUBLIC_GROQ_MODEL || 'llama-3.3-70b-versatile';
+export { hasApiKey } from './config';
 
-/** Kuota harian free tier cekak, jadi kunci kedua dipakai kalau yang pertama abis. */
-const KEYS = (env.EXPO_PUBLIC_GROQ_API_KEY || '')
-  .split(',')
-  .map((k: string) => k.trim())
-  .filter(Boolean);
+const API = `${LLM.baseUrl}/chat/completions`;
 
-export const hasApiKey = KEYS.length > 0;
+export class LlmError extends Error {}
 
-export class GroqError extends Error {}
-
-/** Groq kadang nggantung. Tanpa batas ini user cuma liat spinner selamanya. */
-const TIMEOUT_MS = 60_000;
-
-/** fetch dengan batas waktu sendiri, tapi tetep ikut kalau user yang batalin. */
-async function fetchKey(key: string, messages: Message[], signal?: AbortSignal) {
+/** Model bisa nggantung. Tanpa batas ini user cuma liat spinner selamanya. */
+async function fetchKey(key: string, messages: Message[], vision: boolean, signal?: AbortSignal) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), LLM.timeoutMs);
   const relay = () => ctrl.abort();
   signal?.addEventListener('abort', relay);
   try {
@@ -53,9 +46,9 @@ async function fetchKey(key: string, messages: Message[], signal?: AbortSignal) 
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL,
+        model: vision ? LLM.visionModel : LLM.model,
         messages,
-        temperature: 1.0,
+        temperature: LLM.temperature,
         response_format: { type: 'json_object' },
       }),
       signal: ctrl.signal,
@@ -66,17 +59,21 @@ async function fetchKey(key: string, messages: Message[], signal?: AbortSignal) 
   }
 }
 
+/** Ada gambar di salah satu pesan? Nentuin model mana yang dipakai. */
+const punyaGambar = (m: Message[]) =>
+  m.some((x) => Array.isArray(x.content) && x.content.some((p) => p.type === 'image_url'));
+
 async function callJson(messages: Message[], signal?: AbortSignal): Promise<unknown> {
+  const vision = punyaGambar(messages);
   let last = '';
   let putus = false;
-  for (const key of KEYS) {
+  for (const key of LLM.keys) {
     let res: Response;
     try {
-      res = await fetchKey(key, messages, signal);
+      res = await fetchKey(key, messages, vision, signal);
     } catch (e) {
       if (signal?.aborted) throw e;
-      // Timeout / jaringan putus: kunci berikutnya masih layak dicoba — satu
-      // endpoint Groq bisa nggantung sementara yang lain jalan.
+      // Timeout / jaringan putus: kunci berikutnya masih layak dicoba.
       putus = true;
       continue;
     }
@@ -84,18 +81,20 @@ async function callJson(messages: Message[], signal?: AbortSignal): Promise<unkn
     if (res.ok) {
       const json = await res.json();
       const isi = json?.choices?.[0]?.message?.content;
-      if (typeof isi !== 'string') throw new GroqError('Jawaban Groq nggak sesuai format.');
+      if (typeof isi !== 'string') throw new LlmError('Jawaban OpenAI nggak sesuai format.');
       try {
         return JSON.parse(isi);
       } catch {
-        throw new GroqError('Jawaban Groq bukan JSON yang valid.');
+        throw new LlmError('Jawaban OpenAI bukan JSON yang valid.');
       }
     }
 
     last = await res.text().catch(() => '');
-    if (res.status === 401) throw new GroqError('Kunci Groq ditolak. Cek EXPO_PUBLIC_GROQ_API_KEY di .env.');
+    if (res.status === 401) {
+      throw new LlmError('Kunci OpenAI ditolak. Cek EXPO_PUBLIC_OPENAI_API_KEY di .env.');
+    }
     if (res.status !== 429) {
-      // Alasan aslinya ikut dibawa — "Groq error 400" doang bikin nggak bisa
+      // Alasan aslinya ikut dibawa — "OpenAI error 400" doang bikin nggak bisa
       // diperbaiki, baik pas debug maupun pas user ngelapor.
       let sebab = '';
       try {
@@ -103,55 +102,59 @@ async function callJson(messages: Message[], signal?: AbortSignal): Promise<unkn
       } catch {
         sebab = last.slice(0, 200);
       }
-      throw new GroqError(`Groq error ${res.status}${sebab ? `: ${sebab}` : ''}`);
+      throw new LlmError(`OpenAI error ${res.status}${sebab ? `: ${sebab}` : ''}`);
     }
     // 429 → coba kunci berikutnya
   }
-  if (putus && !last) throw new GroqError('Gagal nyambung ke Groq. Cek koneksi internet kamu.');
-  throw new GroqError(
-    last.includes('tokens per day')
-      ? 'Kuota harian Groq habis. Pakai kunci lain atau tunggu besok.'
-      : 'Semua kunci Groq lagi kena rate-limit. Tunggu sebentar lalu coba lagi.',
+  if (putus && !last) throw new LlmError('Gagal nyambung ke OpenAI. Cek koneksi internet kamu.');
+  throw new LlmError(
+    /insufficient_quota|exceeded your current quota/i.test(last)
+      ? 'Kuota OpenAI-nya habis. Isi billing atau pakai kunci lain.'
+      : 'OpenAI lagi kena rate-limit. Tunggu sebentar lalu coba lagi.',
   );
 }
 
 const callOnce = async (m: Message[], signal?: AbortSignal): Promise<Partial<Draft>> =>
   ambilScript(JSON.stringify(await callJson(m, signal)));
 
+const BELUM_ADA_KUNCI =
+  'Belum ada kunci OpenAI. Isi EXPO_PUBLIC_OPENAI_API_KEY di mobile/.env, lalu restart Expo.';
+
 /**
  * GENERATOR v3: satu panggilan, semua variasi sekaligus, CoT di
  * `analisis_internal` yang langsung dibuang di `ambilV3`.
  */
 export async function generateV3(a: V3Args & { signal?: AbortSignal }): Promise<Draft[]> {
-  if (!hasApiKey) {
-    throw new GroqError('Belum ada kunci Groq. Copy .env.example jadi .env, isi kuncimu, lalu restart Expo.');
-  }
+  if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
   const msgs = buildV3Messages(a);
-  // Retry sekali sesuai spek. Dua mode gagal yang beneran kejadian di lab:
-  // (a) JSON valid tapi variasinya nggak kepakai, (b) Groq balik 400 "Failed to
-  // generate JSON" — skema bersarang v3 kadang bikin json_object mode nyerah.
-  for (let coba = 0; coba < 2; coba++) {
+  // Retry sesuai spek: JSON valid tapi variasinya nggak kepakai, atau model
+  // balik 400 karena skema bersarangnya kepanjangan.
+  for (let coba = 0; coba < LLM.maxRetry; coba++) {
     try {
       const hasil = ambilV3(await callJson(msgs, a.signal));
       if (hasil.length) return hasil;
     } catch (e) {
-      const gagalJson = e instanceof GroqError && /Failed to generate JSON/i.test(e.message);
-      if (!gagalJson || coba === 1) throw e;
+      const gagalJson = e instanceof LlmError && /Failed to generate JSON/i.test(e.message);
+      if (!gagalJson || coba === LLM.maxRetry - 1) throw e;
     }
     msgs.push({ role: 'user', content: 'Balas ulang. JSON valid saja, sesuai skema, tanpa teks lain.' });
   }
-  throw new GroqError('Groq balikin script yang nggak lengkap.');
+  throw new LlmError('Model balikin script yang nggak lengkap.');
 }
 
-/** TAHAP 1: sekali per batch, hasilnya dipakai semua variasi. */
+/**
+ * TAHAP 1: sekali per batch, hasilnya dipakai semua variasi.
+ * `gambar` = data URL foto produk (opsional).
+ */
 export async function analyzeProduct(
   produk: string,
   kategori: string,
   notes: string,
   signal?: AbortSignal,
+  gambar?: string | null,
 ): Promise<Paham> {
-  const raw = await callJson(buildAnalyzeMessages(produk, kategori, notes), signal);
-  return parsePaham(raw, kategori);
+  const msgs = lampirGambar(buildAnalyzeMessages(produk, kategori, notes, !!gambar), gambar);
+  return parsePaham(await callJson(msgs, signal), kategori);
 }
 
 export type GenerateArgs = {
@@ -170,6 +173,8 @@ export type GenerateArgs = {
   paham?: Paham;
   /** Jawaban user atas pertanyaan TAHAP 1. Ini bahan terbaik yang kita punya. */
   jawaban?: Jawaban[];
+  /** Foto produk sebagai data URL (`data:image/jpeg;base64,...`). */
+  gambar?: string | null;
 };
 
 /**
@@ -188,12 +193,11 @@ export async function generateScripts({
   tanpaGrounding,
   paham: pahamAwal,
   jawaban,
+  gambar,
 }: GenerateArgs): Promise<{ scripts: Draft[]; gagal?: string; paham?: Paham }> {
-  if (!hasApiKey) {
-    throw new GroqError('Belum ada kunci Groq. Copy .env.example jadi .env, isi kuncimu, lalu restart Expo.');
-  }
+  if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
   const slots = premisBuat(kategori, variasi);
-  if (!slots.length) throw new GroqError('Nggak ada premis buat kategori ini.');
+  if (!slots.length) throw new LlmError('Nggak ada premis buat kategori ini.');
   const ctas = ctaBuat(slots.length);
 
   // TAHAP 1 sekali di depan. Kalau gagal, generate tetep jalan tanpa grounding —
@@ -202,7 +206,7 @@ export async function generateScripts({
   let grounding: string | undefined;
   if (!tanpaGrounding) {
     try {
-      paham = paham ?? (await analyzeProduct(produk, kategori, notes, signal));
+      paham = paham ?? (await analyzeProduct(produk, kategori, notes, signal, gambar));
       grounding = groundingBlock(paham, bersihJawaban(jawaban ?? []));
     } catch (e) {
       if (signal?.aborted) throw e;
@@ -213,28 +217,33 @@ export async function generateScripts({
   for (let i = 0; i < slots.length; i++) {
     onProgress?.(i, slots.length);
     try {
-      const msgs = buildMessages({
-        produk,
-        kategori,
-        notes,
-        durasi,
-        gaya,
-        slot: slots[i],
-        sebelumnya: hasil,
-        ctaGaya: ctas[i],
-        grounding,
-      });
+      const msgs = lampirGambar(
+        buildMessages({
+          produk,
+          kategori,
+          notes,
+          durasi,
+          gaya,
+          slot: slots[i],
+          sebelumnya: hasil,
+          ctaGaya: ctas[i],
+          grounding,
+          adaGambar: !!gambar,
+        }),
+        gambar,
+      );
       // Sekali ulang kalau field kosong ATAU register-nya ketahuan nulis.
-      // Percobaan kedua nggak nolak apa-apa: yang kena tetep dipakai (lihat
+      // Percobaan terakhir nggak nolak apa-apa: yang kena tetep dipakai (lihat
       // catatan di kataRobot) — biar satu kata nggak bikin generate gagal.
-      for (let coba = 0; coba < 2; coba++) {
+      for (let coba = 0; coba < LLM.maxRetry; coba++) {
+        const akhir = coba === LLM.maxRetry - 1;
         const draft = await callOnce(msgs, signal);
         if (!isValid(draft)) {
-          if (coba === 1) throw new GroqError('Groq balikin script yang nggak lengkap.');
+          if (akhir) throw new LlmError('Model balikin script yang nggak lengkap.');
           continue;
         }
         const kena = kataRobot(draft, gaya);
-        if (!kena.length || coba === 1) {
+        if (!kena.length || akhir) {
           hasil.push(draft);
           break;
         }
@@ -250,7 +259,7 @@ export async function generateScripts({
     } catch (e) {
       // Rate-limit sering kena di tengah batch. Yang udah jadi jangan dibuang.
       if (signal?.aborted || !hasil.length) throw e;
-      const pesan = e instanceof GroqError ? e.message : 'Gagal generate.';
+      const pesan = e instanceof LlmError ? e.message : 'Gagal generate.';
       onProgress?.(hasil.length, slots.length);
       return {
         scripts: hasil,

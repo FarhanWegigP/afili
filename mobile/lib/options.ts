@@ -1,4 +1,5 @@
 import type { IconName } from '../components/icons';
+import { FORM } from './config';
 
 export const KATEGORI: { label: string; icon: IconName }[] = [
   { label: 'Skincare', icon: 'skincare' },
@@ -26,7 +27,7 @@ export const kategoriIcon = (label: string): IconName =>
   KATEGORI.find((k) => k.label === label)?.icon ?? 'tag';
 
 /** Detik. Sama di layar Create dan di kamera biar nggak ada dua daftar. */
-export const DURASI = [15, 30, 45, 60] as const;
+export const DURASI: readonly number[] = FORM.durasiPilihan;
 
 /** Batas durasi custom di kamera. */
 export const DURASI_MIN = 5;
@@ -34,4 +35,13 @@ export const DURASI_MAX = 600;
 
 export const clampDurasi = (n: number) =>
   Math.min(DURASI_MAX, Math.max(DURASI_MIN, Math.round(n)));
-export const VARIASI = [2, 3, 5] as const;
+export const VARIASI: readonly number[] = FORM.variasiPilihan;
+
+/** Nilai awal form Buat Script. Dari .env, jadi bisa diubah tanpa nyentuh kode. */
+export const DEFAULT_KATEGORI =
+  KATEGORI.find((k) => k.label.toLowerCase() === FORM.kategori.toLowerCase())?.label ??
+  KATEGORI[1].label;
+export const DEFAULT_TONE = TONE.find((t) => t.id === FORM.tone)?.id ?? TONE[0].id;
+/** Default yang nggak ada di daftar pilihan bikin segmented control kosong. */
+export const DEFAULT_DURASI = DURASI.includes(FORM.durasi) ? FORM.durasi : DURASI[0];
+export const DEFAULT_VARIASI = VARIASI.includes(FORM.variasi) ? FORM.variasi : VARIASI[0];

@@ -47,7 +47,12 @@ const KOSONG: Atribut = {
   promo: null,
 };
 
-export function buildAnalyzeMessages(produk: string, kategori: string, notes: string): Message[] {
+export function buildAnalyzeMessages(
+  produk: string,
+  kategori: string,
+  notes: string,
+  adaGambar = false,
+): Message[] {
   const system = `Kamu penganalisis input produk untuk sistem pembuat script afiliasi TikTok.
 Tugasmu BUKAN nulis script. Tugasmu: baca input produk + catatan dari user, lalu
 bedah jadi pemahaman terstruktur yang akurat.
@@ -109,7 +114,21 @@ catatan: -
 Output:
 {"kategori":"skincare","sub_kategori":"serum wajah","jenis_produk":"serum perawatan wajah","atribut_diketahui":{"bahan":null,"brand":null,"harga":null,"ukuran":null,"warna":null,"keunggulan":[],"target_pembeli":null,"promo":null},"atribut_tidak_diketahui":["kandungan aktif","klaim manfaat","harga","brand","ukuran kemasan","tekstur"],"interpretasi_catatan":[],"asumsi":[],"ringkasan":"Serum perawatan wajah tanpa detail tambahan; belum diketahui kandungan, klaim, maupun harganya.","cukup_untuk_script":false,"pertanyaan_klarifikasi":["Teksturnya encer kayak air atau kental?","Pas dipakai kerasa lengket, anget, atau nggak kerasa apa-apa?","Baunya gimana?","Kamu pakai berapa lama, dan yang kamu rasain sendiri apa?"]}
 
-Balas HANYA JSON satu objek, tanpa teks lain.`;
+${
+    adaGambar
+      ? `
+FOTO PRODUKNYA IKUT DILAMPIRIN. Baca fotonya sebagai SUMBER FAKTA TAMBAHAN:
+- Yang keliatan jelas (warna, bentuk, potongan, kemasan, ada tulisan apa di
+  labelnya, dipakai siapa) masuk ke atribut_diketahui.
+- Yang cuma bisa ditebak dari foto (bahan, harga, wangi, rasa, hasil pemakaian)
+  JANGAN masuk atribut. Kalau kamu tetap mau nyebut, taruh di "asumsi".
+- Atribut yang nggak kejawab foto maupun teks tetap masuk atribut_tidak_diketahui.
+- Pertanyaan klarifikasi jangan nanyain hal yang udah kejawab fotonya.
+
+Balas HANYA JSON satu objek, tanpa teks lain.`
+      : `
+Balas HANYA JSON satu objek, tanpa teks lain.`
+  }`;
 
   const user = `produk: ${produk}
 kategori yang dipilih user: ${kategori || '-'}
