@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import { hapusFoto } from './image';
 import type { NewScript, Script } from './script';
 
 export * from './script';
@@ -85,5 +86,12 @@ export function updateScript(id: string, patch: Partial<Script>) {
 }
 
 export function removeScript(id: string) {
-  set(state.scripts.filter((s) => s.id !== id));
+  const buang = state.scripts.find((s) => s.id === id);
+  const sisa = state.scripts.filter((s) => s.id !== id);
+  set(sisa);
+  // Foto dipakai bareng satu batch, jadi baru boleh dihapus kalau nggak ada
+  // script lain yang megang. Tanpa ini foto numpuk di AsyncStorage selamanya.
+  if (buang?.fotoId && !sisa.some((s) => s.fotoId === buang.fotoId)) {
+    hapusFoto(buang.fotoId).catch(() => {});
+  }
 }

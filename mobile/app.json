@@ -34,6 +34,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Afili baca foto produkmu buat bikin scriptnya lebih nyambung sama barangnya.",
+          "cameraPermission": "Afili pakai kamera buat motret produk yang mau kamu bikinin script."
+        }
+      ],
+      [
         "expo-media-library",
         {
           "savePhotosPermission": "Afili nyimpen hasil rekamanmu ke galeri.",
