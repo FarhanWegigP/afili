@@ -1,0 +1,136 @@
+/**
+ * Isi script (Hook / Alur / Product Reveal / CTA) — dipakai di kartu hasil
+ * Create maupun di detail kalender.
+ *
+ * Satu komponen buat dua-duanya karena "scriptnya editable" harus jalan sama
+ * persis di dua tempat itu. Dulu tiap layar nulis map(SECTIONS) sendiri, dan
+ * mode edit bakal kudu ditulis dua kali — dua tempat buat bug yang sama.
+ */
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
+
+import { SECTIONS, type Script } from '../lib/store';
+
+/** Tinggi minimum kotak isian — dua baris, sebelum isinya keukur. */
+const MIN_H = 62;
+/** Total tebal garis tepi atas+bawah kotak isian (lihat catatan di AutoInput). */
+const BORDER = 2;
+
+/**
+ * TextInput multiline nggak tumbuh sendiri: tanpa ini kotaknya berhenti di
+ * dua-tiga baris dan sisa scriptnya kudu di-scroll DI DALAM kotak. Tingginya
+ * diikutin dari isi, jadi seluruh script kelihatan sekali lihat.
+ */
+function AutoInput({
+  value,
+  onChangeText,
+  placeholder,
+  placeholderTextColor,
+  style,
+}: {
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder: string;
+  placeholderTextColor: string;
+  style: StyleProp<TextStyle>;
+}) {
+  const [tinggi, setTinggi] = useState(0);
+  return (
+    <TextInput
+      value={value}
+      onChangeText={onChangeText}
+      multiline
+      placeholder={placeholder}
+      placeholderTextColor={placeholderTextColor}
+      // Tinggi = tinggi isi + tebal garis tepi, nggak lebih. Di web ukuran yang
+      // balik itu scrollHeight, yang nggak ngitung border — kurang 2px doang
+      // udah bikin baris terakhir kepotong. Sebaliknya, kalau tiap putaran
+      // ditambah bebas, kotaknya numbuh terus sampai React nyerah ("Maximum
+      // update depth") karena tinggi yang kita pasang keukur lagi di putaran
+      // berikutnya. +BORDER pas: sekali nambah, ukuran berikutnya udah sama.
+      onContentSizeChange={(e) => {
+        const h = Math.ceil(e.nativeEvent.contentSize.height);
+        setTinggi((lama) => (Math.abs(h - lama) > 1 ? h : lama));
+      }}
+      style={[style, { height: Math.max(MIN_H, tinggi + BORDER) }]}
+    />
+  );
+}
+
+export type Isi = Pick<Script, 'hook' | 'body' | 'reveal' | 'cta'> & { visual?: string };
+export type Field = 'hook' | 'body' | 'reveal' | 'cta' | 'visual';
+
+export default function ScriptSections({
+  script,
+  edit = false,
+  onChange,
+  labelStyle,
+  bodyStyle,
+  inputStyle,
+  visualStyle,
+  gap = 16,
+  placeholderColor = '#9aa6b2',
+}: {
+  script: Isi;
+  edit?: boolean;
+  onChange?: (field: Field, value: string) => void;
+  labelStyle?: StyleProp<TextStyle>;
+  bodyStyle?: StyleProp<TextStyle>;
+  /** Dekorasi kotak isian pas mode edit (border/latar). */
+  inputStyle?: StyleProp<TextStyle>;
+  visualStyle?: StyleProp<TextStyle>;
+  gap?: number;
+  placeholderColor?: string;
+}) {
+  // Bagian kosong disembunyiin pas cuma dibaca — script tulis-tangan boleh
+  // nggak lengkap, dan judul yang ngambang tanpa isi cuma bikin kartunya
+  // keliatan rusak. Pas mode edit semuanya tetap muncul biar bisa diisi.
+  const tampil = edit ? SECTIONS : SECTIONS.filter(([, field]) => script[field]?.trim());
+
+  return (
+    <View>
+      {tampil.map(([label, field], i) => (
+        <View key={label} style={i > 0 ? { marginTop: gap } : undefined}>
+          <Text style={labelStyle}>{label}</Text>
+          {edit ? (
+            <AutoInput
+              value={script[field]}
+              onChangeText={(v) => onChange?.(field, v)}
+              placeholder={`Isi ${label.toLowerCase()}…`}
+              placeholderTextColor={placeholderColor}
+              style={[styles.input, bodyStyle, inputStyle]}
+            />
+          ) : (
+            <Text style={bodyStyle}>{script[field]}</Text>
+          )}
+        </View>
+      ))}
+
+      {edit ? (
+        <View style={{ marginTop: gap }}>
+          <Text style={labelStyle}>Visual</Text>
+          <AutoInput
+            value={script.visual ?? ''}
+            onChangeText={(v) => onChange?.('visual', v)}
+            placeholder="Arahan kamera singkat…"
+            placeholderTextColor={placeholderColor}
+            style={[styles.input, bodyStyle, inputStyle]}
+          />
+        </View>
+      ) : script.visual?.trim() ? (
+        <Text style={[visualStyle, { marginTop: gap }]}>{script.visual}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: {
+    marginTop: 4,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    // Android naruh teks multiline di tengah kalau nggak dipaksa ke atas.
+    textAlignVertical: 'top',
+  },
+});

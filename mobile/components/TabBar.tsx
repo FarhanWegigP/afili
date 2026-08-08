@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Tap from './Tap';
 import type { Screen } from '../navigation';
 import { VERT } from '../theme';
 import { CalendarIcon, CameraIcon, HomeIcon } from './icons';
@@ -35,9 +36,9 @@ export default function TabBar({
             <Icon size={26} color="#1c1c1c" />
           </View>
         ) : (
-          <Pressable key={key} style={styles.cell} onPress={() => onSelect(key)}>
+          <Tap key={key} style={styles.cell} onPress={() => onSelect(key)}>
             <Icon size={27} color="#f2f2f2" />
-          </Pressable>
+          </Tap>
         ),
       )}
     </LinearGradient>

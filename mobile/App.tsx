@@ -7,8 +7,8 @@ import {
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, BackHandler, Easing, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadAuth, useAuth } from './lib/auth';
@@ -32,6 +32,37 @@ const SCREENS: Record<Screen, (p: { nav: Nav }) => React.ReactNode> = {
 
 type Entry = { screen: Screen; params: Params };
 const HOME: Entry = { screen: 'home', params: {} };
+
+/**
+ * Transisi antar layar. Sebelumnya layar ganti dengan potongan instan — itu yang
+ * bikin app kerasa template web. Ini bukan push ala UINavigationController, tapi
+ * cukup buat mata: konten baru naik dikit sambil muncul, 190ms, kurva keluar
+ * standar iOS. Lebih lama dari ini malah kerasa lelet.
+ */
+function Layar({ id, children }: { id: string; children: React.ReactNode }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    anim.setValue(0);
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: 190,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [id, anim]);
+
+  return (
+    <Animated.View
+      style={{
+        flex: 1,
+        opacity: anim,
+        transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 function Splash() {
   return (
@@ -127,7 +158,9 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style={top.screen === 'record' ? 'light' : 'dark'} />
       {/* key = posisi di stack: layar sama di level beda tetap punya state sendiri */}
-      <Current key={`${stack.length}-${top.screen}`} nav={nav} />
+      <Layar id={`${stack.length}-${top.screen}`}>
+        <Current key={`${stack.length}-${top.screen}`} nav={nav} />
+      </Layar>
     </SafeAreaProvider>
   );
 }

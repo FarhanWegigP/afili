@@ -22,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Preview, { type Trim } from '../components/Preview';
+import ScriptSections from '../components/ScriptSections';
 import { StrokeIcon } from '../components/icons';
 import { fmtShort, fromISO } from '../lib/date';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, toneLabel } from '../lib/options';
@@ -34,7 +35,7 @@ import {
   saveBox,
   type Box,
 } from '../lib/prompterBox';
-import { nextToRecord, SECTIONS, updateScript, useStore, type Script } from '../lib/store';
+import { nextToRecord, updateScript, useStore, type Script } from '../lib/store';
 import type { Nav } from '../navigation';
 import { FONT, GUTTER, RADIUS, S } from '../theme';
 
@@ -343,7 +344,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             hitSlop={8}
             onPress={() => (nav.canBack ? nav.back() : nav.select('home'))}
           >
-            <StrokeIcon name="close" size={20} color="#fff" strokeWidth={2.4} />
+            <StrokeIcon name="close" size={20} color="#fff" />
           </Pressable>
 
           <View style={styles.source}>
@@ -412,13 +413,16 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                           setTinggi((p) => (p[item.id] === h ? p : { ...p, [item.id]: h }));
                         }}
                       >
-                        {SECTIONS.map(([label, field]) => (
-                          <View key={label} style={styles.blok}>
-                            <Text style={styles.blokLabel}>{label.toUpperCase()}</Text>
-                            <Text style={styles.blokBody}>{item[field]}</Text>
-                          </View>
-                        ))}
-                        {item.visual ? <Text style={styles.visual}>🎬 {item.visual}</Text> : null}
+                        {/* Komponen yang sama dengan kartu hasil & detail —
+                            bagian kosong (script tulis tangan) ikut ilang, jadi
+                            nggak ada judul nyantol tanpa isi di depan kamera. */}
+                        <ScriptSections
+                          script={item}
+                          labelStyle={styles.blokLabel}
+                          bodyStyle={styles.blokBody}
+                          visualStyle={styles.visual}
+                          gap={S.xl}
+                        />
                         <View style={{ height: 90 }} />
                       </Animated.View>
                     </View>
@@ -485,7 +489,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 returnKeyType="done"
               />
               <Pressable style={styles.customOk} onPress={terapkanCustom} hitSlop={6}>
-                <StrokeIcon name="check" size={15} color="#fff" strokeWidth={3} />
+                <StrokeIcon name="check" size={15} color="#fff" />
               </Pressable>
             </View>
           ) : (
@@ -538,7 +542,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 style={styles.thumb}
                 onPress={() => nav.select('calendar', { date: script.date, scriptId: script.id })}
               >
-                <StrokeIcon name="check" size={18} color="#fff" strokeWidth={2.6} />
+                <StrokeIcon name="check" size={18} color="#fff" />
                 <Text style={styles.thumbCount}>{jumlahRekaman}</Text>
               </Pressable>
             ) : null}
@@ -602,7 +606,7 @@ function Kosong({
   return (
     <View style={[styles.screen, styles.kosong, { paddingTop: insets.top + S.sm }]}>
       <Pressable style={[styles.roundBtn, styles.kosongClose]} hitSlop={8} onPress={onClose}>
-        <StrokeIcon name="close" size={20} color="#fff" strokeWidth={2.4} />
+        <StrokeIcon name="close" size={20} color="#fff" />
       </Pressable>
       <ScrollView contentContainerStyle={styles.kosongBody}>
         <Text style={styles.kosongJudul}>{judul}</Text>
@@ -681,8 +685,13 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-45deg' }],
   },
   resizeMark2: { right: 5, bottom: 5, width: 8 },
-  blok: { marginBottom: S.xl },
-  blokLabel: { fontFamily: FONT.extrabold, fontSize: 11.5, letterSpacing: 1, color: '#6fc0ff' },
+  blokLabel: {
+    fontFamily: FONT.extrabold,
+    fontSize: 11.5,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: '#6fc0ff',
+  },
   blokBody: { fontFamily: FONT.semibold, fontSize: 22, lineHeight: 32, color: '#fff', marginTop: S.xs + 2 },
   visual: {
     fontFamily: FONT.regular,

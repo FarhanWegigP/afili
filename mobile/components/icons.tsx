@@ -1,6 +1,11 @@
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 /**
+ * Semua ikon garis pakai SATU tebal garis (2). Dulu tiap pemanggil nulis
+ * angkanya sendiri (1.8 / 1.9 / 2 / 2.4 / 2.6) dan di satu layar bisa ada tiga
+ * bobot garis beda — itu yang bikin ikon kelihatan dikumpulin dari macam-macam
+ * sumber. Kalau butuh beda, ubah di sini, bukan di call site.
+ *
  * Stroke-outline icon paths lifted from the design files. Rendered through
  * <StrokeIcon>, which supplies the shared 24x24 viewBox and round joins.
  */
@@ -48,6 +53,16 @@ export const ICON_PATHS = {
   handshake: ['M12 20s-6.5-4.2-6.5-9A3.6 3.6 0 0 1 12 8.3 3.6 3.6 0 0 1 18.5 11c0 4.8-6.5 9-6.5 9z'],
   // misc
   back: ['M15 5 8 12l7 7'],
+  image: [
+    'M4.5 5.5h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z',
+    'M3.8 16.2 8.5 11.6l3.2 3.1 3.4-3.4 5.1 5',
+    'M9 9.3v.01',
+  ],
+  camera: [
+    'M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z',
+    'M12 9.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z',
+  ],
+  plus: ['M12 5.5v13', 'M5.5 12h13'],
   pencil: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'],
   trash: ['M4 7h16', 'M10 4.5h4M9.5 11v6M14.5 11v6', 'M6 7l1 12.2a1 1 0 0 0 1 .8h8a1 1 0 0 0 1-.8L18 7'],
   clock: ['M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8z', 'M12 7.5V12l3 2'],
@@ -68,7 +83,7 @@ export function StrokeIcon({
   name,
   size = 18,
   color = '#3a4653',
-  strokeWidth = 1.8,
+  strokeWidth = 2,
 }: {
   name: IconName;
   size?: number;
@@ -108,7 +123,7 @@ export function CalendarIcon({ size = 26, color = '#f2f2f2' }: { size?: number; 
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={1.9}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -128,7 +143,7 @@ export function HomeIcon({ size = 27, color = '#f2f2f2' }: { size?: number; colo
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={1.9}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -147,7 +162,7 @@ export function CameraIcon({ size = 27, color = '#f2f2f2' }: { size?: number; co
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={1.9}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

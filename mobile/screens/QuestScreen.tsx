@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
+import Tap from '../components/Tap';
 import { CalendarIcon, CheckIcon, GiftIcon, GoalBoardIcon } from '../components/icons';
 import {
   dailyQuest,
@@ -14,17 +15,10 @@ import {
   weeklyQuest,
 } from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, INK, RADIUS, S, VERT } from '../theme';
+import { FONT, GUTTER, INK, RADIUS, S, TAP, VERT } from '../theme';
 
 const PURPLE = '#5a63e8';
-
-/** Warna per baris weekly quest — urutannya ngikutin weeklyQuest(). */
-const LOOK = [
-  { accent: '#3f6fe0', bar: ['#5b8def', '#3f6fe0'] as const, tagBg: '#e3ecfb' },
-  { accent: '#4b54dd', bar: ['#6b73ee', '#4b54dd'] as const, tagBg: '#e7e8fb' },
-  { accent: '#ef8f1f', bar: ['#f5a623', '#ef8f1f'] as const, tagBg: '#fdefd8' },
-  { accent: '#28a8e6', bar: ['#39c0f0', '#28a8e6'] as const, tagBg: '#dff2fb' },
-];
+const GREEN = '#2f9e6b';
 
 export default function QuestScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
@@ -33,7 +27,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
   const daily = dailyQuest(scripts);
   const streak = streakOf(scripts);
   const reward = streakReward(streak);
-  const weekly = weeklyQuest(scripts).map((g, i) => ({ ...g, ...LOOK[i] }));
+  const weekly = weeklyQuest(scripts);
 
   return (
     <ScrollView
@@ -76,10 +70,10 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
             <Text style={styles.boardTitle}>Goal board</Text>
             <GoalBoardIcon />
           </View>
-          <Pressable style={styles.calBtn} onPress={() => nav.select('calendar')}>
+          <Tap style={styles.calBtn} onPress={() => nav.select('calendar')}>
             <CalendarIcon size={19} color={PURPLE} />
             <Text style={styles.calBtnText}>Calendar</Text>
-          </Pressable>
+          </Tap>
         </View>
 
         {/* Daily quest — inti sistemnya, jadi ditaruh paling atas */}
@@ -93,7 +87,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           {daily.items.map((i) => {
             const ok = i.now >= i.target;
             return (
-              <Pressable
+              <Tap
                 key={i.id}
                 style={styles.task}
                 onPress={() => nav.select(i.id === 'script' ? 'create' : 'record')}
@@ -105,7 +99,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
                 <Text style={styles.taskCount}>
                   {Math.min(i.now, i.target)}/{i.target}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
           <Text style={styles.dailyNote}>
@@ -149,37 +143,34 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           </View>
         </View>
 
-        {/* Weekly quest */}
+        {/* Weekly quest — satu baris = judul, bar progres, sama tanda beres.
+            Sengaja nggak pakai ikon/emot per baris dan nggak pakai empat warna
+            beda: yang dibaca user cuma "udah berapa dari berapa". */}
         <Text style={styles.weeklyHead}>Quest minggu ini</Text>
         <View style={styles.goals}>
           {weekly.map((g) => {
             const pct = Math.min(100, Math.round((g.now / g.target) * 100));
             const selesai = g.now >= g.target;
             return (
-              <View key={g.index} style={[styles.goal, selesai ? styles.goalFilled : styles.goalOutlined]}>
-                <View style={styles.goalHead}>
-                  <View style={styles.goalTitleRow}>
-                    <Text style={[styles.goalIndex, { color: g.accent }]}>{g.index}</Text>
-                    <Text style={styles.goalTitle} numberOfLines={1}>
-                      {g.title}
+              <View key={g.index} style={styles.goal}>
+                <View style={styles.goalMain}>
+                  <Text style={styles.goalTitle} numberOfLines={1}>
+                    {g.title}
+                  </Text>
+                  <View style={styles.goalTrack}>
+                    <View
+                      style={[
+                        styles.goalFill,
+                        { width: `${pct}%`, backgroundColor: selesai ? GREEN : PURPLE },
+                      ]}
+                    />
+                    <Text style={[styles.goalValue, pct > 55 && styles.goalValueOn]}>
+                      {Math.min(g.now, g.target)}/{g.target}
                     </Text>
                   </View>
-                  <Text style={[styles.goalTag, { color: g.accent, backgroundColor: g.tagBg }]}>
-                    {selesai ? 'DONE' : `${pct}%`}
-                  </Text>
                 </View>
-                <View style={styles.goalBarRow}>
-                  <View style={styles.goalTrack}>
-                    <LinearGradient
-                      colors={g.bar}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={[styles.goalFill, { width: `${pct}%` }]}
-                    />
-                  </View>
-                  <Text style={styles.goalValue}>
-                    {g.now} / {g.target}
-                  </Text>
+                <View style={[styles.goalTick, selesai && styles.goalTickOn]}>
+                  <CheckIcon size={14} color={selesai ? '#fff' : '#cdd2de'} />
                 </View>
               </View>
             );
@@ -214,7 +205,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: S.md,
     paddingHorizontal: S.md,
-    borderRadius: RADIUS.card,
+    borderRadius: RADIUS.panel,
     backgroundColor: '#fffdf8',
     boxShadow: '0 8px 18px -8px rgba(120,100,70,.35)',
   },
@@ -247,11 +238,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.sm - 1,
-    height: 40,
-    paddingHorizontal: S.md + 3,
+    height: TAP,
+    paddingHorizontal: S.lg,
     borderWidth: 1.5,
     borderColor: '#e7e9f5',
-    borderRadius: RADIUS.chip,
+    borderRadius: RADIUS.control,
     backgroundColor: '#fff',
     boxShadow: '0 3px 10px -5px rgba(90,80,120,.3)',
   },
@@ -259,7 +250,7 @@ const styles = StyleSheet.create({
 
   section: {
     marginTop: S.xl,
-    borderRadius: RADIUS.card,
+    borderRadius: RADIUS.panel,
     borderWidth: 1,
     borderColor: '#e8eaf1',
     padding: S.lg,
@@ -286,7 +277,7 @@ const styles = StyleSheet.create({
   },
   sectionTagDone: { color: '#2f9e6b', backgroundColor: '#dff3e9' },
 
-  task: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.md - 2 },
+  task: { flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: TAP, paddingVertical: S.sm },
   tick: {
     width: 26,
     height: 26,
@@ -332,25 +323,38 @@ const styles = StyleSheet.create({
     marginBottom: S.md,
   },
   goals: { gap: S.md },
-  goal: { borderRadius: RADIUS.card, paddingHorizontal: S.xl, paddingVertical: S.lg + 2 },
-  // Sama kayak kartu timeline: tanpa garis tepi, sudutnya nggak kebaca.
-  goalFilled: { backgroundColor: '#f7f8fc', borderWidth: 1, borderColor: '#e8eaf1' },
-  goalOutlined: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#e8eaf1' },
-  goalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: S.md },
-  goalTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: S.md - 1, flexShrink: 1 },
-  goalIndex: { fontFamily: FONT.extrabold, fontSize: 14, letterSpacing: 0.5 },
-  goalTitle: { fontFamily: FONT.extrabold, fontSize: 19, color: '#26262e', letterSpacing: -0.3, flexShrink: 1 },
-  goalTag: {
-    fontFamily: FONT.extrabold,
-    fontSize: 12.5,
-    letterSpacing: 0.4,
-    paddingHorizontal: S.md - 1,
-    paddingVertical: S.xs + 1,
-    borderRadius: RADIUS.chip - 3,
-    overflow: 'hidden',
+  goal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: S.lg,
+    borderRadius: RADIUS.panel,
+    backgroundColor: '#f8f9fc',
+    borderWidth: 1,
+    borderColor: '#ecedf4',
+    paddingHorizontal: S.xl - 2,
+    paddingVertical: S.lg,
   },
-  goalBarRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, marginTop: S.md + 2 },
-  goalTrack: { flex: 1, height: 8, borderRadius: 6, backgroundColor: '#eceef4', overflow: 'hidden' },
-  goalFill: { height: 8, borderRadius: 6 },
-  goalValue: { fontFamily: FONT.bold, fontSize: 13, color: INK.muted },
+  goalMain: { flex: 1 },
+  goalTitle: { fontFamily: FONT.extrabold, fontSize: 17, color: '#26262e', letterSpacing: -0.3 },
+  goalTrack: {
+    marginTop: S.sm + 2,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#e8eaf2',
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
+  goalFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 10 },
+  // Angkanya di dalam bar biar barisnya pendek dan matanya cuma baca satu titik.
+  goalValue: { fontFamily: FONT.bold, fontSize: 11.5, color: '#5b6376', textAlign: 'center' },
+  goalValueOn: { color: '#fff' },
+  goalTick: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#eef0f6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  goalTickOn: { backgroundColor: GREEN },
 });

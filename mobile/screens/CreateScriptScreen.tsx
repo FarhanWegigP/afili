@@ -7,7 +7,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,6 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
+import ScriptSections, { type Field } from '../components/ScriptSections';
+import Tap from '../components/Tap';
 import {
   CalendarIcon,
   CameraIcon,
@@ -26,13 +27,24 @@ import {
   StrokeIcon,
   type IconName,
 } from '../components/icons';
-import { addDays, fmtShort, fromISO, todayISO, toISO, WEEKDAYS } from '../lib/date';
 import type { Jawaban, Paham } from '../lib/analyze';
-import { analyzeProduct, generateScripts, GroqError, hasApiKey } from '../lib/groq';
-import { DURASI, KATEGORI, TONE, VARIASI } from '../lib/options';
-import { addScript, asPlainText, removeScript, SECTIONS, type Script } from '../lib/store';
+import { FORM } from '../lib/config';
+import { addDays, fmtShort, fromISO, todayISO, toISO, WEEKDAYS } from '../lib/date';
+import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
+import { analyzeProduct, generateScripts, hasApiKey, LlmError } from '../lib/llm';
+import {
+  DEFAULT_DURASI,
+  DEFAULT_KATEGORI,
+  DEFAULT_TONE,
+  DEFAULT_VARIASI,
+  DURASI,
+  KATEGORI,
+  TONE,
+  VARIASI,
+} from '../lib/options';
+import { addScript, asPlainText, removeScript, updateScript, type Script } from '../lib/store';
 import type { Nav } from '../navigation';
-import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, INK, RADIUS, S, VERT } from '../theme';
+import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, RADIUS, S, TAP, VERT } from '../theme';
 
 const GRAD = BLUE_SOFT;
 
@@ -54,7 +66,7 @@ function Pill({
     </>
   );
   return (
-    <Pressable onPress={onPress} disabled={active}>
+    <Tap onPress={onPress} disabled={active}>
       {active ? (
         <LinearGradient {...DIAG135} colors={GRAD} style={[styles.pill, styles.pillOn]}>
           {body}
@@ -62,7 +74,7 @@ function Pill({
       ) : (
         <View style={[styles.pill, styles.pillOff]}>{body}</View>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -85,33 +97,45 @@ function Segmented<T extends string | number>({
             <Text style={[styles.segText, styles.segTextOn]}>{format(o)}</Text>
           </LinearGradient>
         ) : (
-          <Pressable key={String(o)} style={styles.seg} onPress={() => onChange(o)}>
+          <Tap key={String(o)} style={styles.seg} onPress={() => onChange(o)}>
             <Text style={styles.segText}>{format(o)}</Text>
-          </Pressable>
+          </Tap>
         ),
       )}
     </View>
   );
 }
 
-/** 7 hari ke depan dari hari ini — cukup buat jadwal shooting mingguan. */
-const PILIHAN_TANGGAL = Array.from({ length: 7 }, (_, i) => addDays(new Date(), i));
+/** Hari ke depan yang bisa dipilih jadi jadwal shooting. Jumlahnya dari .env. */
+const PILIHAN_TANGGAL = Array.from({ length: FORM.jadwalHari }, (_, i) => addDays(new Date(), i));
+
+const DRAFT_KOSONG = { premis: '', hook: '', body: '', reveal: '', cta: '', visual: '' };
 
 export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
+  /** ai = digenerate, manual = user ngetik sendiri. */
+  const [mode, setMode] = useState<'ai' | 'manual'>('ai');
   const [produk, setProduk] = useState('');
   const [notes, setNotes] = useState('');
-  const [kategori, setKategori] = useState(KATEGORI[1].label);
-  const [tone, setTone] = useState(TONE[0].id);
-  const [durasi, setDurasi] = useState<(typeof DURASI)[number]>(30);
-  const [variasi, setVariasi] = useState<(typeof VARIASI)[number]>(3);
+  const [kategori, setKategori] = useState(DEFAULT_KATEGORI);
+  const [tone, setTone] = useState(DEFAULT_TONE);
+  const [durasi, setDurasi] = useState<number>(DEFAULT_DURASI);
+  const [variasi, setVariasi] = useState<number>(DEFAULT_VARIASI);
   const [tanggal, setTanggal] = useState(nav.params.date ?? todayISO());
+  /** Foto produk sebagai data URL. Ikut dikirim ke AI dan disimpan ke script. */
+  const [foto, setFoto] = useState<string | null>(null);
+  const [ambilFoto, setAmbilFoto] = useState(false);
+  /** Isi script yang diketik sendiri (mode manual). */
+  const [draft, setDraft] = useState(DRAFT_KOSONG);
 
   const [busy, setBusy] = useState<'analisa' | 'nulis' | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [hasil, setHasil] = useState<Script[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
+  /** Kartu yang lagi dibuka: cuma dia yang nampilin tombol-tombolnya. */
+  const [aktif, setAktif] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
 
   // Wawancara singkat sebelum generate. Jurang kualitas terbesar bukan promptnya,
   // tapi model nggak tau apa-apa soal barangnya — dan yang tau cuma user, yang
@@ -127,8 +151,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   // liat tombolnya berhenti loading dan ngira nggak kejadian apa-apa.
   const scroller = useRef<ScrollView>(null);
   // onLayout ngasih y relatif ke induk, jadi dua-duanya dicatat lalu dijumlah.
-  // Diukur, bukan dihitung dari tinggi header — biar nggak meleset kalau banner
-  // atau jumlah field-nya berubah.
   const bodyTop = useRef(0);
   const anchor = useRef(0);
   const keHasil = () =>
@@ -140,9 +162,28 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     );
 
   /** Input berubah = pertanyaan lama basi. */
-  const ubah = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
-    setTanya(null);
+  const ubah =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v);
+      setTanya(null);
+    };
+
+  const pakaiFoto = async (dari: 'galeri' | 'kamera') => {
+    if (ambilFoto) return;
+    setAmbilFoto(true);
+    try {
+      const dapat = dari === 'galeri' ? await pilihDariGaleri() : await ambilDariKamera();
+      if (dapat) {
+        setFoto(dapat);
+        setTanya(null);
+        setError(null);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal ambil fotonya.');
+    } finally {
+      setAmbilFoto(false);
+    }
   };
 
   const tulis = async (paham?: Paham, jawaban: Jawaban[] = []) => {
@@ -163,18 +204,23 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         variasi,
         paham,
         jawaban,
+        gambar: foto,
         signal: ctrl.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
+      // Satu foto dipakai bareng semua variasi di batch ini — disimpan sekali.
+      const fotoId = foto ? await simpanFoto(foto) : undefined;
       const saved = drafts.map((d) =>
-        addScript({ ...d, produk: produk.trim(), kategori, tone, durasi, date: tanggal }),
+        addScript({ ...d, produk: produk.trim(), kategori, tone, durasi, date: tanggal, fotoId }),
       );
       setHasil(saved);
+      setAktif(null);
+      setEditId(null);
       if (gagal) setError(gagal);
       keHasil();
     } catch (e) {
       if (ctrl.signal.aborted) return;
-      setError(e instanceof GroqError ? e.message : 'Gagal generate. Coba lagi.');
+      setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
     } finally {
       if (!ctrl.signal.aborted) setBusy(null);
       abort.current = null;
@@ -193,8 +239,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     abort.current = ctrl;
     let paham: Paham | undefined;
     try {
-      paham = await analyzeProduct(produk.trim(), kategori, notes.trim(), ctrl.signal);
-    } catch (e) {
+      paham = await analyzeProduct(produk.trim(), kategori, notes.trim(), ctrl.signal, foto);
+    } catch {
       // Analisa gagal bukan alasan fiturnya mati — lanjut tanpa wawancara.
       if (ctrl.signal.aborted) return;
     }
@@ -210,6 +256,49 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       return;
     }
     await tulis(paham);
+  };
+
+  /** Mode manual: nggak manggil AI sama sekali, langsung disimpan. */
+  const simpanManual = async () => {
+    if (busy) return;
+    if (!produk.trim()) {
+      setError('Isi dulu produknya biar gampang dicari di kalender.');
+      return;
+    }
+    const adaIsi = [draft.hook, draft.body, draft.reveal, draft.cta].some((x) => x.trim());
+    if (!adaIsi) {
+      setError('Scriptnya masih kosong. Minimal isi satu bagian.');
+      return;
+    }
+    setError(null);
+    setBusy('nulis');
+    try {
+      const fotoId = foto ? await simpanFoto(foto) : undefined;
+      const s = addScript({
+        premis: draft.premis.trim() || produk.trim(),
+        hook: draft.hook.trim(),
+        body: draft.body.trim(),
+        reveal: draft.reveal.trim(),
+        cta: draft.cta.trim(),
+        visual: draft.visual.trim() || undefined,
+        produk: produk.trim(),
+        kategori,
+        tone,
+        durasi,
+        date: tanggal,
+        fotoId,
+        manual: true,
+      });
+      setHasil([s]);
+      setAktif(null);
+      setEditId(null);
+      setDraft(DRAFT_KOSONG);
+      keHasil();
+    } catch {
+      setError('Gagal nyimpen scriptnya. Coba lagi.');
+    } finally {
+      setBusy(null);
+    }
   };
 
   const copy = async (s: Script) => {
@@ -231,11 +320,18 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     ]);
   };
 
+  /**
+   * Edit ditulis langsung ke store, bukan ditahan sampai tombol "simpan".
+   * Layar ini gampang ditinggal (pindah tab, buka kalender), dan edit yang cuma
+   * ada di state lokal bakal ilang tanpa peringatan.
+   */
+  const editIsi = (id: string, field: Field, value: string) => {
+    setHasil((p) => p.map((x) => (x.id === id ? { ...x, [field]: value } : x)));
+    updateScript(id, { [field]: value });
+  };
+
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         ref={scroller}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
@@ -273,16 +369,79 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         </LinearGradient>
 
         <View style={styles.body} onLayout={(e) => (bodyTop.current = e.nativeEvent.layout.y)}>
-          <Text style={styles.label}>Produk</Text>
+          {/* Pilih cara bikinnya dulu — sisa formnya nyesuain. */}
+          <View style={styles.modeRow}>
+            {(
+              [
+                ['ai', 'Bikin pakai AI', 'Isi produknya, AI yang nulis'],
+                ['manual', 'Tulis sendiri', 'Ketik scriptmu sendiri'],
+              ] as const
+            ).map(([id, judul, sub]) => {
+              const on = mode === id;
+              return (
+                <Tap
+                  key={id}
+                  style={[styles.modeCard, on && styles.modeCardOn]}
+                  onPress={() => {
+                    setMode(id);
+                    setError(null);
+                    setTanya(null);
+                  }}
+                >
+                  <Text style={[styles.modeTitle, on && styles.modeTitleOn]}>{judul}</Text>
+                  <Text style={[styles.modeSub, on && styles.modeSubOn]}>{sub}</Text>
+                </Tap>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.label, styles.labelSpaced]}>Produk</Text>
           <TextInput
             value={produk}
             onChangeText={ubah(setProduk)}
             multiline
             placeholder="Contoh: Kaos oversized katun combed 24s, warna solid, harga 89rb"
-            placeholderTextColor="#9aa6b2"
+            placeholderTextColor="#8b98a6"
             style={[styles.input, styles.textarea]}
             editable={!busy}
           />
+
+          {/* Foto produk — dibaca AI, dan nempel di script biar kelihatan pas
+              mau syuting. */}
+          <Text style={[styles.label, styles.labelSpaced]}>
+            Foto produk <Text style={styles.optional}>opsional</Text>
+          </Text>
+          {foto ? (
+            <View style={styles.fotoWrap}>
+              <Image source={{ uri: foto }} style={styles.fotoPreview} contentFit="cover" />
+              <View style={styles.fotoSide}>
+                <Text style={styles.fotoNote}>
+                  {mode === 'ai'
+                    ? 'AI ikut ngeliat warna, potongan, sama kemasannya dari foto ini.'
+                    : 'Fotonya nempel di script biar gampang pas mau syuting.'}
+                </Text>
+                <View style={styles.fotoAksi}>
+                  <Tap onPress={() => pakaiFoto('galeri')} disabled={ambilFoto}>
+                    <Text style={styles.fotoGantiText}>Ganti</Text>
+                  </Tap>
+                  <Tap onPress={() => setFoto(null)}>
+                    <Text style={styles.fotoHapusText}>Hapus foto</Text>
+                  </Tap>
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.fotoRow}>
+              <Tap style={styles.fotoBtn} disabled={ambilFoto} onPress={() => pakaiFoto('galeri')}>
+                <StrokeIcon name="image" size={19} color="#3f8fd8" />
+                <Text style={styles.fotoBtnText}>Dari galeri</Text>
+              </Tap>
+              <Tap style={styles.fotoBtn} disabled={ambilFoto} onPress={() => pakaiFoto('kamera')}>
+                <StrokeIcon name="camera" size={19} color="#3f8fd8" />
+                <Text style={styles.fotoBtnText}>Motret</Text>
+              </Tap>
+            </View>
+          )}
 
           <Text style={[styles.label, styles.labelSpaced]}>Kategori</Text>
           <View style={styles.pillRow}>
@@ -309,25 +468,34 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             ))}
           </View>
 
-          <Text style={[styles.label, styles.labelSpaced]}>Notes</Text>
-          <TextInput
-            value={notes}
-            onChangeText={ubah(setNotes)}
-            placeholder="Fakta yang mengikat: harga, bahan, ukuran, siapa penontonnya"
-            placeholderTextColor="#9aa6b2"
-            style={[styles.input, styles.textfield]}
-            editable={!busy}
-          />
+          {mode === 'ai' ? (
+            <>
+              <Text style={[styles.label, styles.labelSpaced]}>Notes</Text>
+              <TextInput
+                value={notes}
+                onChangeText={ubah(setNotes)}
+                placeholder="Fakta yang mengikat: harga, bahan, ukuran, siapa penontonnya"
+                placeholderTextColor="#8b98a6"
+                style={[styles.input, styles.textfield]}
+                editable={!busy}
+              />
+            </>
+          ) : null}
 
           <View style={styles.twoCol}>
             <View style={styles.col}>
               <Text style={[styles.label, styles.labelTight]}>Durasi</Text>
               <Segmented options={DURASI} value={durasi} format={(d) => `${d}s`} onChange={setDurasi} />
             </View>
-            <View style={styles.col}>
-              <Text style={[styles.label, styles.labelTight]}>Jumlah variasi</Text>
-              <Segmented options={VARIASI} value={variasi} onChange={setVariasi} />
-            </View>
+            {/* Mode manual nggak punya "jumlah variasi" — kolomnya dibuang,
+                bukan dikosongin, biar segmen Durasi dapet lebar penuh dan tiap
+                pilihan lewat 44pt. */}
+            {mode === 'ai' ? (
+              <View style={styles.col}>
+                <Text style={[styles.label, styles.labelTight]}>Jumlah variasi</Text>
+                <Segmented options={VARIASI} value={variasi} onChange={setVariasi} />
+              </View>
+            ) : null}
           </View>
 
           <Text style={[styles.label, styles.labelSpaced]}>Jadwal shooting</Text>
@@ -336,7 +504,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               const iso = toISO(d);
               const on = iso === tanggal;
               return (
-                <Pressable key={iso} onPress={() => setTanggal(iso)} style={styles.dateCell}>
+                <Tap key={iso} onPress={() => setTanggal(iso)} style={styles.dateCell}>
                   <Text style={[styles.dateDay, on && styles.dateDayOn]}>
                     {WEEKDAYS[(d.getDay() + 6) % 7]}
                   </Text>
@@ -349,21 +517,49 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                       <Text style={styles.dateNum}>{d.getDate()}</Text>
                     </View>
                   )}
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
 
-          {!hasApiKey ? (
+          {mode === 'manual' ? (
+            <>
+              <Text style={[styles.label, styles.labelSpaced]}>Judul script</Text>
+              <TextInput
+                value={draft.premis}
+                onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
+                placeholder="Contoh: Bagus Di Kamera. Dikosongin juga boleh."
+                placeholderTextColor="#8b98a6"
+                style={[styles.input, styles.textfield]}
+                editable={!busy}
+              />
+
+              <Text style={[styles.label, styles.labelSpaced]}>Isi script</Text>
+              <View style={styles.manualCard}>
+                <ScriptSections
+                  script={draft}
+                  edit
+                  onChange={(field, value) => setDraft((p) => ({ ...p, [field]: value }))}
+                  labelStyle={styles.secLabel}
+                  bodyStyle={styles.secBody}
+                  inputStyle={styles.secInput}
+                  gap={14}
+                />
+              </View>
+            </>
+          ) : null}
+
+          {mode === 'ai' && !hasApiKey ? (
             <Text style={styles.warn}>
-              Kunci Groq belum diisi. Copy <Text style={styles.mono}>.env.example</Text> jadi{' '}
-              <Text style={styles.mono}>.env</Text>, isi EXPO_PUBLIC_GROQ_API_KEY, lalu restart Expo.
+              Kunci OpenAI belum diisi. Buka <Text style={styles.mono}>mobile/.env</Text>, isi
+              EXPO_PUBLIC_OPENAI_API_KEY, lalu restart Expo. Sementara itu kamu masih bisa pakai{' '}
+              <Text style={styles.mono}>Tulis sendiri</Text>.
             </Text>
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View onLayout={(e) => (anchor.current = e.nativeEvent.layout.y)} />
-          {tanya ? (
+          {mode === 'ai' && tanya ? (
             <View style={styles.tips}>
               <Text style={styles.tipsHead}>Bentar, {tanya.qs.length} pertanyaan dulu</Text>
               <Text style={styles.tipsBody}>
@@ -384,10 +580,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 </View>
               ))}
               <View style={styles.qActions}>
-                <Pressable style={styles.qSkip} onPress={() => tulis(tanya.paham)}>
+                <Tap style={styles.qSkip} onPress={() => tulis(tanya.paham)}>
                   <Text style={styles.qSkipText}>Lewati</Text>
-                </Pressable>
-                <Pressable
+                </Tap>
+                <Tap
                   style={styles.qGo}
                   onPress={() =>
                     tulis(
@@ -400,24 +596,28 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                     <SparkleIcon />
                     <Text style={styles.qGoText}>Tulis scriptnya</Text>
                   </LinearGradient>
-                </Pressable>
+                </Tap>
               </View>
             </View>
           ) : (
             <>
-              <Pressable onPress={generate} disabled={!!busy}>
+              <Tap onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
                 <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={[styles.cta, !!busy && styles.ctaBusy]}>
                   {busy ? <ActivityIndicator color="#fff" /> : <SparkleIcon />}
                   <Text style={styles.ctaText}>
-                    {busy === 'analisa'
-                      ? 'Baca produknya…'
-                      : busy === 'nulis'
-                        ? `Nulis script ${Math.min(progress.done + 1, progress.total)}/${progress.total}…`
-                        : 'Buat Script'}
+                    {mode === 'manual'
+                      ? busy
+                        ? 'Nyimpen…'
+                        : 'Simpan Script'
+                      : busy === 'analisa'
+                        ? 'Baca produknya…'
+                        : busy === 'nulis'
+                          ? `Nulis script ${Math.min(progress.done + 1, progress.total)}/${progress.total}…`
+                          : 'Buat Script'}
                   </Text>
                 </LinearGradient>
-              </Pressable>
-              {busy === 'nulis' ? (
+              </Tap>
+              {busy === 'nulis' && mode === 'ai' ? (
                 <Text style={styles.hint}>
                   Tiap variasi ditulis satu-satu biar nggak seragam. Sabar ~10 detik per script.
                 </Text>
@@ -430,44 +630,84 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               <Text style={styles.savedNote}>
                 {hasil.length} script tersimpan ke {fmtShort(fromISO(tanggal))}. Buka kalender buat atur ulang.
               </Text>
+              <Text style={styles.tapNote}>Pencet kartunya buat munculin tombol & ngedit isinya.</Text>
 
-              {hasil.map((s) => (
-                <View key={s.id} style={styles.card}>
-                  <View style={styles.cardHead}>
-                    <LinearGradient {...DIAG135} colors={GRAD} style={styles.tag}>
-                      <Text style={styles.tagText}>{s.premis}</Text>
-                    </LinearGradient>
-                    <View style={styles.cardActions}>
-                      <Pressable
-                        style={styles.iconBtn}
-                        onPress={() => nav.select('calendar', { date: s.date, scriptId: s.id })}
-                      >
-                        <CalendarIcon size={18} color="#3f8fd8" />
-                      </Pressable>
-                      <Pressable
-                        style={styles.iconBtn}
-                        onPress={() => nav.push('record', { scriptId: s.id })}
-                      >
-                        <CameraIcon size={18} color="#3f8fd8" />
-                      </Pressable>
-                      <Pressable style={styles.iconBtn} onPress={() => hapus(s)}>
-                        <StrokeIcon name="trash" size={18} color="#d4674f" strokeWidth={1.9} />
-                      </Pressable>
-                      <Pressable style={styles.copyBtn} onPress={() => copy(s)}>
-                        <CopyIcon />
-                        <Text style={styles.copyText}>{copied === s.id ? 'Copied' : 'Copy'}</Text>
-                      </Pressable>
+              {hasil.map((s) => {
+                const buka = aktif === s.id;
+                const edit = editId === s.id;
+                return (
+                  <Tap
+                    dim={1}
+                    key={s.id}
+                    // Pas lagi ngedit, pencetan di luar kotak isian jangan nutup
+                    // kartunya — user masih di tengah ngetik.
+                    onPress={() => !edit && setAktif(buka ? null : s.id)}
+                    style={[styles.card, buka && styles.cardOn]}
+                  >
+                    {/* Judul di baris sendiri: dulu dia diapit tombol-tombol,
+                        kotaknya jadi sempit banget, dan kata panjang kepotong di
+                        tengah. Sekarang selebar kartu, maksimal dua baris. */}
+                    <View style={styles.tag}>
+                      <Text style={styles.tagText} numberOfLines={2}>
+                        {s.premis}
+                      </Text>
                     </View>
-                  </View>
-                  {SECTIONS.map(([label, field]) => (
-                    <View key={label}>
-                      <Text style={styles.secLabel}>{label.toUpperCase()}</Text>
-                      <Text style={styles.secBody}>{s[field]}</Text>
+
+                    {buka ? (
+                      <View style={styles.cardActions}>
+                        <Tap
+                          style={styles.iconBtn}
+                          onPress={() => nav.select('calendar', { date: s.date, scriptId: s.id })}
+                        >
+                          <CalendarIcon size={18} color="#3f8fd8" />
+                        </Tap>
+                        <Tap
+                          style={styles.iconBtn}
+                          onPress={() => nav.push('record', { scriptId: s.id })}
+                        >
+                          <CameraIcon size={18} color="#3f8fd8" />
+                        </Tap>
+                        <Tap
+                          style={[styles.iconBtn, edit && styles.iconBtnOn]}
+                          onPress={() => setEditId(edit ? null : s.id)}
+                        >
+                          <StrokeIcon
+                            name="pencil"
+                            size={17}
+                            color={edit ? '#fff' : '#3f8fd8'}
+                          />
+                        </Tap>
+                        <Tap style={styles.iconBtn} onPress={() => hapus(s)}>
+                          <StrokeIcon name="trash" size={18} color="#d4674f" />
+                        </Tap>
+                        <Tap style={styles.copyBtn} onPress={() => copy(s)}>
+                          <CopyIcon />
+                          <Text style={styles.copyText}>{copied === s.id ? 'Copied' : 'Copy'}</Text>
+                        </Tap>
+                      </View>
+                    ) : null}
+
+                    <View style={styles.cardBody}>
+                      <ScriptSections
+                        script={s}
+                        edit={edit}
+                        onChange={(field, value) => editIsi(s.id, field, value)}
+                        labelStyle={styles.secLabel}
+                        bodyStyle={styles.secBody}
+                        inputStyle={styles.secInput}
+                        visualStyle={styles.visual}
+                        gap={16}
+                      />
                     </View>
-                  ))}
-                  {s.visual ? <Text style={styles.visual}>🎬 {s.visual}</Text> : null}
-                </View>
-              ))}
+
+                    {edit ? (
+                      <Tap style={styles.doneBtn} onPress={() => setEditId(null)}>
+                        <Text style={styles.doneText}>Selesai ngedit</Text>
+                      </Tap>
+                    ) : null}
+                  </Tap>
+                );
+              })}
             </View>
           ) : null}
         </View>
@@ -504,12 +744,33 @@ const styles = StyleSheet.create({
 
   body: { paddingHorizontal: GUTTER, paddingTop: S.xl + 2 },
   label: { fontFamily: FONT.extrabold, fontSize: 16, color: '#1f2937' },
+  optional: { fontFamily: FONT.medium, fontSize: 13, color: '#7c8a99' },
   labelSpaced: { marginTop: S.xxl - 4, marginBottom: S.md },
   labelTight: { marginBottom: S.md },
 
+  modeRow: { flexDirection: 'row', gap: S.md },
+  modeCard: {
+    flex: 1,
+    borderRadius: RADIUS.panel,
+    borderWidth: 1.5,
+    borderColor: '#e4ebf2',
+    backgroundColor: '#fff',
+    paddingHorizontal: S.lg,
+    paddingVertical: S.lg - 2,
+  },
+  modeCardOn: {
+    borderColor: '#2f88e0',
+    backgroundColor: '#eef6ff',
+    boxShadow: '0 6px 16px -8px rgba(47,136,224,.45)',
+  },
+  modeTitle: { fontFamily: FONT.extrabold, fontSize: 14.5, color: '#3a4653' },
+  modeTitleOn: { color: '#1e6cbb' },
+  modeSub: { fontFamily: FONT.regular, fontSize: 11.5, lineHeight: 16, color: '#6f7d8b', marginTop: 3 },
+  modeSubOn: { color: '#4a89c9' },
+
   input: {
-    marginTop: 11,
-    borderRadius: 18,
+    marginTop: S.md,
+    borderRadius: RADIUS.field,
     borderWidth: 1,
     borderColor: '#e8eef5',
     backgroundColor: '#fff',
@@ -521,14 +782,46 @@ const styles = StyleSheet.create({
   textarea: { padding: 16, minHeight: 96, lineHeight: 22, textAlignVertical: 'top' },
   textfield: { marginTop: 0, minHeight: 56, paddingHorizontal: 16, paddingVertical: 16 },
 
+  fotoRow: { flexDirection: 'row', gap: S.md },
+  fotoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: S.sm,
+    height: 52,
+    borderRadius: RADIUS.field,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#c6ddf2',
+    backgroundColor: '#fff',
+  },
+  fotoBtnText: { fontFamily: FONT.bold, fontSize: 14, color: '#3f8fd8' },
+  fotoWrap: {
+    flexDirection: 'row',
+    gap: S.md + 2,
+    padding: S.md,
+    borderRadius: RADIUS.panel,
+    borderWidth: 1,
+    borderColor: '#e8eef5',
+    backgroundColor: '#fff',
+  },
+  fotoPreview: { width: 92, height: 92, borderRadius: RADIUS.control, backgroundColor: '#eef2f7' },
+  fotoSide: { flex: 1, justifyContent: 'center', gap: S.sm },
+  fotoNote: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: '#6f7d8b' },
+  fotoAksi: { flexDirection: 'row', alignItems: 'center', gap: S.lg },
+  fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: '#3f8fd8' },
+  fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: '#d4674f' },
+
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.md },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 24,
+    paddingHorizontal: S.lg + 2,
+    paddingVertical: S.md,
+    minHeight: TAP,
+    borderRadius: RADIUS.pill,
   },
   pillOff: { borderWidth: 1.5, borderColor: '#e4ebf2', backgroundColor: '#fff' },
   pillOn: {
@@ -541,8 +834,8 @@ const styles = StyleSheet.create({
 
   twoCol: { flexDirection: 'row', gap: S.lg + 2, marginTop: S.xxl - 4 },
   col: { flex: 1 },
-  segment: { flexDirection: 'row', backgroundColor: '#eef2f7', borderRadius: 16, padding: 4 },
-  seg: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12 },
+  segment: { flexDirection: 'row', backgroundColor: '#eef2f7', borderRadius: RADIUS.field, padding: S.xs },
+  seg: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TAP, borderRadius: RADIUS.chip },
   segOn: { boxShadow: '0 4px 10px rgba(47,136,224,.3)' },
   segText: { fontFamily: FONT.bold, fontSize: 15, color: '#7a8592' },
   segTextOn: { color: '#fff' },
@@ -556,32 +849,43 @@ const styles = StyleSheet.create({
   dateNum: { fontFamily: FONT.semibold, fontSize: 16, color: '#2b3440' },
   dateNumOn: { fontFamily: FONT.extrabold, color: '#fff' },
 
+  manualCard: {
+    backgroundColor: '#fff',
+    borderRadius: RADIUS.card,
+    borderWidth: 1.5,
+    borderColor: '#e7eef6',
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 18,
+    boxShadow: '0 4px 14px rgba(60,90,130,.05)',
+  },
+
   warn: {
-    marginTop: 22,
+    marginTop: S.xl + 2,
     fontFamily: FONT.medium,
     fontSize: 13.5,
     lineHeight: 20,
     color: '#a9761c',
     backgroundColor: '#fdf4e2',
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: RADIUS.control,
+    padding: S.lg - 2,
   },
   mono: { fontFamily: FONT.bold },
   error: {
-    marginTop: 22,
+    marginTop: S.xl + 2,
     fontFamily: FONT.medium,
     fontSize: 13.5,
     lineHeight: 20,
     color: '#b0402c',
     backgroundColor: '#fdeceb',
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: RADIUS.control,
+    padding: S.lg - 2,
   },
 
   cta: {
-    marginTop: 28,
-    height: 60,
-    borderRadius: 22,
+    marginTop: S.xxl,
+    height: 58,
+    borderRadius: RADIUS.field,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -591,22 +895,29 @@ const styles = StyleSheet.create({
   ctaBusy: { opacity: 0.75 },
   ctaText: { fontFamily: FONT.extrabold, fontSize: 19, color: '#fff', letterSpacing: 0.2 },
   hint: {
-    marginTop: 10,
+    marginTop: S.md - 2,
     textAlign: 'center',
     fontFamily: FONT.regular,
     fontSize: 12.5,
     lineHeight: 18,
-    color: '#8a97a5',
+    color: '#6f7d8b',
   },
 
   results: { marginTop: S.xxl, gap: S.lg + 2 },
   savedNote: { fontFamily: FONT.semibold, fontSize: 13.5, color: '#3f8fd8', textAlign: 'center' },
+  tapNote: {
+    fontFamily: FONT.regular,
+    fontSize: 12.5,
+    color: '#6f7d8b',
+    textAlign: 'center',
+    marginTop: -(S.md),
+  },
   tips: {
     marginTop: 28,
     backgroundColor: '#fdf6e6',
     borderWidth: 1,
     borderColor: '#f0e2c0',
-    borderRadius: RADIUS.chip,
+    borderRadius: RADIUS.panel,
     padding: S.lg,
     gap: S.xs,
   },
@@ -616,8 +927,8 @@ const styles = StyleSheet.create({
   qBlock: { marginTop: S.md },
   qText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 19, color: '#7a5f22' },
   qInput: {
-    marginTop: 7,
-    borderRadius: 14,
+    marginTop: S.sm,
+    borderRadius: RADIUS.control,
     borderWidth: 1,
     borderColor: '#eadfc2',
     backgroundColor: '#fffdf7',
@@ -633,7 +944,7 @@ const styles = StyleSheet.create({
   qGo: { flex: 1 },
   qGoInner: {
     height: 52,
-    borderRadius: 18,
+    borderRadius: RADIUS.field,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -641,9 +952,10 @@ const styles = StyleSheet.create({
     boxShadow: '0 10px 22px -8px rgba(43,131,222,.6)',
   },
   qGoText: { fontFamily: FONT.extrabold, fontSize: 16.5, color: '#fff' },
+
   card: {
     backgroundColor: '#fff',
-    borderRadius: 22,
+    borderRadius: RADIUS.card,
     paddingHorizontal: 18,
     paddingTop: 18,
     paddingBottom: 20,
@@ -651,53 +963,76 @@ const styles = StyleSheet.create({
     borderColor: '#e7eef6',
     boxShadow: '0 4px 14px rgba(60,90,130,.05)',
   },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  tag: {
-    flexShrink: 1,
-    paddingHorizontal: 15,
-    paddingVertical: 7,
-    borderRadius: 16,
-    boxShadow: '0 4px 10px rgba(47,136,224,.28)',
+  // Kartu yang lagi dibuka dikasih tanda jelas — bukan cuma tombolnya muncul.
+  cardOn: {
+    borderColor: '#7cb6ea',
+    backgroundColor: '#f7fbff',
+    boxShadow: '0 10px 24px -12px rgba(47,136,224,.55)',
   },
-  tagText: { fontFamily: FONT.bold, fontSize: 13, color: '#fff' },
-  cardActions: { flexDirection: 'row', alignItems: 'center', gap: S.sm - 1 },
+  tag: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    backgroundColor: '#e8f2fd',
+    borderWidth: 1,
+    borderColor: '#cfe3f8',
+    paddingHorizontal: S.md + 2,
+    paddingVertical: S.sm,
+    borderRadius: RADIUS.chip,
+  },
+  tagText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 19, color: '#2470b8' },
+  cardActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: S.sm, marginTop: S.md },
+  // 44x44 = batas minimum HIG. Sebelumnya 40x36 — kecil banget buat jempol,
+  // dan tombol hapus yang meleset itu mahal.
   iconBtn: {
-    width: 36,
-    height: 34,
+    width: TAP,
+    height: TAP,
     borderWidth: 1.5,
     borderColor: '#cfe0f2',
-    borderRadius: 11,
+    borderRadius: RADIUS.control,
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconBtnOn: { backgroundColor: '#3f8fd8', borderColor: '#3f8fd8' },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 13,
+    gap: S.sm - 2,
+    height: TAP,
+    paddingHorizontal: S.md + 2,
     borderWidth: 1.5,
     borderColor: '#cfe0f2',
-    borderRadius: 11,
+    borderRadius: RADIUS.control,
     backgroundColor: '#fff',
   },
   copyText: { fontFamily: FONT.bold, fontSize: 13, color: '#3f8fd8' },
+  cardBody: { marginTop: S.md },
   secLabel: {
     fontFamily: FONT.extrabold,
     fontSize: 11.5,
     letterSpacing: 0.5,
+    textTransform: 'uppercase',
     color: '#2f88e0',
-    marginTop: 17,
     marginBottom: 6,
   },
   secBody: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 22, color: '#3b4553' },
+  secInput: { borderWidth: 1, borderColor: '#cfe0f2', backgroundColor: '#fff' },
   visual: {
-    marginTop: 16,
     fontFamily: FONT.regular,
     fontStyle: 'italic',
     fontSize: 13,
     lineHeight: 20,
-    color: '#7d8b99',
+    color: '#6f7d8b',
   },
+  doneBtn: {
+    marginTop: S.lg,
+    height: TAP,
+    borderRadius: RADIUS.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eaf3fd',
+    borderWidth: 1.5,
+    borderColor: '#cfe0f2',
+  },
+  doneText: { fontFamily: FONT.bold, fontSize: 14.5, color: '#2470b8' },
 });

@@ -1,4 +1,7 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import Tap from './Tap';
+import { GUTTER } from '../theme';
 
 import { StrokeIcon } from './icons';
 
@@ -16,18 +19,18 @@ export default function BackButton({
 }) {
   const warm = variant === 'warm';
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       hitSlop={8}
       style={[styles.base, warm ? styles.warm : styles.light, { top }]}
     >
       <StrokeIcon
         name="back"
-        size={warm ? 26 : 24}
+        size={24}
         color={warm ? '#4a4a4a' : '#5a6b7a'}
         strokeWidth={2.6}
       />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -38,9 +41,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Dua varian dulu 48 vs 56 dan sama-sama left:18 — tombol yang sama persis
+  // fungsinya pindah ukuran tiap ganti layar. Sekarang satu ukuran, sejajar
+  // gutter (20) kayak konten di bawahnya.
   light: {
     top: 8,
-    left: 18,
+    left: GUTTER,
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -50,10 +56,10 @@ const styles = StyleSheet.create({
   },
   warm: {
     top: 8,
-    left: 18,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    left: GUTTER,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: '#fbfaf6',
     boxShadow: '0 6px 16px -4px rgba(120,100,70,.24)',
   },

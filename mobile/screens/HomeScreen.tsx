@@ -1,23 +1,23 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import TabBar from '../components/TabBar';
+import Tap from '../components/Tap';
 import { SearchIcon } from '../components/icons';
 import { signOut, useAuth } from '../lib/auth';
 import { greeting, todayISO, toISO, WEEKDAYS, weekOf } from '../lib/date';
 import { countsByDate, questPct, stats, useStore } from '../lib/store';
 import type { Nav } from '../navigation';
-import { DIAG, FONT, GUTTER, RADIUS, S, tabBarClearance } from '../theme';
+import { CARD_RADIUS, FONT, GUTTER, PALET, RADIUS, S, tabBarClearance } from '../theme';
 
 /** Tinggi kartu PRO PLAN; dipakai juga buat lineHeight teksnya. */
 const PRO_H = 84;
 
-const PLAIN = { bg: '#ffffff', border: '#efe9dd', shadow: '0 5px 14px -6px rgba(90,80,60,.18)' };
+const PLAIN = { bg: '#ffffff', border: '#eae3d6', shadow: '0 5px 14px -6px rgba(90,80,60,.18)' };
 const TODAY_STYLE = {
-  bg: '#eef6f8',
-  border: '#9fc6d2',
+  bg: '#eaf3f9',
+  border: '#8fb9d8',
   shadow: '0 6px 16px -6px rgba(63,131,160,.35)',
 };
 
@@ -40,7 +40,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Pressable
+          <Tap
             style={styles.avatarRing}
             onPress={() =>
               Alert.alert(user?.name ?? 'Akun', user?.email ?? '', [
@@ -54,7 +54,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
                 {(user?.name ?? 'K').trim().charAt(0).toUpperCase()}
               </Text>
             </View>
-          </Pressable>
+          </Tap>
           <View style={styles.greeting}>
             <Text style={styles.hello} numberOfLines={1}>
               {greeting()}, {user?.name ?? 'Kreator'}
@@ -63,13 +63,14 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
               {dibuat ? `${dibuat} script kebuat, ${direkam} udah direkam` : 'yuk bikin script pertamamu'}
             </Text>
           </View>
-          <Pressable style={styles.searchBtn} onPress={() => nav.push('create')}>
+          <Tap style={styles.searchBtn} onPress={() => nav.push('create')}>
             <SearchIcon size={23} color="#2a2a2a" />
-          </Pressable>
+          </Tap>
         </View>
 
-        {/* Hero */}
-        <LinearGradient {...DIAG} colors={['#4a90ac', '#37768f']} style={styles.hero}>
+        {/* Hero. Maskot sengaja di luar kartu (nggak di-clip) biar kepalanya
+            nongol di atas tepi kartu, persis kayak desainnya. */}
+        <View style={styles.hero}>
           <Image
             source={require('../assets/mascots/hero-char.webp')}
             style={styles.heroChar}
@@ -77,13 +78,13 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
             contentPosition="bottom"
           />
           <Text style={styles.heroTitle}>Let’s go{'\n'}Scripting!</Text>
-          <Pressable style={styles.heroSearch} onPress={() => nav.push('create')}>
-            <SearchIcon size={18} color="#dbe8ed" />
+          <Tap style={styles.heroSearch} onPress={() => nav.push('create')}>
+            <SearchIcon size={18} color="#eaf2fb" />
             <Text style={styles.heroSearchText} numberOfLines={1}>
               {terakhir ? terakhir.produk : 'Bikin script baru'}
             </Text>
-          </Pressable>
-        </LinearGradient>
+          </Tap>
+        </View>
 
         {/* Schedule — minggu berjalan, angka dari script yang tersimpan */}
         <Text style={styles.sectionTitle}>Your Schedule</Text>
@@ -94,7 +95,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
             const n = counts[iso] ?? 0;
             const look = isToday ? TODAY_STYLE : PLAIN;
             return (
-              <Pressable
+              <Tap
                 key={iso}
                 onPress={() => nav.select('calendar', { date: iso })}
                 style={[
@@ -110,15 +111,15 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
                 ) : null}
                 <Text style={styles.dayName}>{WEEKDAYS[i]}</Text>
                 <Text style={styles.dayNum}>{d.getDate()}</Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
 
         {/* Quest + News/Pro */}
         <View style={styles.cardsRow}>
-          <Pressable style={styles.questWrap} onPress={() => nav.push('quest')}>
-            <LinearGradient {...DIAG} colors={['#f9edca', '#f3e0ac']} style={styles.quest}>
+          <Tap style={styles.questWrap} onPress={() => nav.push('quest')}>
+            <View style={styles.quest}>
               <Text style={styles.questTitle}>Quest</Text>
               <Text style={styles.questSub} numberOfLines={2}>
                 Selesaikan daily quest, kumpulin streak-nya!
@@ -135,13 +136,13 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
                   contentPosition="bottom"
                 />
               </View>
-            </LinearGradient>
-          </Pressable>
+            </View>
+          </Tap>
 
           <View style={styles.rightCol}>
             {/* ponytail: News & Pro belum punya isi — sengaja nggak dibikin
                 pressable biar nggak ada tombol yang mati. */}
-            <LinearGradient {...DIAG} colors={['#cbe9e0', '#b6ddd2']} style={styles.news}>
+            <View style={styles.news}>
               <Text style={styles.newsTitle}>News</Text>
               <Text style={styles.newsSub} numberOfLines={2}>
                 Berita seputar affiliate biar kamu up to date
@@ -155,14 +156,13 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
                 />
               </View>
               <Text style={styles.newsTag}>#AyoMembaca</Text>
-            </LinearGradient>
+            </View>
 
-            <LinearGradient {...DIAG} colors={['#f6ac48', '#ef9a2c']} style={styles.pro}>
+            <View style={styles.pro}>
               {/* lineHeight = tinggi kartu. Satu baris teks yang lineHeight-nya
-                  setinggi kotaknya pasti ketengah di iOS maupun web — nggak
-                  gantung ke perilaku flex si LinearGradient. */}
+                  setinggi kotaknya pasti ketengah di iOS maupun web. */}
               <Text style={styles.proText}>PRO PLAN</Text>
-            </LinearGradient>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -173,7 +173,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f4f1ea' },
+  screen: { flex: 1, backgroundColor: PALET.bg },
 
   header: {
     flexDirection: 'row',
@@ -183,10 +183,12 @@ const styles = StyleSheet.create({
     paddingTop: S.md,
     paddingBottom: S.sm,
   },
-  avatarRing: { width: 54, height: 54, borderRadius: 27, padding: 2, backgroundColor: '#c7a15a' },
+  // Avatar & tombol cari sengaja SAMA persis ukurannya (52): dua lingkaran yang
+  // ngapit judul, beda 2px doang udah bikin barisnya kelihatan miring.
+  avatarRing: { width: 52, height: 52, borderRadius: 26, padding: 2, backgroundColor: '#c7a15a', zIndex: 2 },
   avatar: {
     flex: 1,
-    borderRadius: 25,
+    borderRadius: 24,
     backgroundColor: '#e7e3db',
     alignItems: 'center',
     justifyContent: 'center',
@@ -202,11 +204,12 @@ const styles = StyleSheet.create({
     color: '#111',
     letterSpacing: -0.3,
   },
-  helloSub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, color: '#6f6a60', marginTop: 1 },
+  helloSub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 17, color: '#67625a', marginTop: 2 },
   searchBtn: {
     width: 52,
     height: 52,
     borderRadius: 26,
+    flexShrink: 0,
     backgroundColor: '#fbf9f4',
     alignItems: 'center',
     justifyContent: 'center',
@@ -214,14 +217,17 @@ const styles = StyleSheet.create({
   },
 
   hero: {
-    marginTop: 12,
+    // marginTop segini biar kepala maskot yang nongol di atas kartu masih
+    // punya ruang ke baris sapaan.
+    marginTop: 26,
     marginHorizontal: GUTTER,
-    borderRadius: 28,
+    backgroundColor: PALET.biru,
+    borderRadius: CARD_RADIUS,
     paddingTop: 26,
     paddingHorizontal: 24,
     paddingBottom: 24,
-    minHeight: 176,
-    boxShadow: '0 18px 34px -14px rgba(40,105,132,.6)',
+    minHeight: 186,
+    boxShadow: '0 18px 34px -14px rgba(58,110,175,.55)',
   },
   heroTitle: {
     // 44 bikin "Scripting!" nabrak maskot di iPhone 390pt. 36 masih dominan
@@ -229,22 +235,22 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans_800ExtraBold',
     fontSize: 36,
     lineHeight: 38,
-    color: '#f3f0ea',
+    color: '#ffffff',
     letterSpacing: -0.5,
   },
   heroSearch: {
     marginTop: 22,
-    backgroundColor: 'rgba(255,255,255,.18)',
+    backgroundColor: 'rgba(255,255,255,.2)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,.22)',
-    borderRadius: 30,
+    borderColor: 'rgba(255,255,255,.3)',
+    borderRadius: RADIUS.pill,
     height: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: S.lg,
     alignSelf: 'flex-start',
-    maxWidth: '72%',
+    maxWidth: '66%',
   },
   heroSearchText: {
     // minWidth:0 wajib, kalau nggak teksnya nembus keluar pill bukannya
@@ -253,98 +259,123 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontFamily: 'PlusJakartaSans_500Medium',
     fontStyle: 'italic',
-    color: '#dbe8ed',
+    color: '#eaf2fb',
     fontSize: 14,
   },
-  // Anchored to the card's bottom edge and taller than the card, so it rises
-  // past the top — as in the source design.
-  heroChar: { position: 'absolute', right: 2, bottom: 0, width: 142, height: 202 },
+  // Nempel ke tepi bawah kartu dan lebih tinggi dari kartunya, jadi kepala &
+  // gelasnya naik lewat tepi atas — sama kayak desain acuan.
+  heroChar: { position: 'absolute', right: -8, bottom: 0, width: 206, height: 275 },
 
+  // Irama vertikal: 28 antar section, 12 dari judul ke isinya. Dulu 26/14/22 —
+  // beda tipis begini nggak bisa dijelasin matanya, tapi kebaca sebagai miring.
   sectionTitle: {
     fontFamily: 'PlusJakartaSans_800ExtraBold',
     fontSize: 31,
-    color: '#1f5a6b',
+    color: '#2f5f70',
     letterSpacing: -0.3,
-    marginTop: S.xxl - 2,
+    marginTop: S.xxl,
     marginHorizontal: GUTTER,
-    marginBottom: S.md + 2,
+    marginBottom: S.md,
   },
 
   daysRow: { flexDirection: 'row', gap: S.xs + 2, paddingHorizontal: GUTTER },
-  day: { flex: 1, borderWidth: 1.6, borderRadius: 22, paddingTop: 14, paddingBottom: 12, alignItems: 'center', gap: 7 },
-  dayDot: { position: 'absolute', top: 8, width: 9, height: 9, borderRadius: 4.5, backgroundColor: '#3f83a0' },
+  day: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderRadius: RADIUS.panel,
+    paddingTop: S.md,
+    paddingBottom: S.md,
+    alignItems: 'center',
+    gap: S.sm - 1,
+  },
+  dayDot: { position: 'absolute', top: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: '#3f83a0' },
+  // Lencana ditarik keluar chip: sebelumnya dia duduk di atas huruf "Sat" dan
+  // rebutan tempat sama titik penanda hari ini.
   dayBadge: {
     position: 'absolute',
     top: -9,
-    right: -4,
-    minWidth: 26,
-    height: 22,
+    right: -7,
+    minWidth: 20,
+    height: 20,
     paddingHorizontal: 5,
-    borderRadius: 11,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: PALET.bg,
     backgroundColor: '#b8402f',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
   },
-  dayBadgeText: { fontFamily: 'PlusJakartaSans_700Bold', color: '#fff', fontSize: 12 },
+  dayBadgeText: { fontFamily: 'PlusJakartaSans_700Bold', color: '#fff', fontSize: 11, lineHeight: 14 },
   dayName: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 14, color: '#3b7d92' },
-  dayNum: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 19, color: '#c59a3f' },
+  dayNum: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 19, color: '#b8862f' },
 
   cardsRow: {
     flexDirection: 'row',
-    gap: S.md + 2,
+    gap: S.md,
     paddingHorizontal: GUTTER,
-    marginTop: S.xl + 2,
+    marginTop: S.xxl,
     alignItems: 'stretch',
   },
 
   questWrap: { flex: 1 },
   quest: {
     flex: 1,
-    borderRadius: RADIUS.card + 2,
+    backgroundColor: PALET.oren,
+    borderRadius: CARD_RADIUS,
     paddingTop: S.xl,
     paddingHorizontal: S.lg + 2,
+    // overflow hidden = maskot ikut kepotong rapi ngikutin sudut membulatnya.
     overflow: 'hidden',
-    boxShadow: '0 12px 26px -12px rgba(196,150,40,.5)',
+    boxShadow: '0 12px 26px -12px rgba(196,150,40,.45)',
   },
   questTitle: {
     fontFamily: 'PlusJakartaSans_800ExtraBold',
     fontSize: 32,
     lineHeight: 34,
-    color: '#e0a52f',
+    color: '#d0912a',
     letterSpacing: -0.8,
   },
+  // #bd9450 di atas #f6e0ba cuma ~2:1 — kebaca "clean" di Figma, nggak kebaca
+  // di tangan. Digelapin sampai lewat 4.5:1.
   questSub: {
     fontFamily: 'PlusJakartaSans_600SemiBold',
     fontSize: 12,
-    lineHeight: 16,
-    color: '#dab863',
-    marginTop: 8,
+    lineHeight: 17,
+    color: '#8a6a2c',
+    marginTop: S.sm,
   },
   progressTrack: {
-    marginTop: 14,
-    backgroundColor: '#f0d99a',
-    borderRadius: 20,
+    marginTop: S.md + 2,
+    backgroundColor: '#ecd3a0',
+    borderRadius: RADIUS.pill,
     height: 24,
     width: '78%',
     overflow: 'hidden',
     justifyContent: 'center',
   },
-  progressFill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: '#eec24d', borderRadius: 20 },
-  progressText: { fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'center', color: '#fff', fontSize: 13 },
-  questCharBox: { flex: 1, minHeight: 130, marginTop: S.sm, marginHorizontal: -(S.lg + 2) },
-  questChar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 180 },
+  progressFill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: '#e5ac3c', borderRadius: RADIUS.pill },
+  // Angkanya coklat tua, bukan putih: dia duduk pas di batas isi vs sisa bar,
+  // dan putih cuma kebaca di separuhnya.
+  progressText: { fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'center', color: '#7a5410', fontSize: 13 },
+  questCharBox: { flex: 1, minHeight: 132, marginTop: S.sm, marginHorizontal: -(S.lg + 2) },
+  // Lebih tinggi dari kotaknya: maskotnya sengaja kepotong tepi bawah kartu,
+  // sama kayak desain. Kotaknya yang nentuin lebar, tingginya yang nentuin skala.
+  // Asetnya punya ruang kosong di bawah karakternya, jadi bottom-nya ditarik
+  // minus — kalau nggak, maskotnya keliatan ngambang di tengah kartu.
+  questChar: { position: 'absolute', left: -18, right: -18, bottom: -46, height: 300 },
 
-  rightCol: { flex: 1, gap: 12 },
+  rightCol: { flex: 1, gap: S.md },
   news: {
     flex: 1,
-    minHeight: 210,
-    borderRadius: 24,
+    minHeight: 236,
+    backgroundColor: PALET.ijo,
+    borderRadius: CARD_RADIUS,
     paddingTop: 18,
     paddingHorizontal: 16,
     paddingBottom: 12,
     overflow: 'hidden',
-    boxShadow: '0 12px 26px -12px rgba(30,120,138,.42)',
+    boxShadow: '0 12px 26px -12px rgba(30,120,138,.38)',
   },
   newsTitle: {
     fontFamily: 'PlusJakartaSans_800ExtraBold',
@@ -356,21 +387,22 @@ const styles = StyleSheet.create({
   newsSub: {
     fontFamily: 'PlusJakartaSans_600SemiBold',
     fontSize: 11.5,
-    lineHeight: 15,
-    color: '#3a7d8c',
-    marginTop: 6,
+    lineHeight: 16,
+    color: '#276d74',
+    marginTop: S.sm - 2,
   },
-  newsCharBox: { flex: 1, minHeight: 120, marginTop: 6, marginHorizontal: -16 },
-  newsChar: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 22 },
-  newsTag: { fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'center', fontSize: 13, color: '#276a7c' },
+  newsCharBox: { flex: 1, minHeight: 132, marginTop: 6, marginHorizontal: -16 },
+  newsChar: { position: 'absolute', left: -4, right: -4, bottom: 0, height: 196 },
+  newsTag: { fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'center', fontSize: 13, color: '#2b7a80' },
 
   pro: {
-    borderRadius: 24,
+    backgroundColor: PALET.pro,
+    borderRadius: CARD_RADIUS,
     height: PRO_H,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    boxShadow: '0 12px 24px -12px rgba(230,150,40,.6)',
+    boxShadow: '0 12px 24px -12px rgba(230,150,40,.55)',
   },
   proText: {
     fontFamily: 'PlusJakartaSans_800ExtraBold',
@@ -379,9 +411,9 @@ const styles = StyleSheet.create({
     height: PRO_H,
     lineHeight: PRO_H,
     textAlign: 'center',
-    color: '#f7f2e9',
+    color: '#ffffff',
     letterSpacing: 0.5,
-    textShadowColor: 'rgba(0,0,0,.08)',
+    textShadowColor: 'rgba(0,0,0,.1)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 1,
   },
