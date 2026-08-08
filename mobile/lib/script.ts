@@ -22,6 +22,9 @@ export type Script = Draft & {
   fotoId?: string;
   /** true = ditulis tangan user, bukan dari AI. */
   manual?: boolean;
+  /** Caption + hashtag buat postingannya. Dibikin pas diminta, bukan otomatis. */
+  caption?: string;
+  hashtag?: string[];
   /** file video hasil rekaman (cache app; aslinya udah disalin ke galeri) */
   videoUri?: string;
   /** kapan ditandai selesai direkam — dipakai quest harian & streak */

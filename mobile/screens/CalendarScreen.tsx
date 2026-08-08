@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
@@ -24,7 +24,9 @@ import {
   WEEKDAYS,
   weekOf,
 } from '../lib/date';
+import { captionPlainText } from '../lib/caption';
 import { useFoto } from '../lib/image';
+import { buatCaption, LlmError } from '../lib/llm';
 import { kategoriIcon, toneIcon, toneLabel } from '../lib/options';
 import {
   asPlainText,
@@ -112,6 +114,11 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
 
   /** Mode edit isi script di layar detail. */
   const [edit, setEdit] = useState(false);
+  /** Caption dibikin pas diminta — lihat alasannya di lib/caption.ts. */
+  const [captionBusy, setCaptionBusy] = useState(false);
+  const [captionErr, setCaptionErr] = useState<string | null>(null);
+  const [captionCopied, setCaptionCopied] = useState(false);
+  const captionAbort = useRef<AbortController | null>(null);
 
   const counts = countsByDate(scripts);
   const hariIni = byDate(scripts, selected);
@@ -124,6 +131,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     // yang dibuka langsung ke-buka dalam keadaan bisa diketik.
     if (view === 'detail') {
       setEdit(false);
+      setCaptionCopied(false);
+      setCaptionErr(null);
       setView('day');
     } else if (view === 'day') setView('month');
     else if (nav.canBack) nav.back();
@@ -134,6 +143,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     setSelected(iso);
     setActiveId(null);
     setEdit(false);
+    setCaptionCopied(false);
+    setCaptionErr(null);
     setView('day');
   };
 
@@ -155,6 +166,24 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         },
       },
     ]);
+
+  const bikinCaption = async (s: Script) => {
+    if (captionBusy) return;
+    setCaptionBusy(true);
+    setCaptionErr(null);
+    const ctrl = new AbortController();
+    captionAbort.current = ctrl;
+    try {
+      const hasil = await buatCaption(s, ctrl.signal);
+      updateScript(s.id, { caption: hasil.caption, hashtag: hasil.hashtag });
+    } catch (e) {
+      if (ctrl.signal.aborted) return;
+      setCaptionErr(e instanceof LlmError ? e.message : 'Gagal bikin caption. Coba lagi.');
+    } finally {
+      if (!ctrl.signal.aborted) setCaptionBusy(false);
+      captionAbort.current = null;
+    }
+  };
 
   // Agenda minggu ini: tanggal yang punya script, sama daftar produknya.
   const agenda = weekOf(new Date())
@@ -331,6 +360,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           style={styles.timelineCardWrap}
                           onPress={() => {
                             setEdit(false);
+                            setCaptionCopied(false);
+                            setCaptionErr(null);
                             if (isActive) setView('detail');
                             else setActiveId(it.id);
                           }}
@@ -456,6 +487,72 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   visualStyle={styles.detailVisual}
                   gap={16}
                 />
+              </View>
+
+              {/* Caption & hashtag. Ditaruh di sini karena ini layar yang
+                  dibuka user tepat sebelum syuting dan tepat sesudahnya —
+                  langkah terakhir sebelum diposting, yang dulu nggak ditemenin. */}
+              <View style={styles.caption}>
+                <View style={styles.captionHead}>
+                  <Text style={styles.captionJudul}>Caption & hashtag</Text>
+                  {active.caption ? (
+                    <Tap
+                      style={styles.captionCopy}
+                      onPress={() => {
+                        Clipboard.setStringAsync(
+                          captionPlainText({ caption: active.caption ?? '', hashtag: active.hashtag ?? [] }),
+                        );
+                        setCaptionCopied(true);
+                      }}
+                    >
+                      <CopyIcon size={16} color={warna.aksen} />
+                      <Text style={[styles.captionCopyText, { color: warna.aksen }]}>
+                        {captionCopied ? 'Kesalin' : 'Salin'}
+                      </Text>
+                    </Tap>
+                  ) : null}
+                </View>
+
+                {active.caption ? (
+                  <>
+                    <Text style={styles.captionIsi}>{active.caption}</Text>
+                    {active.hashtag?.length ? (
+                      <Text style={styles.captionTag}>
+                        {active.hashtag.map((t) => `#${t}`).join(' ')}
+                      </Text>
+                    ) : null}
+                    <Tap
+                      style={styles.captionUlang}
+                      disabled={captionBusy}
+                      onPress={() => {
+                        setCaptionCopied(false);
+                        bikinCaption(active);
+                      }}
+                    >
+                      <Text style={styles.captionUlangText}>
+                        {captionBusy ? 'Nulis ulang…' : 'Bikin versi lain'}
+                      </Text>
+                    </Tap>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.captionKosong}>
+                      Caption yang beda dari isi videomu bikin orang berhenti dua kali.
+                      Afili bikinin dari script ini, tinggal tempel pas upload.
+                    </Text>
+                    <Tap
+                      style={[styles.captionBtn, captionBusy && styles.captionBtnBusy]}
+                      disabled={captionBusy}
+                      onPress={() => bikinCaption(active)}
+                    >
+                      {captionBusy ? <ActivityIndicator color="#fff" size="small" /> : null}
+                      <Text style={styles.captionBtnText}>
+                        {captionBusy ? 'Nulis caption…' : 'Buatin caption'}
+                      </Text>
+                    </Tap>
+                  </>
+                )}
+                {captionErr ? <Text style={styles.captionErr}>{captionErr}</Text> : null}
               </View>
 
               <View style={styles.detailTools}>
@@ -874,6 +971,68 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: INK.muted,
+  },
+
+  caption: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e7edf4',
+    borderRadius: RADIUS.card,
+    paddingHorizontal: S.lg + 2,
+    paddingVertical: S.lg,
+    marginTop: S.md,
+    boxShadow: '0 10px 22px -16px rgba(45,90,140,.45)',
+  },
+  captionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: TAP,
+  },
+  captionJudul: { fontFamily: FONT.extrabold, fontSize: 16, color: '#2b3440' },
+  captionCopy: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: S.sm - 2,
+    minHeight: TAP,
+    paddingHorizontal: S.md,
+    borderRadius: RADIUS.control,
+  },
+  captionCopyText: { fontFamily: FONT.bold, fontSize: 13.5 },
+  captionKosong: {
+    fontFamily: FONT.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: INK.muted,
+    marginBottom: S.md,
+  },
+  captionIsi: { fontFamily: FONT.regular, fontSize: 14.5, lineHeight: 22, color: INK.body },
+  captionTag: {
+    fontFamily: FONT.semibold,
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: '#2f76c9',
+    marginTop: S.sm,
+  },
+  captionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: S.sm,
+    height: TAP + 4,
+    borderRadius: RADIUS.field,
+    backgroundColor: '#2f76c9',
+  },
+  captionBtnBusy: { opacity: 0.75 },
+  captionBtnText: { fontFamily: FONT.bold, fontSize: 15, color: '#fff' },
+  captionUlang: { alignSelf: 'flex-start', minHeight: TAP, justifyContent: 'center', marginTop: S.xs },
+  captionUlangText: { fontFamily: FONT.bold, fontSize: 13.5, color: INK.muted },
+  captionErr: {
+    fontFamily: FONT.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#b0402c',
+    marginTop: S.md,
   },
 
   // 4 tombol, dua per baris — muat tanpa teksnya kepotong.

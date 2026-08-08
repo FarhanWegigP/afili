@@ -15,6 +15,7 @@ import {
   type Jawaban,
   type Paham,
 } from './analyze';
+import { buildCaptionMessages, parseCaption, type Caption } from './caption';
 import { LLM } from './config';
 import {
   ambilScript,
@@ -28,6 +29,7 @@ import {
   type Message,
 } from './prompt';
 import { ambilV3, buildV3Messages, type V3Args } from './promptV3';
+import type { Script } from './script';
 
 export { hasApiKey } from './config';
 
@@ -155,6 +157,17 @@ export async function analyzeProduct(
 ): Promise<Paham> {
   const msgs = lampirGambar(buildAnalyzeMessages(produk, kategori, notes, !!gambar), gambar);
   return parsePaham(await callJson(msgs, signal), kategori);
+}
+
+/**
+ * Caption + hashtag buat satu script. Panggilan sendiri, dipanggil pas user
+ * minta — lihat alasannya di lib/caption.ts.
+ */
+export async function buatCaption(s: Script, signal?: AbortSignal): Promise<Caption> {
+  if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
+  const hasil = parseCaption(await callJson(buildCaptionMessages(s), signal));
+  if (!hasil.caption) throw new LlmError('Captionnya balik kosong. Coba lagi.');
+  return hasil;
 }
 
 export type GenerateArgs = {

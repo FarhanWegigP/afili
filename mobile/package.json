@@ -41,7 +41,8 @@
     "cek": "tsc lib/labCek.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labCek.js",
     "lab:v3": "tsc lib/labV3.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labV3.js",
     "lab:wawancara": "tsc lib/labWawancara.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labWawancara.js",
-    "lab": "tsc lib/promptLab.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/promptLab.js"
+    "lab": "tsc lib/promptLab.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/promptLab.js",
+    "cek:caption": "tsc lib/labCaption.ts --outDir .testbuild --rootDir . --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labCaption.js"
   },
   "private": true
 }
