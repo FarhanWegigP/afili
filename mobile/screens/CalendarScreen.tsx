@@ -400,6 +400,9 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
               <LinearGradient {...DIAG} colors={warna.atas} style={styles.detailHead}>
                 <Text style={styles.detailTitle}>{active.produk}</Text>
                 <Text style={styles.detailPremis}>{active.premis}</Text>
+                {active.sasaran ? (
+                  <Text style={styles.detailSasaran}>buat {active.sasaran}</Text>
+                ) : null}
 
                 {/* Foto produk + fakta-fakta, sejajar kayak di desain. Tanpa
                     foto, faktanya ngambil lebar penuh biar nggak ada lubang. */}
@@ -797,7 +800,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 6,
   },
-  detailTop: { flexDirection: 'row', gap: 12, marginTop: 18 },
+  detailSasaran: {
+    fontFamily: FONT.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,.85)',
+    textAlign: 'center',
+    marginTop: 3,
+  },
+  detailTop: { flexDirection: 'row', gap: S.md, marginTop: S.lg + 2 },
   detailFoto: { width: 126, height: 156, borderRadius: RADIUS.field, backgroundColor: 'rgba(255,255,255,.35)' },
   // Ada foto = fakta ditumpuk ke bawah di sebelahnya; nggak ada foto = berjajar.
   detailFacts: { flex: 1, gap: 8 },

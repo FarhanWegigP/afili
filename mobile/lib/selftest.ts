@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 
 import { addDays, fmtLong, fromISO, monthGrid, startOfWeek, todayISO, toISO, weekOf } from './date';
-import { ambilScript, isValid, kataRobot, loadToneCard, PREMIS, premisBuat } from './prompt';
+import { ambilScript, isValid, kataRobot, loadToneCard, PREMIS, premisBuat, premisKolam } from './prompt';
 import { bersihJawaban, groundingBlock, parsePaham } from './analyze';
 import { parse } from './config';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
@@ -73,6 +73,24 @@ assert.equal(toISO(addDays(fromISO('2026-03-01'), -1)), '2026-02-28');
 // Premis kategori lain nggak boleh bocor: "Ketiak Kuning" ke blender itu ngawur.
 assert.ok(premisBuat('Skincare', 8).every((p) => p[0] === 'umum' || p[0] === 'skincare'));
 assert.ok(premisBuat('Fashion', 8).every((p) => p[0] === 'umum' || p[0] === 'fashion'));
+// Angle yang dipilih user dipakai duluan, urutannya dijaga, sisanya diisi acak.
+const pilih = premisBuat('Fashion', 3, ['Uji Cuci', 'Panas Kota']);
+assert.equal(pilih[0][1], 'Uji Cuci');
+assert.equal(pilih[1][1], 'Panas Kota');
+assert.equal(pilih.length, 3);
+assert.equal(new Set(pilih.map((p) => p[1])).size, 3, 'slot sisa nggak boleh ngulang pilihan');
+// Minta lebih banyak angle dari jumlah variasi: dipotong, bukan bikin slot lebih.
+assert.equal(premisBuat('Fashion', 2, ['Uji Cuci', 'Panas Kota', 'Badan Kurus']).length, 2);
+// Angle dari kategori lain diabaikan, bukan bikin script ngawur.
+assert.ok(
+  premisBuat('Skincare', 2, ['Ketiak Kuning']).every((p) => p[0] === 'umum' || p[0] === 'skincare'),
+);
+// Nama yang nggak ada tinggal dilewat.
+assert.equal(premisBuat('Fashion', 2, ['Angle Karangan']).length, 2);
+// Kolom pemilih: isinya cuma premis yang sah buat kategori itu.
+assert.ok(premisKolam('F&B').every((p) => p[0] === 'umum' || p[0] === 'f&b'));
+assert.ok(premisKolam('Fashion').length >= 14);
+
 // Nggak pernah duplikat dalam satu batch.
 const fs = premisBuat('Fashion', 10);
 assert.equal(new Set(fs.map((p) => p[1])).size, 10);

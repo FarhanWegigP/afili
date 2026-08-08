@@ -99,11 +99,28 @@ function sample<T>(pool: readonly T[], n: number): T[] {
   return a.slice(0, Math.min(n, a.length));
 }
 
-/** Premis 'umum' selalu kepake; premis kategori cuma kalau kategorinya cocok. */
-export function premisBuat(kategori: string, n: number): Premis[] {
+/** Semua premis yang layak buat satu kategori. Dipakai juga buat pemilih Angle. */
+export function premisKolam(kategori: string): Premis[] {
   const tag = kategori.trim().toLowerCase();
-  const kolam = PREMIS.filter((p) => p[0] === 'umum' || tag.includes(p[0]));
-  return sample(kolam, n);
+  return PREMIS.filter((p) => p[0] === 'umum' || tag.includes(p[0]));
+}
+
+/**
+ * Premis 'umum' selalu kepake; premis kategori cuma kalau kategorinya cocok.
+ *
+ * `pilihan` = nama premis yang SENGAJA dipilih user. Yang dipilih dipakai duluan
+ * dan urutannya dijaga; sisa slot diisi acak dari premis lain yang belum kepake.
+ * Kenapa bisa dipilih: yang bikin omzet naik itu jumlah ANGLE yang diuji, bukan
+ * jumlah video — dan angle acak bikin user nggak bisa nguji apa-apa dengan sengaja.
+ */
+export function premisBuat(kategori: string, n: number, pilihan: string[] = []): Premis[] {
+  const kolam = premisKolam(kategori);
+  const dipilih = pilihan
+    .map((nama) => kolam.find((p) => p[1] === nama))
+    .filter((p): p is Premis => !!p)
+    .slice(0, n);
+  const sisa = kolam.filter((p) => !dipilih.includes(p));
+  return [...dipilih, ...sample(sisa, n - dipilih.length)];
 }
 
 export function ctaBuat(n: number): string[] {
@@ -129,6 +146,8 @@ export function loadToneCard(gaya: string): string {
 
 export type Draft = {
   premis: string;
+  /** "ngomong ke siapa" dari premis — ditempel dari slot, bukan dari model. */
+  sasaran?: string;
   hook: string;
   body: string;
   reveal: string;

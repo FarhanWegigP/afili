@@ -175,6 +175,8 @@ export type GenerateArgs = {
   jawaban?: Jawaban[];
   /** Foto produk sebagai data URL (`data:image/jpeg;base64,...`). */
   gambar?: string | null;
+  /** Nama premis yang sengaja dipilih user. Kosong = biar diacak. */
+  angle?: string[];
 };
 
 /**
@@ -194,9 +196,10 @@ export async function generateScripts({
   paham: pahamAwal,
   jawaban,
   gambar,
+  angle,
 }: GenerateArgs): Promise<{ scripts: Draft[]; gagal?: string; paham?: Paham }> {
   if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
-  const slots = premisBuat(kategori, variasi);
+  const slots = premisBuat(kategori, variasi, angle ?? []);
   if (!slots.length) throw new LlmError('Nggak ada premis buat kategori ini.');
   const ctas = ctaBuat(slots.length);
 
@@ -244,7 +247,9 @@ export async function generateScripts({
         }
         const kena = kataRobot(draft, gaya);
         if (!kena.length || akhir) {
-          hasil.push(draft);
+          // Sasaran ditempel dari slot, bukan dari jawaban model — biar kartunya
+          // bisa nunjukin "angle ini ngomong ke siapa" tanpa bisa dikarang model.
+          hasil.push({ ...draft, sasaran: slots[i][2] });
           break;
         }
         msgs.push({

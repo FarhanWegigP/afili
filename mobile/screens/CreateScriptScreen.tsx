@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -32,6 +32,7 @@ import { FORM } from '../lib/config';
 import { addDays, fmtShort, fromISO, todayISO, toISO, WEEKDAYS } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { analyzeProduct, generateScripts, hasApiKey, LlmError } from '../lib/llm';
+import { premisKolam } from '../lib/prompt';
 import {
   DEFAULT_DURASI,
   DEFAULT_KATEGORI,
@@ -127,6 +128,14 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [ambilFoto, setAmbilFoto] = useState(false);
   /** Isi script yang diketik sendiri (mode manual). */
   const [draft, setDraft] = useState(DRAFT_KOSONG);
+  /**
+   * Angle yang sengaja dipilih user. Kosong = Afili yang milihin.
+   * Ini bukan sekadar kenyamanan: yang naikin omzet itu jumlah ANGLE yang diuji,
+   * dan angle acak bikin user nggak bisa nguji apa pun dengan sengaja.
+   */
+  const [angle, setAngle] = useState<string[]>([]);
+  /** Daftar angle panjang (16 buat Fashion) — dilipat biar form nggak kedorong. */
+  const [angleBuka, setAngleBuka] = useState(false);
 
   const [busy, setBusy] = useState<'analisa' | 'nulis' | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -142,6 +151,19 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   // lagi megang barang itu. TAHAP 1 udah ngitung pertanyaannya, tinggal ditanya.
   const [tanya, setTanya] = useState<{ paham: Paham; qs: string[] } | null>(null);
   const [jawab, setJawab] = useState<string[]>([]);
+
+  // Angle yang tersedia ikut kategori — premis "Ketiak Kuning" nggak masuk akal
+  // buat blender, jadi kolamnya disaring di lib/prompt.
+  const kolamAngle = useMemo(() => premisKolam(kategori), [kategori]);
+  // Ganti kategori / kecilin jumlah variasi = pilihan lama bisa jadi nggak sah.
+  useEffect(() => {
+    setAngle((a) => a.filter((n) => kolamAngle.some((p) => p[1] === n)).slice(0, variasi));
+  }, [kolamAngle, variasi]);
+
+  const pilihAngle = (nama: string) =>
+    setAngle((a) =>
+      a.includes(nama) ? a.filter((x) => x !== nama) : a.length >= variasi ? a : [...a, nama],
+    );
 
   // Batalin panggilan yang masih jalan kalau layar ditutup di tengah generate.
   const abort = useRef<AbortController | null>(null);
@@ -205,6 +227,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         paham,
         jawaban,
         gambar: foto,
+        angle,
         signal: ctrl.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
@@ -470,6 +493,43 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
           {mode === 'ai' ? (
             <>
+              <Text style={[styles.label, styles.labelSpaced]}>
+                Angle <Text style={styles.optional}>pilih sendiri kalau mau</Text>
+              </Text>
+              <Text style={styles.angleNote}>
+                Angle = sudut cerita: ngomong ke siapa, soal masalah apa. Yang naikin
+                penjualan itu banyaknya angle yang kamu uji, bukan banyaknya video.
+              </Text>
+              <Tap style={styles.angleToggle} onPress={() => setAngleBuka((v) => !v)}>
+                <View style={styles.angleToggleText}>
+                  <Text style={styles.angleToggleJudul}>
+                    {angle.length ? `${angle.length} angle dipilih` : 'Afili yang milihin'}
+                  </Text>
+                  <Text style={styles.angleToggleSub} numberOfLines={1}>
+                    {angle.length ? angle.join(' · ') : `${kolamAngle.length} angle buat ${kategori}`}
+                  </Text>
+                </View>
+                <Text style={styles.angleToggleAksi}>{angleBuka ? 'Tutup' : 'Pilih'}</Text>
+              </Tap>
+              <View style={[styles.angleRow, !angleBuka && styles.angleRowTutup]}>
+                {(angleBuka ? kolamAngle : []).map(([, nama, sasaran]) => {
+                  const on = angle.includes(nama);
+                  const penuh = !on && angle.length >= variasi;
+                  return (
+                    <Tap
+                      key={nama}
+                      onPress={() => pilihAngle(nama)}
+                      style={[styles.angle, on && styles.angleOn, penuh && styles.anglePenuh]}
+                    >
+                      <Text style={[styles.angleText, on && styles.angleTextOn]}>{nama}</Text>
+                      <Text style={[styles.angleSub, on && styles.angleSubOn]} numberOfLines={1}>
+                        buat {sasaran}
+                      </Text>
+                    </Tap>
+                  );
+                })}
+              </View>
+
               <Text style={[styles.label, styles.labelSpaced]}>Notes</Text>
               <TextInput
                 value={notes}
@@ -652,6 +712,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                         {s.premis}
                       </Text>
                     </View>
+                    {/* Angle ini ngomong ke siapa. Ditampilin biar user tau apa
+                        yang lagi dia uji, bukan cuma dapet teks jadi. */}
+                    {s.sasaran ? <Text style={styles.tagSasaran}>buat {s.sasaran}</Text> : null}
 
                     {buka ? (
                       <View style={styles.cardActions}>
@@ -812,6 +875,54 @@ const styles = StyleSheet.create({
   fotoAksi: { flexDirection: 'row', alignItems: 'center', gap: S.lg },
   fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: '#3f8fd8' },
   fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: '#d4674f' },
+
+  angleNote: {
+    fontFamily: FONT.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#6f7d8b',
+    marginTop: -(S.sm),
+    marginBottom: S.md,
+  },
+  angleToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: S.md,
+    minHeight: TAP + 8,
+    paddingHorizontal: S.lg,
+    paddingVertical: S.sm + 2,
+    borderRadius: RADIUS.field,
+    borderWidth: 1.5,
+    borderColor: '#e4ebf2',
+    backgroundColor: '#fff',
+  },
+  angleToggleText: { flex: 1, minWidth: 0 },
+  angleToggleJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#3a4653' },
+  angleToggleSub: { fontFamily: FONT.regular, fontSize: 12, color: '#6f7d8b', marginTop: 2 },
+  angleToggleAksi: { fontFamily: FONT.bold, fontSize: 13.5, color: '#2f88e0' },
+  angleRow: { gap: S.sm, marginTop: S.sm },
+  angleRowTutup: { marginTop: 0 },
+  angle: {
+    borderRadius: RADIUS.control,
+    borderWidth: 1.5,
+    borderColor: '#e4ebf2',
+    backgroundColor: '#fff',
+    paddingHorizontal: S.md + 2,
+    paddingVertical: S.sm + 2,
+    minHeight: TAP,
+    justifyContent: 'center',
+  },
+  angleOn: {
+    borderColor: '#2f88e0',
+    backgroundColor: '#eef6ff',
+    boxShadow: '0 4px 12px -6px rgba(47,136,224,.45)',
+  },
+  // Kuota angle habis: dibikin redup, TAPI tetap bisa dipencet buat batalin.
+  anglePenuh: { opacity: 0.45 },
+  angleText: { fontFamily: FONT.bold, fontSize: 14, color: '#3a4653' },
+  angleTextOn: { color: '#1e6cbb' },
+  angleSub: { fontFamily: FONT.regular, fontSize: 11.5, color: '#7c8a99', marginTop: 1 },
+  angleSubOn: { color: '#4a89c9' },
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.md },
   pill: {
@@ -980,6 +1091,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
   },
   tagText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 19, color: '#2470b8' },
+  tagSasaran: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: '#6f7d8b', marginTop: S.sm - 2 },
   cardActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: S.sm, marginTop: S.md },
   // 44x44 = batas minimum HIG. Sebelumnya 40x36 — kecil banget buat jempol,
   // dan tombol hapus yang meleset itu mahal.
