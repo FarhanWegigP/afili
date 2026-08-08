@@ -25,6 +25,8 @@ export type Script = Draft & {
   /** Caption + hashtag buat postingannya. Dibikin pas diminta, bukan otomatis. */
   caption?: string;
   hashtag?: string[];
+  /** id langkah "abis upload" yang udah dicentang. Lihat LANGKAH_UPLOAD. */
+  postDone?: string[];
   /** file video hasil rekaman (cache app; aslinya udah disalin ke galeri) */
   videoUri?: string;
   /** kapan ditandai selesai direkam — dipakai quest harian & streak */
@@ -47,6 +49,41 @@ export const SECTIONS = [
 
 export const asPlainText = (s: Script) =>
   SECTIONS.map(([label, field]) => `${label.toUpperCase()}\n${s[field]}`).join('\n\n');
+
+/**
+ * Langkah sesudah video diupload.
+ *
+ * Selama ini app berhenti di "video kesimpen ke galeri" — padahal beberapa menit
+ * SESUDAH upload itu yang paling nentuin, dan pemula nggak tau harus ngapain.
+ * Angkanya dari data publik performa konten TikTok Shop 2026, ditulis ulang jadi
+ * tindakan, bukan trivia.
+ */
+export const LANGKAH_UPLOAD = [
+  {
+    id: 'pin',
+    judul: 'Pin satu komentar',
+    isi:
+      'Review pembeli, atau jawaban buat pertanyaan yang paling sering muncul. ' +
+      'Ini tindakan 30 detik dengan efek paling gede — video dengan komentar ' +
+      'review yang di-pin konversinya sampai 2x lipat.',
+  },
+  {
+    id: 'cek',
+    judul: 'Cek performanya 24-72 jam pertama',
+    isi:
+      'Yang dilihat pertama BUKAN jumlah view, tapi berapa persen yang nonton ' +
+      'sampai habis. Di bawah 30% artinya videonya nggak disebar; di atas 50% ' +
+      'baru mulai jualan.',
+  },
+  {
+    id: 'angle',
+    judul: 'Putuskan angle-nya diterusin apa diganti',
+    isi:
+      'Kalau tuntas nontonnya rendah, yang salah 3 detik pertama — ganti ANGLE, ' +
+      'jangan ganti produk. Kalau tinggi, bikin 2 video lagi dari angle yang ' +
+      'sekeluarga sebelum pindah barang.',
+  },
+] as const;
 
 export const byDate = (scripts: Script[], date: string) =>
   scripts.filter((s) => s.date === date).sort((a, b) => a.createdAt - b.createdAt);

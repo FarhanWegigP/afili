@@ -31,6 +31,7 @@ import { kategoriIcon, toneIcon, toneLabel } from '../lib/options';
 import {
   asPlainText,
   byDate,
+  LANGKAH_UPLOAD,
   countsByDate,
   removeScript,
   updateScript,
@@ -555,6 +556,42 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 {captionErr ? <Text style={styles.captionErr}>{captionErr}</Text> : null}
               </View>
 
+              {/* Cuma muncul kalau videonya udah direkam — ini panduan buat
+                  menit-menit sesudah upload, bukan sebelum. */}
+              {active.shot ? (
+                <View style={styles.upload}>
+                  <Text style={styles.uploadJudul}>Abis upload</Text>
+                  <Text style={styles.uploadSub}>
+                    Tiga hal ini yang paling nentuin, dan paling sering kelewat.
+                  </Text>
+                  {LANGKAH_UPLOAD.map((l) => {
+                    const beres = active.postDone?.includes(l.id) ?? false;
+                    return (
+                      <Tap
+                        key={l.id}
+                        style={styles.langkah}
+                        onPress={() => {
+                          const kini = active.postDone ?? [];
+                          updateScript(active.id, {
+                            postDone: beres ? kini.filter((x) => x !== l.id) : [...kini, l.id],
+                          });
+                        }}
+                      >
+                        <View style={[styles.langkahTick, beres && styles.langkahTickOn]}>
+                          {beres ? <CheckIcon size={13} color="#fff" /> : null}
+                        </View>
+                        <View style={styles.langkahIsi}>
+                          <Text style={[styles.langkahJudul, beres && styles.langkahJudulOn]}>
+                            {l.judul}
+                          </Text>
+                          <Text style={styles.langkahTeks}>{l.isi}</Text>
+                        </View>
+                      </Tap>
+                    );
+                  })}
+                </View>
+              ) : null}
+
               <View style={styles.detailTools}>
                 <Tap style={styles.toolBtn} onPress={() => Clipboard.setStringAsync(asPlainText(active))}>
                   <CopyIcon size={17} color={warna.aksen} />
@@ -1033,6 +1070,48 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: '#b0402c',
     marginTop: S.md,
+  },
+
+  upload: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e7edf4',
+    borderRadius: RADIUS.card,
+    paddingHorizontal: S.lg + 2,
+    paddingVertical: S.lg,
+    marginTop: S.md,
+    boxShadow: '0 10px 22px -16px rgba(45,90,140,.45)',
+  },
+  uploadJudul: { fontFamily: FONT.extrabold, fontSize: 16, color: '#2b3440' },
+  uploadSub: {
+    fontFamily: FONT.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: INK.muted,
+    marginTop: 3,
+    marginBottom: S.sm,
+  },
+  langkah: { flexDirection: 'row', gap: S.md, paddingVertical: S.md - 2, minHeight: TAP },
+  langkahTick: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#dbe1ea',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  langkahTickOn: { backgroundColor: '#2f9e6b', borderColor: '#2f9e6b' },
+  langkahIsi: { flex: 1 },
+  langkahJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#2b3440' },
+  langkahJudulOn: { color: '#7c8a83', textDecorationLine: 'line-through' },
+  langkahTeks: {
+    fontFamily: FONT.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: INK.muted,
+    marginTop: 2,
   },
 
   // 4 tombol, dua per baris — muat tanpa teksnya kepotong.
