@@ -4,6 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import { hapusFoto } from './image';
 import type { NewScript, Script } from './script';
@@ -21,10 +22,61 @@ let bukaKe = 0;
 let state: State = { ready: false, scripts: [] };
 const listeners = new Set<() => void>();
 
+/**
+ * Tulis ke disk ditunda sebentar dan digabung.
+ *
+ * Ngedit isi script itu nulis ULANG seluruh daftar tiap ketikan. Terukur: 400
+ * script = 322 KB per tulisan. Ngirim segitu ke flash 5-10 kali per detik pas
+ * user ngetik itu bikin patah-patah, boros baterai, dan nyiksa penyimpanan —
+ * padahal yang dilihat user cuma state di memori, yang tetap update seketika.
+ *
+ * Yang dijaga: JANGAN sampai ada yang ilang. Tulisan dipaksa keluar pas app
+ * masuk background dan pas ganti akun, jadi jendela rawannya cuma kalau app
+ * di-kill paksa dalam PERSIST_MS terakhir.
+ */
+const PERSIST_MS = 400;
+let tunda: ReturnType<typeof setTimeout> | null = null;
+/** Pemilik saat tulisan dijadwalkan — bukan pemilik sekarang. Ganti akun di
+ *  tengah tunda nggak boleh bikin script lama nyasar ke kunci akun baru. */
+let tundaOwner: string | null = null;
+let tundaData: Script[] | null = null;
+
+function tulisSekarang() {
+  if (tunda) {
+    clearTimeout(tunda);
+    tunda = null;
+  }
+  if (!tundaOwner || !tundaData) return;
+  const key = keyFor(tundaOwner);
+  const json = JSON.stringify(tundaData);
+  tundaOwner = null;
+  tundaData = null;
+  AsyncStorage.setItem(key, json).catch(() => {});
+}
+
+/** Dipanggil sebelum ganti akun & pas app mau ke background. */
+export const flushStore = tulisSekarang;
+
+function jadwalTulis(scripts: Script[]) {
+  if (!owner) return;
+  // Pemilik berubah sebelum tulisan lama keluar: keluarin dulu yang lama.
+  if (tundaOwner && tundaOwner !== owner) tulisSekarang();
+  tundaOwner = owner;
+  tundaData = scripts;
+  if (tunda) clearTimeout(tunda);
+  tunda = setTimeout(tulisSekarang, PERSIST_MS);
+}
+
+// App ke background = kesempatan terakhir yang dijamin buat nulis.
+AppState.addEventListener('change', (s) => {
+  if (s !== 'active') tulisSekarang();
+});
+
 function set(scripts: Script[], persist = true) {
+  // State di memori tetap seketika — ini yang dilihat user.
   state = { ready: true, scripts };
   listeners.forEach((l) => l());
-  if (persist && owner) AsyncStorage.setItem(keyFor(owner), JSON.stringify(scripts)).catch(() => {});
+  if (persist) jadwalTulis(scripts);
 }
 
 /**
@@ -32,6 +84,8 @@ function set(scripts: Script[], persist = true) {
  * (logout) store dikosongin tanpa nyentuh apa pun di disk.
  */
 export async function openStore(userId: string | null) {
+  // Simpanan yang masih nunggu punya pemilik LAMA — keluarin sebelum ganti.
+  tulisSekarang();
   owner = userId;
   if (!userId) {
     state = { ready: true, scripts: [] };

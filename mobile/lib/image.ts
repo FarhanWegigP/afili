@@ -17,8 +17,23 @@ import { IMAGE } from './config';
 
 const KEY = (id: string) => `afili.foto.v1.${id}`;
 
-/** Cache sesi: Image nggak perlu nunggu baca disk tiap kali layar dibuka. */
+/**
+ * Cache sesi: Image nggak perlu nunggu baca disk tiap kali layar dibuka.
+ *
+ * DIBATASI. Satu foto ~100 KB dalam bentuk base64; tanpa batas, scroll kalender
+ * yang isinya 50 script bakal narik semuanya ke memori dan nggak pernah
+ * ngelepas. Map di JS urut sesuai urutan masuk, jadi entri terlama = entri
+ * pertama — cukup buang yang depan.
+ */
+const CACHE_MAX = 12;
 const cache = new Map<string, string>();
+
+function simpanCache(id: string, dataUrl: string) {
+  // Dihapus dulu biar kalau dipakai lagi dia pindah ke belakang antrean.
+  cache.delete(id);
+  cache.set(id, dataUrl);
+  while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
+}
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -80,7 +95,7 @@ export async function ambilDariKamera(): Promise<string | null> {
 /** Simpan sekali, dipakai banyak script. Balikin id buat ditaruh di Script. */
 export async function simpanFoto(dataUrl: string): Promise<string> {
   const id = newId();
-  cache.set(id, dataUrl);
+  simpanCache(id, dataUrl);
   await AsyncStorage.setItem(KEY(id), dataUrl);
   return id;
 }
@@ -94,7 +109,7 @@ export async function bacaFoto(id: string): Promise<string | null> {
   const ada = cache.get(id);
   if (ada) return ada;
   const raw = await AsyncStorage.getItem(KEY(id)).catch(() => null);
-  if (raw) cache.set(id, raw);
+  if (raw) simpanCache(id, raw);
   return raw;
 }
 
