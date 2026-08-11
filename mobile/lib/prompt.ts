@@ -120,7 +120,13 @@ export function premisBuat(kategori: string, n: number, pilihan: string[] = []):
     .filter((p): p is Premis => !!p)
     .slice(0, n);
   const sisa = kolam.filter((p) => !dipilih.includes(p));
-  return [...dipilih, ...sample(sisa, n - dipilih.length)];
+  const slot = [...dipilih, ...sample(sisa, n - dipilih.length)];
+  // Minta lebih banyak dari isi kolam (16 per kategori): premisnya DIPUTER, bukan
+  // dipotong diam-diam. Dulu minta 100 dapetnya 16 tanpa dibilangin apa-apa.
+  // Perputarannya sengaja pakai urutan yang udah diacak di atas, biar angle yang
+  // sama nggak numpuk berdempetan di kalender.
+  for (let i = 0; slot.length < n && slot.length; i++) slot.push(slot[i % kolam.length]);
+  return slot;
 }
 
 export function ctaBuat(n: number): string[] {
@@ -153,6 +159,12 @@ export type Draft = {
   reveal: string;
   visual?: string;
   cta: string;
+  /**
+   * Caption + hashtag buat kolom upload. Ikut sekali jalan sama scriptnya —
+   * panggilan sendiri dulu bikin user bayar dua kali buat satu video.
+   */
+  caption?: string;
+  hashtag?: string[];
 };
 
 /**
@@ -306,6 +318,10 @@ premis script ini, dan sebut dengan luwes kayak orang ngomong. Premis soal duit
 ya sebut harganya. Premis soal ukuran ya sebut sizenya. Jangan diborong semua ke
 satu script, tapi jangan juga nol fakta, nanti script-nya jadi kosong dan cuma
 muter di kata sifat. Fakta yang udah kepake script sebelumnya, cari yang lain.
+Kalau catatannya nyebut KEKURANGAN atau hal yang bikin dia sempat ragu, itu bahan
+paling mahal — TAPI wajib dibalik jadi puas: keberatan dulu, terus keberatan itu
+kealahan. "Awalnya gue ragu karena X... eh dipake malah Y." Kamu afiliator, bukan
+quality control; nyebut cela terus ditinggal gitu aja bikin orang batal beli.
 `;
   }
 
@@ -365,9 +381,20 @@ YANG BIKIN GAGAL:
   "keliatan". Kalau nemu kata-kata itu di draftmu, tulis ulang kalimatnya.
 - Body ngulang kalimat hook.
 
+CAPTION + HASHTAG (ditulis SETELAH scriptnya jadi, buat kolom upload):
+- Caption maksimal 2 kalimat pendek. HARAM ngulang kalimat hook — videonya udah
+  ngomong itu. Caption itu lapisan kedua: nambah konteks, nanya balik ke
+  penonton, atau ngaku sesuatu. Nol emoji.
+- Jangan nulis "link di bio". Di TikTok Shop barangnya nempel di keranjang kuning.
+- Jangan ngarang angka atau klaim yang nggak ada di scriptmu barusan.
+- hashtag: 4-6 tag, huruf kecil, TANPA tanda pagar (pagarnya ditambah app).
+  Campur 1-2 tag luas + 2-3 tag niche produknya + 1 tag yang nyambung sama premis.
+  Wajib ada tag yang nyebut BARANGNYA. HARAM tag yang nggak ada yang nyari:
+  "fnb", "ugc", "affiliate", "review", nama kategori di aplikasi.
+
 Balas HANYA JSON satu objek:
 {"premis":"${nama}","hook":"...","body":"...","reveal":"...",
-  "visual":"...","cta":"..."}`;
+  "visual":"...","cta":"...","caption":"...","hashtag":["...","..."]}`;
 
   return [
     { role: 'system', content: system },

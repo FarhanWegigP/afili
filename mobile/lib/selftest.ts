@@ -5,8 +5,18 @@
 import assert from 'node:assert/strict';
 
 import { addDays, fmtLong, fromISO, monthGrid, startOfWeek, todayISO, toISO, weekOf } from './date';
-import { ambilScript, isValid, kataRobot, loadToneCard, PREMIS, premisBuat, premisKolam } from './prompt';
-import { bersihJawaban, groundingBlock, parsePaham } from './analyze';
+import {
+  ambilScript,
+  buildMessages,
+  isValid,
+  kataRobot,
+  loadToneCard,
+  PREMIS,
+  premisBuat,
+  premisKolam,
+} from './prompt';
+import { groundingBlock, parsePaham } from './analyze';
+import { parseCaption } from './caption';
 import { parse } from './config';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
 import { clampBox, defaultBox, MIN_H, MIN_W } from './prompterBox';
@@ -91,13 +101,25 @@ assert.equal(premisBuat('Fashion', 2, ['Angle Karangan']).length, 2);
 assert.ok(premisKolam('F&B').every((p) => p[0] === 'umum' || p[0] === 'f&b'));
 assert.ok(premisKolam('Fashion').length >= 14);
 
-// Nggak pernah duplikat dalam satu batch.
+// Nggak pernah duplikat selama masih muat di kolam.
 const fs = premisBuat('Fashion', 10);
 assert.equal(new Set(fs.map((p) => p[1])).size, 10);
-// Minta lebih banyak dari isi kolam: dipotong, bukan error.
-assert.equal(premisBuat('Gadget', 99).length, 16);
-// Kategori yang nggak dikenal tetap jalan, jatuh ke premis 'umum'.
-assert.equal(premisBuat('Otomotif', 99).length, 6);
+assert.equal(new Set(premisBuat('Gadget', 16).map((p) => p[1])).size, 16);
+
+// Minta LEBIH BANYAK dari isi kolam: jumlahnya tetep dikasih penuh, premisnya
+// diputer. Dulu ini dipotong diam-diam — minta 100, dapet 16, tanpa dibilangin.
+const banyakPremis = premisBuat('Gadget', 99);
+assert.equal(banyakPremis.length, 99);
+assert.equal(new Set(banyakPremis.map((p) => p[1])).size, 16, 'semua angle di kolam harus kepake');
+// Kategori yang nggak dikenal tetap jalan, jatuh ke 6 premis 'umum'.
+const umum = premisBuat('Otomotif', 99);
+assert.equal(umum.length, 99);
+assert.equal(new Set(umum.map((p) => p[1])).size, 6);
+// Angle yang sama nggak boleh nempel berdempetan — itu yang keliatan di kalender.
+assert.ok(
+  banyakPremis.slice(0, 30).every((p, i) => i === 0 || p[1] !== banyakPremis[i - 1][1]),
+  'angle kembar nggak boleh berurutan',
+);
 
 // Tone card ke-load dari tone_cards.md dan berhenti sebelum '## ' berikutnya.
 const fun = loadToneCard('fun');
@@ -269,7 +291,6 @@ const p1 = parsePaham(
     asumsi: [],
     ringkasan: 'Serum.',
     cukup_untuk_script: false,
-    pertanyaan_klarifikasi: ['Kandungannya apa?'],
   },
   'Skincare',
 );
@@ -318,20 +339,27 @@ for (const k of KATEGORI) {
 // Nama premis harus unik: dipakai sebagai label di kartu hasil.
 assert.equal(new Set(PREMIS.map((p) => p[1])).size, PREMIS.length, 'ada nama premis dobel');
 
-// Jawaban wawancara: yang kosong/sekadar spasi dibuang, yang keisi masuk utuh.
-const qa = bersihJawaban([
-  { tanya: 'Jahitannya rapi?', jawab: '  ada benang nyembul di ketiak  ' },
-  { tanya: 'Baunya gimana?', jawab: '   ' },
-  { tanya: 'Melar nggak?', jawab: '-' },
-]);
-assert.equal(qa.length, 1);
-assert.equal(qa[0].jawab, 'ada benang nyembul di ketiak');
+// Caption ikut sekali jalan sama scriptnya. Kalau field ini ilang dari skema
+// JSON-nya, captionnya balik kosong DIAM-DIAM: script tetep jadi, isValid tetep
+// lolos, dan yang ketahuan cuma pas user buka layar detail.
+const pesan = buildMessages({
+  produk: 'Kaos',
+  kategori: 'Fashion',
+  notes: '',
+  durasi: 30,
+  gaya: 'fun',
+  slot: premisBuat('Fashion', 1)[0],
+  sebelumnya: [],
+  ctaGaya: 'ajakan langsung dan pendek, maksimal 6 kata',
+});
+const minta = String(pesan[1].content);
+assert.ok(minta.includes('"caption":"..."'), 'skema JSON wajib minta caption');
+assert.ok(minta.includes('"hashtag":['), 'skema JSON wajib minta hashtag');
 
-const blokQA = groundingBlock(p1, qa);
-assert.ok(blokQA.includes('ada benang nyembul di ketiak'), 'jawaban user harus masuk grounding');
-assert.ok(blokQA.includes('Jahitannya rapi?'), 'pertanyaannya ikut biar jawabannya ada konteks');
-assert.ok(/JAWABAN LANGSUNG DARI PENJUALNYA/.test(blokQA));
-// Ada jawaban = nggak lagi dianggap "nol atribut", walau atributnya emang nol.
-assert.ok(!/NOL atribut/.test(groundingBlock(parsePaham({}, 'Skincare'), qa)));
+// Hashtag dari generator lewat parser yang sama kayak jalur "bikin versi lain":
+// model masih nempelin '#', spasi, dan tag kembar walau dilarang di prompt.
+const c = parseCaption({ caption: '  Nyobain ini dulu.  ', hashtag: ['#KaosPolos', 'kaos polos', 'kaospolos', ''] });
+assert.equal(c.caption, 'Nyobain ini dulu.');
+assert.deepEqual(c.hashtag, ['kaospolos']);
 
 console.log('selftest OK');

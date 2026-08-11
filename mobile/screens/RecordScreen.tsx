@@ -11,6 +11,7 @@ import {
   Animated,
   Easing,
   FlatList,
+  Keyboard,
   PanResponder,
   Pressable,
   ScrollView,
@@ -93,6 +94,45 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const [durasi, setDurasi] = useState(0);
   const [customOn, setCustomOn] = useState(false);
   const [customText, setCustomText] = useState('');
+  /**
+   * Seberapa jauh baris durasi digeser ke atas biar nggak ketutupan number-pad.
+   * Tanpa ini user ngetik buta — angka yang lagi diisi ada di balik keyboard.
+   *
+   * Kenapa `translateY` di tempat, bukan dipindah ke lapisan lain atau dibungkus
+   * KeyboardAvoidingView:
+   * - Pindah parent bikin TextInput-nya REMOUNT. Dia pakai autoFocus, jadi
+   *   siklusnya jadi: keyboard buka -> baris pindah -> input remount -> keyboard
+   *   nutup -> baris balik -> autoFocus -> keyboard buka lagi. Kedap-kedip nggak
+   *   ada habisnya.
+   * - KeyboardAvoidingView nambah padding bawah, dan `stage` punya flex:1 — jadi
+   *   panggung prompter nyusut. `clampBox` motong tinggi panel ke `stage.h`,
+   *   jadi ukuran prompter yang udah diatur user bisa ikut kepotong.
+   * translateY nggak ngutak-atik layout sama sekali: yang lain diem di tempat.
+   */
+  const [angkatY, setAngkatY] = useState(0);
+  const barisRef = useRef<View>(null);
+  useEffect(() => {
+    // Diukur, bukan dihitung dari tinggi keyboard: posisi baris ini gantung ke
+    // safe area, tinggi hint di bawahnya, dan tinggi chip yang ikut ukuran font.
+    // `screenY` = tepi ATAS keyboard, udah dalam koordinat layar.
+    const naik = (e: { endCoordinates: { screenY: number } }) =>
+      barisRef.current?.measureInWindow((_x, y, _w, h) => {
+        // `lama` ditambahin balik karena yang keukur itu posisi SEKARANG, yang
+        // udah kegeser sejauh itu. Di iOS 'Will' dan 'Did' dua-duanya nyala:
+        // tanpa ini, ukuran kedua ngeliat baris yang udah naik lalu nurunin dia
+        // lagi ke bawah keyboard. Dengan ini hasilnya sama berapa kali pun.
+        setAngkatY((lama) => Math.max(0, y + h + lama - e.endCoordinates.screenY + S.md));
+      });
+    // 'Will' di iOS biar geraknya barengan sama keyboardnya; Android nggak punya
+    // event itu dan jatuh ke 'Did'.
+    const ev = [
+      Keyboard.addListener('keyboardWillShow', naik),
+      Keyboard.addListener('keyboardDidShow', naik),
+      Keyboard.addListener('keyboardWillHide', () => setAngkatY(0)),
+      Keyboard.addListener('keyboardDidHide', () => setAngkatY(0)),
+    ];
+    return () => ev.forEach((e) => e.remove());
+  }, []);
 
   // Hasil rekaman yang belum diputuskan: preview dulu, baru disimpan/diulang.
   const [pending, setPending] = useState<string | null>(null);
@@ -331,6 +371,8 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
 
   const durasiTake = durasi || script.durasi;
   const lewatTarget = elapsed > durasiTake;
+  /** Cuma diangkat pas emang lagi ngetik angka custom. */
+  const angkat = customOn ? angkatY : 0;
 
   return (
     <View style={styles.screen}>
@@ -451,8 +493,13 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
         {saved ? <Text style={styles.ok}>Tersimpan ke galeri, script ditandai selesai.</Text> : null}
 
         {/* Durasi take ini — preset + custom. Nentuin maxDuration rekaman
-            sekaligus lama gulungan prompter. */}
-        <View style={styles.durasiRow}>
+            sekaligus lama gulungan prompter.
+            Digeser ke atas pas number-pad kebuka. translateY nggak ngubah
+            layout, jadi tombol rekam di bawahnya tetep diem di tempat. */}
+        <View
+          ref={barisRef}
+          style={[styles.durasiRow, !!angkat && styles.durasiAngkat, { transform: [{ translateY: -angkat }] }]}
+        >
           {DURASI.map((d) => (
             <Pressable
               key={d}
@@ -742,6 +789,10 @@ const styles = StyleSheet.create({
     padding: S.xs,
     marginBottom: S.sm,
   },
+  // Pas lagi naik, barisnya nimpa preview kamera — bukan lagi di zona kontrol
+  // yang udah gelap. Latarnya dipekatin biar angkanya tetep kebaca walau yang
+  // di belakangnya muka user yang lagi kena lampu.
+  durasiAngkat: { backgroundColor: 'rgba(0,0,0,.72)', zIndex: 10 },
   chip: { paddingHorizontal: S.md + 2, paddingVertical: S.sm, borderRadius: RADIUS.chip - 4 },
   chipOn: { backgroundColor: '#3b8ee0' },
   chipOff: { opacity: 0.4 },

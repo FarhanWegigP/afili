@@ -142,9 +142,6 @@ async function main() {
     console.log(`  TIDAK tau    : ${paham.atribut_tidak_diketahui.join(', ') || '-'}`);
     console.log(`  asumsi       : ${paham.asumsi.join(' | ') || '-'}`);
     console.log(`  cukup        : ${paham.cukup_untuk_script}`);
-    if (paham.pertanyaan_klarifikasi.length) {
-      console.log(`  tanya balik  : ${paham.pertanyaan_klarifikasi.join(' | ')}`);
-    }
 
     for (const tanpa of [true, false]) {
       const r = await jalan(k, tanpa, paham.atribut_tidak_diketahui);

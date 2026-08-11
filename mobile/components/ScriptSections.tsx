@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
 
+import { parseCaption } from '../lib/caption';
 import { SECTIONS, type Script } from '../lib/store';
 
 /** Tinggi minimum kotak isian — dua baris, sebelum isinya keukur. */
@@ -59,6 +60,83 @@ function AutoInput({
 
 export type Isi = Pick<Script, 'hook' | 'body' | 'reveal' | 'cta'> & { visual?: string };
 export type Field = 'hook' | 'body' | 'reveal' | 'cta' | 'visual';
+
+/**
+ * Caption + hashtag, bisa dibaca dan bisa diedit — sama persis di kartu hasil
+ * Create dan di detail kalender.
+ *
+ * Sengaja BUKAN bagian dari ScriptSections walau kelihatan sepupuan: yang ketiga
+ * makai ScriptSections itu prompter di RecordScreen, dan caption nggak boleh
+ * ikut kebaca di depan kamera.
+ */
+export function CaptionBox({
+  caption,
+  hashtag,
+  edit = false,
+  onCaption,
+  onHashtag,
+  labelStyle,
+  bodyStyle,
+  inputStyle,
+  tagStyle,
+  gap = 16,
+  placeholderColor = '#9aa6b2',
+}: {
+  caption?: string;
+  hashtag?: string[];
+  edit?: boolean;
+  onCaption?: (v: string) => void;
+  onHashtag?: (tags: string[]) => void;
+  labelStyle?: StyleProp<TextStyle>;
+  bodyStyle?: StyleProp<TextStyle>;
+  inputStyle?: StyleProp<TextStyle>;
+  tagStyle?: StyleProp<TextStyle>;
+  gap?: number;
+  placeholderColor?: string;
+}) {
+  // Yang lagi diketik dipegang MENTAH selama mode edit. Kalau tiap ketikan
+  // langsung dinormalin, spasi dan '#' yang barusan diketik keburu dibuang dan
+  // kursornya loncat ke belakang — nggak bisa ngetik tag baru sama sekali.
+  // Disimpannya tetep bentuk array yang udah rapi, jadi yang mentah cuma di layar.
+  const [tagTeks, setTagTeks] = useState(() => (hashtag ?? []).map((t) => `#${t}`).join(' '));
+
+  if (!edit && !caption?.trim() && !hashtag?.length) return null;
+
+  return (
+    <View>
+      <Text style={labelStyle}>Caption</Text>
+      {edit ? (
+        <AutoInput
+          value={caption ?? ''}
+          onChangeText={(v) => onCaption?.(v)}
+          placeholder="Maksimal 2 kalimat, jangan ngulang hook…"
+          placeholderTextColor={placeholderColor}
+          style={[styles.input, bodyStyle, inputStyle]}
+        />
+      ) : (
+        <Text style={bodyStyle}>{caption}</Text>
+      )}
+
+      <View style={{ marginTop: gap }}>
+        <Text style={labelStyle}>Hashtag</Text>
+        {edit ? (
+          <AutoInput
+            value={tagTeks}
+            onChangeText={(v) => {
+              setTagTeks(v);
+              onHashtag?.(parseCaption({ hashtag: v.split(/\s+/) }).hashtag);
+            }}
+            placeholder="#kaospolos #ootdpria…"
+            placeholderTextColor={placeholderColor}
+            style={[styles.input, bodyStyle, inputStyle]}
+          />
+        ) : (
+          <Text style={tagStyle ?? bodyStyle}>{(hashtag ?? []).map((t) => `#${t}`).join(' ')}</Text>
+        )}
+      </View>
+    </View>
+  );
+}
 
 export default function ScriptSections({
   script,

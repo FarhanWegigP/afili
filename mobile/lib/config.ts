@@ -64,6 +64,13 @@ export const LLM = {
   timeoutMs: num(env.EXPO_PUBLIC_LLM_TIMEOUT_MS, 60_000),
   /** Minimal 1: 0 berarti nggak pernah manggil sama sekali. */
   maxRetry: Math.max(1, num(env.EXPO_PUBLIC_LLM_MAX_RETRY, 2)),
+  /**
+   * Berapa script ditulis barengan. Ini rem buat rate-limit: batch 10 aman
+   * ditembak sekaligus, batch 100 nggak — kena TPM per menit, bukan RPM.
+   */
+  paralel: Math.max(1, num(env.EXPO_PUBLIC_LLM_PARALEL, 4)),
+  /** Berapa kali nunggu-lalu-ulang waktu kena 429 sebelum beneran nyerah. */
+  tungguLimit: Math.max(0, num(env.EXPO_PUBLIC_LLM_TUNGGU_LIMIT, 4)),
 } as const;
 
 export const hasApiKey = LLM.keys.length > 0;

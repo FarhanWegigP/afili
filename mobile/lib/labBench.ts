@@ -81,7 +81,9 @@ const foto = () =>
     .readFileSync(path.join(process.cwd(), 'assets/mascots/news-char.webp'))
     .toString('base64')}`;
 
-const variasi = 3;
+// Jumlah variasi bisa dikasih dari baris perintah: `npm run bench -- 100`.
+// Ini SATU-SATUNYA cara ngukur biaya batch gede yang aman — nol panggilan API.
+const variasi = Number(process.argv[2]) || 3;
 const slots = premisBuat('Fashion', variasi);
 const ctas = ctaBuat(variasi);
 

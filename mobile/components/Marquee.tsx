@@ -50,9 +50,14 @@ export default function Marquee({
     return () => anim.stop();
   }, [w, speed, x]);
 
-  // Tiap baris digeser tetap sepertiga-frase dari baris di atasnya, lalu
-  // berulang tiap 3 baris. Ini yang bikin diagonalnya kebaca rapi.
-  const step = w ? w / 15 : 0;
+  // Susunan bata beneran: baris ganjil digeser TEPAT setengah frase, genap nol.
+  //
+  // Dulu geserannya sepertiga-frase berulang tiap 3 baris. Di atas kertas lebih
+  // variatif, di layar malah kebaca berantakan — mata nangkep pola 3-baris itu
+  // sebagai tangga yang miring lawan arah rotasi, jadi ada dua diagonal saling
+  // tabrakan. Setengah-frase 2 baris cuma punya satu ritme, dan itu yang bikin
+  // rapi. `line` isinya 5 salinan, jadi satu frase = w/5 dan setengahnya w/10.
+  const step = w ? w / 10 : 0;
 
   return (
     <View style={[styles.wrap, { transform: [{ rotate: `${angle}deg` }] }]} pointerEvents="none">
@@ -61,7 +66,7 @@ export default function Marquee({
           <Animated.View
             style={[
               styles.row,
-              { marginLeft: -step * (i % 3), transform: [{ translateX: x }] },
+              { marginLeft: -step * (i % 2), transform: [{ translateX: x }] },
             ]}
           >
             {/* Tanpa numberOfLines: itu bikin tiap salinan di-elipsis begitu

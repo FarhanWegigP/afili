@@ -33,7 +33,6 @@ export type Paham = {
   asumsi: string[];
   ringkasan: string;
   cukup_untuk_script: boolean;
-  pertanyaan_klarifikasi: string[];
 };
 
 const KOSONG: Atribut = {
@@ -70,25 +69,6 @@ LANGKAH BERPIKIR (lakukan dulu sebelum output):
 4. Daftar atribut penting yang TIDAK DIKETAHUI (tidak disebut user sama sekali).
 5. Kalau kamu menyimpulkan sesuatu yang tidak eksplisit, tandai sebagai "asumsi",
    jangan dicampur ke fakta.
-6. Susun "pertanyaan_klarifikasi": 2-4 pertanyaan yang bakal ditanyain BALIK ke
-   user sebelum script ditulis.
-
-ATURAN PERTANYAAN (ini bagian terpenting — jawabannya yang bikin script konkret):
-- Yang nanya ini ke orang yang LAGI MEGANG BARANGNYA. Tanya hal yang cuma dia
-  yang tau, bukan hal yang bisa dicari di Google.
-- Tanya soal yang KEINDERA: kerasa gimana di tangan, bunyinya, baunya, apa yang
-  keliatan pas dibuka, apa yang beda dibanding barang sejenis yang murah.
-- Boleh juga tanya hal yang JELEK: apa yang bikin dia sempet ragu, siapa yang
-  sebaiknya JANGAN beli ini. Jawaban jujur bikin script kedengeran nyata —
-  nanti dipakainya sebagai keberatan yang kealahan, bukan sebagai vonis.
-- Pertanyaannya harus bisa dijawab 3-8 kata sambil ngetik di HP. Pendek.
-- JANGAN nanya hal yang udah kejawab di input.
-- Nomor 1 harus yang paling ngefek ke kualitas script, bukan yang paling gampang.
-- Kalau input udah lengkap banget, boleh cuma 2 pertanyaan, tapi jangan nol.
-
-Pertanyaan yang GAGAL (jangan tiru bentuk ini):
-"Harganya berapa?", "Kandungan utamanya apa?", "Target pembelinya siapa?" —
-itu ngisi formulir, bukan gali. Jawabannya nambah data tapi nggak nambah adegan.
 
 ATURAN KERAS:
 - JANGAN mengarang atribut yang tidak disebut user. Kalau bahan tidak disebut, isi null.
@@ -105,14 +85,14 @@ produk: kaos oversized jumbo pria
 catatan: bahannya tebel 24s, adem, ga nerawang, muat sampe XXL, cocok buat yang badan gede, 89rb
 
 Output:
-{"kategori":"fashion","sub_kategori":"kaos oversized pria","jenis_produk":"kaos oversized jumbo polos pria","atribut_diketahui":{"bahan":"cotton 24s (tebal)","brand":null,"harga":"89rb","ukuran":"sampai XXL","warna":null,"keunggulan":["bahan tebal","adem","tidak nerawang","muat badan besar"],"target_pembeli":"cowok badan besar","promo":null},"atribut_tidak_diketahui":["brand","warna","detail jahitan","asal produk"],"interpretasi_catatan":[{"potongan":"bahannya tebel 24s","maksudnya":"bahan"},{"potongan":"adem, ga nerawang","maksudnya":"keunggulan"},{"potongan":"muat sampe XXL","maksudnya":"ukuran"},{"potongan":"cocok buat yang badan gede","maksudnya":"target_pembeli"},{"potongan":"89rb","maksudnya":"harga"}],"asumsi":[],"ringkasan":"Kaos oversized jumbo polos pria, bahan cotton 24s tebal & adem, muat sampai XXL, harga 89rb, target cowok badan besar.","cukup_untuk_script":true,"pertanyaan_klarifikasi":["Jahitan bagian bawah sama lengannya rapi atau ada benang nyembul?","Abis dicuci sekali, melar/nyusut nggak?","Buat badan kayak gimana kaos ini malah jelek?"]}
+{"kategori":"fashion","sub_kategori":"kaos oversized pria","jenis_produk":"kaos oversized jumbo polos pria","atribut_diketahui":{"bahan":"cotton 24s (tebal)","brand":null,"harga":"89rb","ukuran":"sampai XXL","warna":null,"keunggulan":["bahan tebal","adem","tidak nerawang","muat badan besar"],"target_pembeli":"cowok badan besar","promo":null},"atribut_tidak_diketahui":["brand","warna","detail jahitan","asal produk"],"interpretasi_catatan":[{"potongan":"bahannya tebel 24s","maksudnya":"bahan"},{"potongan":"adem, ga nerawang","maksudnya":"keunggulan"},{"potongan":"muat sampe XXL","maksudnya":"ukuran"},{"potongan":"cocok buat yang badan gede","maksudnya":"target_pembeli"},{"potongan":"89rb","maksudnya":"harga"}],"asumsi":[],"ringkasan":"Kaos oversized jumbo polos pria, bahan cotton 24s tebal & adem, muat sampai XXL, harga 89rb, target cowok badan besar.","cukup_untuk_script":true}
 
 Input:
 produk: serum muka
 catatan: -
 
 Output:
-{"kategori":"skincare","sub_kategori":"serum wajah","jenis_produk":"serum perawatan wajah","atribut_diketahui":{"bahan":null,"brand":null,"harga":null,"ukuran":null,"warna":null,"keunggulan":[],"target_pembeli":null,"promo":null},"atribut_tidak_diketahui":["kandungan aktif","klaim manfaat","harga","brand","ukuran kemasan","tekstur"],"interpretasi_catatan":[],"asumsi":[],"ringkasan":"Serum perawatan wajah tanpa detail tambahan; belum diketahui kandungan, klaim, maupun harganya.","cukup_untuk_script":false,"pertanyaan_klarifikasi":["Teksturnya encer kayak air atau kental?","Pas dipakai kerasa lengket, anget, atau nggak kerasa apa-apa?","Baunya gimana?","Kamu pakai berapa lama, dan yang kamu rasain sendiri apa?"]}
+{"kategori":"skincare","sub_kategori":"serum wajah","jenis_produk":"serum perawatan wajah","atribut_diketahui":{"bahan":null,"brand":null,"harga":null,"ukuran":null,"warna":null,"keunggulan":[],"target_pembeli":null,"promo":null},"atribut_tidak_diketahui":["kandungan aktif","klaim manfaat","harga","brand","ukuran kemasan","tekstur"],"interpretasi_catatan":[],"asumsi":[],"ringkasan":"Serum perawatan wajah tanpa detail tambahan; belum diketahui kandungan, klaim, maupun harganya.","cukup_untuk_script":false}
 
 ${
     adaGambar
@@ -123,7 +103,6 @@ FOTO PRODUKNYA IKUT DILAMPIRIN. Baca fotonya sebagai SUMBER FAKTA TAMBAHAN:
 - Yang cuma bisa ditebak dari foto (bahan, harga, wangi, rasa, hasil pemakaian)
   JANGAN masuk atribut. Kalau kamu tetap mau nyebut, taruh di "asumsi".
 - Atribut yang nggak kejawab foto maupun teks tetap masuk atribut_tidak_diketahui.
-- Pertanyaan klarifikasi jangan nanyain hal yang udah kejawab fotonya.
 
 Balas HANYA JSON satu objek, tanpa teks lain.`
       : `
@@ -175,7 +154,6 @@ export function parsePaham(raw: unknown, fallbackKategori: string): Paham {
     asumsi: arr(o.asumsi),
     ringkasan: str(o.ringkasan) ?? '',
     cukup_untuk_script: o.cukup_untuk_script !== false,
-    pertanyaan_klarifikasi: arr(o.pertanyaan_klarifikasi),
   };
 }
 
@@ -197,13 +175,7 @@ const LABEL: Record<keyof Atribut, string> = {
  * model tahap 1, dan kalau diteruskan dia balik jadi sumber halusinasi — persis
  * yang mau dicegah. Yang diteruskan cuma fakta dan daftar-yang-nggak-diketahui.
  */
-export type Jawaban = { tanya: string; jawab: string };
-
-/** Jawaban kosong dibuang di sini biar pemakainya nggak perlu nyaring. */
-export const bersihJawaban = (j: Jawaban[]): Jawaban[] =>
-  j.filter((x) => x.jawab.trim().length > 1).map((x) => ({ tanya: x.tanya, jawab: x.jawab.trim() }));
-
-export function groundingBlock(p: Paham, jawaban: Jawaban[] = []): string {
+export function groundingBlock(p: Paham): string {
   const tahu: string[] = [];
   for (const [k, label] of Object.entries(LABEL) as [keyof Atribut, string][]) {
     const v = p.atribut_diketahui[k];
@@ -217,44 +189,19 @@ export function groundingBlock(p: Paham, jawaban: Jawaban[] = []): string {
   // Kalau nol atribut yang diketahui, satu-satunya script yang jujur adalah
   // yang jualan SITUASI, bukan hasil. Ini yang paling sering dilanggar model:
   // dikasih "serum muka" doang, dia langsung ngarang "jerawat ilang".
-  const kosong = tahu.length === 0 && jawaban.length === 0;
-
-  // Jawaban wawancara sengaja ditaruh di blok sendiri, bukan dilebur ke daftar
-  // atribut: ini kalimat ORANG YANG MEGANG BARANGNYA, dan justru itu bahan
-  // paling mahal di sini. Dilebur jadi "- bahan: ..." dia balik jadi kata sifat.
-  const wawancara = jawaban.length
-    ? `
-JAWABAN LANGSUNG DARI PENJUALNYA (dia megang barangnya — ini fakta, bukan asumsi):
-${jawaban.map((j) => `- "${j.tanya}" -> ${j.jawab}`).join('\n')}
-
-Ini bahan paling berharga yang kamu punya. Cara makainya:
-- Pakai TEPAT SATU jawaban di atas — yang paling nyambung sama premis script ini.
-  Diborong semua bikin reveal-nya jadi daftar, dan bikin semua script sebunyi.
-  Jawaban yang udah kepake script sebelumnya di batch ini, ambil yang lain.
-- JANGAN disalin mentah. Itu jawaban singkat orang ngisi form, bukan kalimat
-  orang ngomong depan kamera. Tulis ulang jadi MOMEN: kapan kamu nyadar itu,
-  lagi ngapain, reaksimu apa.
-- Jawaban yang isinya KEKURANGAN atau kamu sempat ragu itu justru paling mahal,
-  TAPI wajib dibalik jadi puas. Bentuknya: keberatan dulu, terus keberatan itu
-  kealahan. "Awalnya gue ragu karena X... eh dipake malah Y."
-  Kamu afiliator, bukan quality control. Nyebut cela terus ditinggal gitu aja
-  bikin orang batal beli, dan itu gagal.
-- Jawaban ini nggak bikin klaim lain jadi boleh. Di luar yang tertulis di atas,
-  aturan HARAM DISEBUT tetap jalan penuh.
-`
-    : '';
+  const kosong = tahu.length === 0;
 
   return `
 YANG KITA TAU TENTANG PRODUK INI (hasil analisa input user):
 ${p.jenis_produk ? `Produknya: ${p.jenis_produk}${p.sub_kategori ? ` (${p.sub_kategori})` : ''}` : ''}
 ${tahu.length ? tahu.join('\n') : '- NOL. User nggak nyebut satu pun atribut.'}
-${wawancara}
+
 YANG KITA NGGAK TAU — HARAM DISEBUT:
 ${
   p.atribut_tidak_diketahui.length
     ? p.atribut_tidak_diketahui.map((x) => `- ${x}`).join('\n')
     : '- (nggak ada)'
-}${jawaban.length ? '\n(Yang udah kejawab di blok JAWABAN LANGSUNG nggak masuk sini lagi — itu udah jadi TAU.)' : ''}
+}
 
 ATURAN GROUNDING — INI NGALAHIN SEMUA ATURAN LAIN DI ATAS:
 1. Fakta yang boleh kamu ucapkan CUMA yang ada di daftar "YANG KITA TAU".

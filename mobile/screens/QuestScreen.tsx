@@ -20,6 +20,11 @@ import { FONT, GUTTER, INK, RADIUS, S, TAP, VERT } from '../theme';
 const PURPLE = '#5a63e8';
 const GREEN = '#2f9e6b';
 
+/** Tinggi panggung maskot. */
+const HEADER = 290;
+/** Ruang cadangan buat ditarik-mentok di atas — isinya gradien yang sama. */
+const ATAS = 260;
+
 export default function QuestScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
   const { scripts } = useStore();
@@ -40,25 +45,36 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
       {/* Bounce bawah: board putih diterusin ke bawah layar. */}
       <View style={styles.bounceBottom} />
 
-      {/* Panggung maskot */}
-      <View style={styles.header}>
-        <BackButton variant="warm" onPress={nav.canBack ? nav.back : () => nav.select('home')} />
+      {/* Panggung maskot.
+          Gradiennya nutup SELURUH header, bukan cuma 120px bawahnya, dan
+          warna dasar layar dipindah ke ujung gradien yang sama (#e9d29a).
+          Sebelumnya dasar layar itu krem pucat sementara tepat di atas board
+          udah oren — jadi pita 14px di kiri-kanan board keliatan pindah warna
+          mendadak. Sekarang satu tangga warna dari atas sampai bawah.
+          Headernya juga diterusin ATAS px ke atas biar ditarik mentok nggak
+          nongol pita warna lain. */}
+      <View style={[styles.header, { height: ATAS + HEADER, marginTop: -ATAS }]}>
         {/* ponytail: gradient vertikal jadi pengganti glow radial di desain —
             expo-linear-gradient nggak punya mode radial, dan di ukuran segini
             jatuhnya kebaca sama. */}
         <LinearGradient
           {...VERT}
-          colors={['rgba(246,236,218,0)', '#eddaad', '#e9d29a']}
-          locations={[0, 0.55, 1]}
-          style={styles.glow}
+          colors={['#f6ecda', '#f6ecda', '#eddaad', '#e9d29a']}
+          locations={[0, (ATAS + HEADER - 120) / (ATAS + HEADER), (ATAS + HEADER - 54) / (ATAS + HEADER), 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <BackButton
+          variant="warm"
+          top={ATAS + S.sm}
+          onPress={nav.canBack ? nav.back : () => nav.select('home')}
         />
         <Image
           source={require('../assets/mascots/quest-mascot.webp')}
-          style={styles.mascot}
+          style={[styles.mascot, { top: ATAS - 4 }]}
           contentFit="contain"
           contentPosition="bottom"
         />
-        <View style={styles.streakBadge}>
+        <View style={[styles.streakBadge, { top: ATAS + S.sm }]}>
           <Text style={styles.streakNum}>{streak}</Text>
           <Text style={styles.streakLabel}>hari{'\n'}beruntun</Text>
         </View>
@@ -182,7 +198,11 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6ecda' },
+  // Dasar layar = warna PALING BAWAH gradien header, bukan yang paling atas.
+  // Ini yang keliatan di pita 14px kiri-kanan board sepanjang halaman; kalau
+  // diisi krem pucat, dia beda sama oren tepat di atasnya dan sambungannya
+  // kebaca sebagai garis.
+  screen: { flex: 1, backgroundColor: '#e9d29a' },
   scroll: { flexGrow: 1 },
   bounceBottom: {
     position: 'absolute',
@@ -193,13 +213,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
 
-  header: { height: 290 },
-  glow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
-  mascot: { position: 'absolute', alignSelf: 'center', top: -4, width: 265, height: 285, zIndex: 2 },
+  header: { overflow: 'hidden' },
+  mascot: { position: 'absolute', alignSelf: 'center', width: 265, height: 285, zIndex: 2 },
   streakBadge: {
     position: 'absolute',
     right: GUTTER,
-    top: S.sm,
     zIndex: 3,
     minWidth: 76,
     alignItems: 'center',

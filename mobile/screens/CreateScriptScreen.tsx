@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
-import ScriptSections, { type Field } from '../components/ScriptSections';
+import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import {
   CalendarIcon,
@@ -27,11 +27,10 @@ import {
   StrokeIcon,
   type IconName,
 } from '../components/icons';
-import type { Jawaban, Paham } from '../lib/analyze';
 import { FORM } from '../lib/config';
 import { addDays, fmtShort, fromISO, todayISO, toISO, WEEKDAYS } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
-import { analyzeProduct, generateScripts, hasApiKey, LlmError } from '../lib/llm';
+import { generateScripts, hasApiKey, LlmError } from '../lib/llm';
 import { premisKolam } from '../lib/prompt';
 import {
   DEFAULT_DURASI,
@@ -112,6 +111,15 @@ const PILIHAN_TANGGAL = Array.from({ length: FORM.jadwalHari }, (_, i) => addDay
 
 const DRAFT_KOSONG = { premis: '', hook: '', body: '', reveal: '', cta: '', visual: '' };
 
+/** Tinggi banner di bawah status bar. */
+const BANNER = 232;
+/**
+ * Ruang cadangan di ATAS banner, buat ditarik-mentok (overscroll). Isinya
+ * gradien + watermark yang sama, jadi nggak ada sambungan yang keliatan.
+ * 260 itu lebih jauh dari yang bisa ditarik jempol dalam sekali sentak.
+ */
+const ATAS = 260;
+
 export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
   /** ai = digenerate, manual = user ngetik sendiri. */
@@ -146,12 +154,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [aktif, setAktif] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
 
-  // Wawancara singkat sebelum generate. Jurang kualitas terbesar bukan promptnya,
-  // tapi model nggak tau apa-apa soal barangnya — dan yang tau cuma user, yang
-  // lagi megang barang itu. TAHAP 1 udah ngitung pertanyaannya, tinggal ditanya.
-  const [tanya, setTanya] = useState<{ paham: Paham; qs: string[] } | null>(null);
-  const [jawab, setJawab] = useState<string[]>([]);
-
   // Angle yang tersedia ikut kategori — premis "Ketiak Kuning" nggak masuk akal
   // buat blender, jadi kolamnya disaring di lib/prompt.
   const kolamAngle = useMemo(() => premisKolam(kategori), [kategori]);
@@ -183,14 +185,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       }),
     );
 
-  /** Input berubah = pertanyaan lama basi. */
-  const ubah =
-    <T,>(set: (v: T) => void) =>
-    (v: T) => {
-      set(v);
-      setTanya(null);
-    };
-
   const pakaiFoto = async (dari: 'galeri' | 'kamera') => {
     if (ambilFoto) return;
     setAmbilFoto(true);
@@ -198,7 +192,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       const dapat = dari === 'galeri' ? await pilihDariGaleri() : await ambilDariKamera();
       if (dapat) {
         setFoto(dapat);
-        setTanya(null);
         setError(null);
       }
     } catch (e) {
@@ -208,48 +201,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     }
   };
 
-  const tulis = async (paham?: Paham, jawaban: Jawaban[] = []) => {
-    setError(null);
-    setCopied(null);
-    setTanya(null);
-    setBusy('nulis');
-    setProgress({ done: 0, total: variasi });
-    const ctrl = new AbortController();
-    abort.current = ctrl;
-    try {
-      const { scripts: drafts, gagal } = await generateScripts({
-        produk: produk.trim(),
-        kategori,
-        notes: notes.trim(),
-        durasi,
-        gaya: tone,
-        variasi,
-        paham,
-        jawaban,
-        gambar: foto,
-        angle,
-        signal: ctrl.signal,
-        onProgress: (done, total) => setProgress({ done, total }),
-      });
-      // Satu foto dipakai bareng semua variasi di batch ini — disimpan sekali.
-      const fotoId = foto ? await simpanFoto(foto) : undefined;
-      const saved = drafts.map((d) =>
-        addScript({ ...d, produk: produk.trim(), kategori, tone, durasi, date: tanggal, fotoId }),
-      );
-      setHasil(saved);
-      setAktif(null);
-      setEditId(null);
-      if (gagal) setError(gagal);
-      keHasil();
-    } catch (e) {
-      if (ctrl.signal.aborted) return;
-      setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
-    } finally {
-      if (!ctrl.signal.aborted) setBusy(null);
-      abort.current = null;
-    }
-  };
-
+  /**
+   * Pencet tombol = langsung nulis. Nggak ada tanya-jawab di tengah: satu layar
+   * form yang berhenti buat nanya lagi itu langkah yang gampang ditinggal, dan
+   * yang mau dia gali sekarang muat di kolom Notes.
+   */
   const generate = async () => {
     if (busy) return;
     if (!produk.trim()) {
@@ -257,28 +213,60 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       return;
     }
     setError(null);
+    setCopied(null);
+    setHasil([]);
+    setAktif(null);
+    setEditId(null);
     setBusy('analisa');
+    setProgress({ done: 0, total: variasi });
+    // Hasil muncul di bawah lipatan. Digulung DULUAN, bukan pas selesai, biar
+    // yang keliatan sambil nunggu itu progresnya, bukan tombol yang diem.
+    keHasil();
     const ctrl = new AbortController();
     abort.current = ctrl;
-    let paham: Paham | undefined;
     try {
-      paham = await analyzeProduct(produk.trim(), kategori, notes.trim(), ctrl.signal, foto);
-    } catch {
-      // Analisa gagal bukan alasan fiturnya mati — lanjut tanpa wawancara.
+      // Satu foto dipakai bareng semua variasi di batch ini — disimpan sekali,
+      // dan di depan: kartunya nongol satu-satu, jadi nggak bisa nunggu beres.
+      const fotoId = foto ? await simpanFoto(foto) : undefined;
+      const { gagal } = await generateScripts({
+        produk: produk.trim(),
+        kategori,
+        notes: notes.trim(),
+        durasi,
+        gaya: tone,
+        variasi,
+        gambar: foto,
+        angle,
+        signal: ctrl.signal,
+        onProgress: (done, total) => {
+          // Panggilan pertamanya nandain TAHAP 1 udah kelar.
+          setBusy('nulis');
+          setProgress({ done, total });
+        },
+        // Kartunya dipasang begitu mendarat, bukan pas satu batch beres — yang
+        // pertama nyampe ~10 detik, sisanya nyusul barengan.
+        onScript: (d) => {
+          if (ctrl.signal.aborted) return;
+          const s = addScript({
+            ...d,
+            produk: produk.trim(),
+            kategori,
+            tone,
+            durasi,
+            date: tanggal,
+            fotoId,
+          });
+          setHasil((p) => [...p, s]);
+        },
+      });
+      if (gagal) setError(gagal);
+    } catch (e) {
       if (ctrl.signal.aborted) return;
+      setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
+    } finally {
+      if (!ctrl.signal.aborted) setBusy(null);
+      abort.current = null;
     }
-    abort.current = null;
-    if (ctrl.signal.aborted) return;
-
-    const qs = paham?.pertanyaan_klarifikasi.slice(0, 4) ?? [];
-    if (paham && qs.length) {
-      setJawab(qs.map(() => ''));
-      setTanya({ paham, qs });
-      setBusy(null);
-      keHasil();
-      return;
-    }
-    await tulis(paham);
   };
 
   /** Mode manual: nggak manggil AI sama sekali, langsung disimpan. */
@@ -348,7 +336,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
    * Layar ini gampang ditinggal (pindah tab, buka kalender), dan edit yang cuma
    * ada di state lokal bakal ilang tanpa peringatan.
    */
-  const editIsi = (id: string, field: Field, value: string) => {
+  const editIsi = (id: string, field: Field | 'caption', value: string) => {
     setHasil((p) => p.map((x) => (x.id === id ? { ...x, [field]: value } : x)));
     updateScript(id, { [field]: value });
   };
@@ -361,16 +349,21 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Pengisi bounce atas — lihat catatan yang sama di CalendarScreen. */}
-        <View style={styles.bounceTop} />
-
-        {/* Header banner */}
+        {/* Header banner.
+            Bannernya SENDIRI yang diterusin ke atas sejauh ATAS lewat margin
+            negatif — bukan lagi ditambal View polos. Tambalan warna doang bikin
+            polanya berhenti mendadak pas layarnya ditarik mentok ke atas: warnanya
+            nyambung, "SCRIPT"-nya putus. Sekarang gradien + watermark isi ruang
+            itu juga, jadi ditarik sejauh apa pun keliatannya nyambung terus. */}
         <LinearGradient
           {...VERT}
-          colors={['#e5f0fa', '#eef5fc']}
-          style={[styles.header, { height: 200 + insets.top }]}
+          colors={['#e5f0fa', '#e5f0fa', '#eef5fc']}
+          // Ruang cadangan atas dikunci rata #e5f0fa; gradien aslinya baru mulai
+          // di batas banner, jadi warna yang keliatan pas diam persis kayak dulu.
+          locations={[0, ATAS / (ATAS + BANNER + insets.top), 1]}
+          style={[styles.header, { height: ATAS + BANNER + insets.top, marginTop: -ATAS }]}
         >
-          <Marquee phrase="SCRIPT" rows={8} angle={-20} speed={26} style={styles.watermark} />
+          <Marquee phrase="SCRIPT" rows={13} angle={-20} speed={26} style={styles.watermark} />
           {/* Scrim: bagian bawah banner dipudarin ke warna body, biar maskot
               punya alas bersih dan sambungannya nggak berupa garis keras. */}
           <LinearGradient
@@ -381,13 +374,13 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           />
           <Image
             source={require('../assets/mascots/cs-mascot.webp')}
-            style={[styles.mascot, { top: insets.top + 42 }]}
+            style={[styles.mascot, { top: ATAS + insets.top + 30 }]}
             contentFit="contain"
             contentPosition="top"
           />
           <BackButton
             onPress={nav.canBack ? nav.back : () => nav.select('home')}
-            top={insets.top + S.sm}
+            top={ATAS + insets.top + S.sm}
           />
         </LinearGradient>
 
@@ -408,7 +401,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   onPress={() => {
                     setMode(id);
                     setError(null);
-                    setTanya(null);
                   }}
                 >
                   <Text style={[styles.modeTitle, on && styles.modeTitleOn]}>{judul}</Text>
@@ -421,7 +413,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           <Text style={[styles.label, styles.labelSpaced]}>Produk</Text>
           <TextInput
             value={produk}
-            onChangeText={ubah(setProduk)}
+            onChangeText={setProduk}
             multiline
             placeholder="Contoh: Kaos oversized katun combed 24s, warna solid, harga 89rb"
             placeholderTextColor="#8b98a6"
@@ -473,7 +465,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 key={k.label}
                 {...k}
                 active={kategori === k.label}
-                onPress={() => ubah(setKategori)(k.label)}
+                onPress={() => setKategori(k.label)}
               />
             ))}
           </View>
@@ -486,7 +478,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 label={t.label}
                 icon={t.icon}
                 active={tone === t.id}
-                onPress={() => ubah(setTone)(t.id)}
+                onPress={() => setTone(t.id)}
               />
             ))}
           </View>
@@ -531,12 +523,21 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               </View>
 
               <Text style={[styles.label, styles.labelSpaced]}>Notes</Text>
+              {/* Satu-satunya jalan masuk buat hal yang cuma orang yang MEGANG
+                  barangnya tau. Dulu ini digali lewat tanya-jawab sebelum
+                  generate; sekarang tanyanya ditaruh di placeholder biar
+                  alurnya nggak berhenti. */}
               <TextInput
                 value={notes}
-                onChangeText={ubah(setNotes)}
-                placeholder="Fakta yang mengikat: harga, bahan, ukuran, siapa penontonnya"
+                onChangeText={setNotes}
+                multiline
+                placeholder={
+                  'Harga, bahan, ukuran — plus yang cuma kamu yang tau: kerasa gimana ' +
+                  'di tangan, baunya, apa yang bikin kamu sempet ragu, siapa yang malah ' +
+                  'jangan beli ini. Yang jelek justru bikin scriptnya kedengeran nyata.'
+                }
                 placeholderTextColor="#8b98a6"
-                style={[styles.input, styles.textfield]}
+                style={[styles.input, styles.textarea]}
                 editable={!busy}
               />
             </>
@@ -619,71 +620,29 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View onLayout={(e) => (anchor.current = e.nativeEvent.layout.y)} />
-          {mode === 'ai' && tanya ? (
-            <View style={styles.tips}>
-              <Text style={styles.tipsHead}>Bentar, {tanya.qs.length} pertanyaan dulu</Text>
-              <Text style={styles.tipsBody}>
-                Kamu yang megang barangnya, AI-nya nggak. Jawaban di bawah ini yang bikin
-                scriptnya kedengeran dari orang beneran, bukan dari katalog. Boleh singkat,
-                boleh dikosongin.
+          <Tap onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
+            <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={[styles.cta, !!busy && styles.ctaBusy]}>
+              {busy ? <ActivityIndicator color="#fff" /> : <SparkleIcon />}
+              <Text style={styles.ctaText}>
+                {mode === 'manual'
+                  ? busy
+                    ? 'Nyimpen…'
+                    : 'Simpan Script'
+                  : busy === 'analisa'
+                    ? 'Baca produknya…'
+                    : busy === 'nulis'
+                      ? `Nulis script… ${progress.done}/${progress.total} jadi`
+                      : 'Buat Script'}
               </Text>
-              {tanya.qs.map((q, i) => (
-                <View key={q} style={styles.qBlock}>
-                  <Text style={styles.qText}>{q}</Text>
-                  <TextInput
-                    value={jawab[i] ?? ''}
-                    onChangeText={(v) => setJawab((p) => p.map((x, j) => (j === i ? v : x)))}
-                    placeholder="Jawab apa adanya, jelek juga gapapa"
-                    placeholderTextColor="#b6a780"
-                    style={styles.qInput}
-                  />
-                </View>
-              ))}
-              <View style={styles.qActions}>
-                <Tap style={styles.qSkip} onPress={() => tulis(tanya.paham)}>
-                  <Text style={styles.qSkipText}>Lewati</Text>
-                </Tap>
-                <Tap
-                  style={styles.qGo}
-                  onPress={() =>
-                    tulis(
-                      tanya.paham,
-                      tanya.qs.map((t, i) => ({ tanya: t, jawab: jawab[i] ?? '' })),
-                    )
-                  }
-                >
-                  <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={styles.qGoInner}>
-                    <SparkleIcon />
-                    <Text style={styles.qGoText}>Tulis scriptnya</Text>
-                  </LinearGradient>
-                </Tap>
-              </View>
-            </View>
-          ) : (
-            <>
-              <Tap onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
-                <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={[styles.cta, !!busy && styles.ctaBusy]}>
-                  {busy ? <ActivityIndicator color="#fff" /> : <SparkleIcon />}
-                  <Text style={styles.ctaText}>
-                    {mode === 'manual'
-                      ? busy
-                        ? 'Nyimpen…'
-                        : 'Simpan Script'
-                      : busy === 'analisa'
-                        ? 'Baca produknya…'
-                        : busy === 'nulis'
-                          ? `Nulis script ${Math.min(progress.done + 1, progress.total)}/${progress.total}…`
-                          : 'Buat Script'}
-                  </Text>
-                </LinearGradient>
-              </Tap>
-              {busy === 'nulis' && mode === 'ai' ? (
-                <Text style={styles.hint}>
-                  Tiap variasi ditulis satu-satu biar nggak seragam. Sabar ~10 detik per script.
-                </Text>
-              ) : null}
-            </>
-          )}
+            </LinearGradient>
+          </Tap>
+          {busy === 'nulis' && mode === 'ai' ? (
+            <Text style={styles.hint}>
+              {progress.done
+                ? 'Sisanya ditulis barengan, nyusul sebentar lagi.'
+                : 'Yang pertama ~10 detik, sisanya nyusul barengan.'}
+            </Text>
+          ) : null}
 
           {hasil.length ? (
             <View style={styles.results}>
@@ -761,6 +720,25 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                         visualStyle={styles.visual}
                         gap={16}
                       />
+                      {/* Caption ikut kegenerate bareng scriptnya, jadi bisa
+                          dibenerin di sini juga — bukan cuma di detail. */}
+                      <View style={styles.capWrap}>
+                        <CaptionBox
+                          caption={s.caption}
+                          hashtag={s.hashtag}
+                          edit={edit}
+                          onCaption={(v) => editIsi(s.id, 'caption', v)}
+                          onHashtag={(tags) => {
+                            setHasil((p) => p.map((x) => (x.id === s.id ? { ...x, hashtag: tags } : x)));
+                            updateScript(s.id, { hashtag: tags });
+                          }}
+                          labelStyle={styles.secLabel}
+                          bodyStyle={styles.secBody}
+                          inputStyle={styles.secInput}
+                          tagStyle={styles.capTag}
+                          gap={16}
+                        />
+                      </View>
                     </View>
 
                     {edit ? (
@@ -781,14 +759,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f6faff' },
-  bounceTop: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: -600,
-    height: 600,
-    backgroundColor: '#e5f0fa',
-  },
 
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
@@ -801,9 +771,10 @@ const styles = StyleSheet.create({
     color: '#9cc4ec',
     opacity: 0.45,
   },
-  // The slot sits 158px above the banner's bottom edge and is taller than the
-  // banner, so the mascot's head and torso show and the legs are clipped.
-  mascot: { position: 'absolute', alignSelf: 'center', width: 192, height: 329 },
+  // Digedein ~27% dari 192x329 — di ukuran lama dia ilang ketelen banner yang
+  // lebar. Bannernya ikut ditinggiin (200 -> 232) biar bagian yang keliatan
+  // tetap ~200px: kepala sampai pinggang, kakinya kepotong tepi bawah.
+  mascot: { position: 'absolute', alignSelf: 'center', width: 244, height: 418 },
 
   body: { paddingHorizontal: GUTTER, paddingTop: S.xl + 2 },
   label: { fontFamily: FONT.extrabold, fontSize: 16, color: '#1f2937' },
@@ -1023,47 +994,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: -(S.md),
   },
-  tips: {
-    marginTop: 28,
-    backgroundColor: '#fdf6e6',
-    borderWidth: 1,
-    borderColor: '#f0e2c0',
-    borderRadius: RADIUS.panel,
-    padding: S.lg,
-    gap: S.xs,
-  },
-  tipsHead: { fontFamily: FONT.extrabold, fontSize: 14.5, color: '#9a7420' },
-  tipsBody: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: '#8a6c2c' },
-
-  qBlock: { marginTop: S.md },
-  qText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 19, color: '#7a5f22' },
-  qInput: {
-    marginTop: S.sm,
-    borderRadius: RADIUS.control,
-    borderWidth: 1,
-    borderColor: '#eadfc2',
-    backgroundColor: '#fffdf7',
-    paddingHorizontal: 13,
-    paddingVertical: 12,
-    fontFamily: FONT.regular,
-    fontSize: 14.5,
-    color: '#4a3f26',
-  },
-  qActions: { flexDirection: 'row', alignItems: 'center', gap: S.md, marginTop: S.lg },
-  qSkip: { paddingHorizontal: 18, paddingVertical: 15 },
-  qSkipText: { fontFamily: FONT.bold, fontSize: 14.5, color: '#9a7420' },
-  qGo: { flex: 1 },
-  qGoInner: {
-    height: 52,
-    borderRadius: RADIUS.field,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-    boxShadow: '0 10px 22px -8px rgba(43,131,222,.6)',
-  },
-  qGoText: { fontFamily: FONT.extrabold, fontSize: 16.5, color: '#fff' },
-
   card: {
     backgroundColor: '#fff',
     borderRadius: RADIUS.card,
@@ -1136,6 +1066,10 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#6f7d8b',
   },
+  // Garis pemisah: caption itu buat kolom upload, bukan buat diucapin — beda
+  // urusan sama empat bagian di atasnya, jadi dikasih jarak yang keliatan.
+  capWrap: { marginTop: S.lg, paddingTop: S.lg, borderTopWidth: 1, borderTopColor: '#e6eef7' },
+  capTag: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 21, color: '#2f88e0' },
   doneBtn: {
     marginTop: S.lg,
     height: TAP,

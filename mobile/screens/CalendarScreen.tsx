@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
-import ScriptSections from '../components/ScriptSections';
+import ScriptSections, { CaptionBox } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import TabBar from '../components/TabBar';
 import { CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
@@ -26,7 +26,6 @@ import {
 } from '../lib/date';
 import { captionPlainText } from '../lib/caption';
 import { useFoto } from '../lib/image';
-import { buatCaption, LlmError } from '../lib/llm';
 import { kategoriIcon, toneIcon, toneLabel } from '../lib/options';
 import {
   asPlainText,
@@ -63,6 +62,43 @@ const CARD_GRAD = GRAD;
  * bawahnya beneran keselip di balik kartu jadwalnya.
  */
 const SHEET_OVERLAP = 44;
+
+/** Tinggi banner di bawah status bar. Dinaikin dari 252 buat maskot yang lebih gede. */
+const BANNER = 272;
+/**
+ * Ruang cadangan di ATAS banner buat ditarik-mentok. Diisi gradien + watermark
+ * yang sama, bukan tambalan warna polos — tambalan bikin tulisannya putus.
+ */
+const ATAS = 260;
+/** Warna dasar banner, tempat maskot berdiri. */
+const BANNER_ALAS = '#dfe9f4';
+
+/**
+ * Tinggi kotak maskot. Aset 3:4 + contentFit "contain" = TINGGI yang nentuin
+ * skalanya; lebarnya cuma ruang gerak, nggak ngefek ke ukuran gambarnya.
+ */
+const MASKOT_H = 316;
+/**
+ * Ekor bayangan di bawah aset — diukur dari filenya, bukan dikira-kira:
+ * 142 dari 420 px (33,8%) paling bawah isinya alpha < 128, alias bayangan
+ * lembut yang nggak kebaca di atas banner.
+ *
+ * Ini biang "maskotnya ngambang" yang sebenernya. `bottom` selama ini dipatok
+ * ke tepi ASET, padahal badan solidnya udah berhenti 34% lebih tinggi — jadi
+ * yang keselip di balik kartu itu bayangannya doang, badannya berhenti di udara.
+ */
+const MASKOT_EKOR = MASKOT_H * (142 / 420);
+/** Seberapa dalam badan solidnya nyelip di balik kartu jadwal. */
+const MASKOT_TENGGELAM = 12;
+/**
+ * Turunin sampai badan SOLID-nya nembus tepi kartu:
+ *   tepi bawah kotak  = tepi bawah banner + MASKOT_BOTTOM
+ *   badan solid ada   = MASKOT_EKOR di atas tepi bawah kotak
+ *   tepi atas kartu   = SHEET_OVERLAP di atas tepi bawah banner
+ * Disamain, ketemu angkanya. Ubah salah satu dari tiga konstanta di atas dan
+ * ini ikut nyesuaiin sendiri.
+ */
+const MASKOT_BOTTOM = -(MASKOT_EKOR - SHEET_OVERLAP + MASKOT_TENGGELAM);
 
 /**
  * Kartu detail sengaja BUKAN biru semua (lihat catatan desain): kepalanya kartu
@@ -115,11 +151,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
 
   /** Mode edit isi script di layar detail. */
   const [edit, setEdit] = useState(false);
-  /** Caption dibikin pas diminta — lihat alasannya di lib/caption.ts. */
-  const [captionBusy, setCaptionBusy] = useState(false);
-  const [captionErr, setCaptionErr] = useState<string | null>(null);
   const [captionCopied, setCaptionCopied] = useState(false);
-  const captionAbort = useRef<AbortController | null>(null);
 
   const counts = countsByDate(scripts);
   const hariIni = byDate(scripts, selected);
@@ -133,7 +165,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     if (view === 'detail') {
       setEdit(false);
       setCaptionCopied(false);
-      setCaptionErr(null);
       setView('day');
     } else if (view === 'day') setView('month');
     else if (nav.canBack) nav.back();
@@ -145,7 +176,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     setActiveId(null);
     setEdit(false);
     setCaptionCopied(false);
-    setCaptionErr(null);
     setView('day');
   };
 
@@ -168,24 +198,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
       },
     ]);
 
-  const bikinCaption = async (s: Script) => {
-    if (captionBusy) return;
-    setCaptionBusy(true);
-    setCaptionErr(null);
-    const ctrl = new AbortController();
-    captionAbort.current = ctrl;
-    try {
-      const hasil = await buatCaption(s, ctrl.signal);
-      updateScript(s.id, { caption: hasil.caption, hashtag: hasil.hashtag });
-    } catch (e) {
-      if (ctrl.signal.aborted) return;
-      setCaptionErr(e instanceof LlmError ? e.message : 'Gagal bikin caption. Coba lagi.');
-    } finally {
-      if (!ctrl.signal.aborted) setCaptionBusy(false);
-      captionAbort.current = null;
-    }
-  };
-
   // Agenda minggu ini: tanggal yang punya script, sama daftar produknya.
   const agenda = weekOf(new Date())
     .map((d) => ({ d, iso: toISO(d), items: byDate(scripts, toISO(d)) }))
@@ -199,28 +211,31 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header banner */}
+        {/* Header banner. Diterusin ATAS px ke atas lewat margin negatif, sama
+            kayak layar Buat Script: gradien + watermark ikut ngisi ruang
+            tarik-mentok, jadi "Jangan lupa Shooting"-nya nggak putus di ujung. */}
         <LinearGradient
           {...VERT}
-          colors={['#eaf1f8', '#eef3f9']}
-          style={[styles.header, { height: 252 + insets.top }]}
+          colors={['#eaf1f8', '#eaf1f8', BANNER_ALAS]}
+          locations={[0, ATAS / (ATAS + BANNER + insets.top), 1]}
+          style={[styles.header, { height: ATAS + BANNER + insets.top, marginTop: -ATAS }]}
         >
-          <Marquee phrase="Jangan lupa Shooting" rows={9} angle={-16} speed={20} style={styles.watermark} />
+          <Marquee phrase="Jangan lupa Shooting" rows={17} angle={-20} speed={26} style={styles.watermark} />
           {/* Scrim: teksnya dipudarin ke arah sheet, biar maskot punya alas
               bersih dan banner nggak nabrak sheet dengan garis keras. */}
           <LinearGradient
             {...VERT}
-            colors={['rgba(238,243,249,0)', 'rgba(238,243,249,0.72)', '#eef3f9']}
+            colors={['rgba(223,233,244,0)', 'rgba(223,233,244,0.72)', BANNER_ALAS]}
             locations={[0, 0.55, 1]}
             style={styles.scrim}
           />
           <Image
             source={require('../assets/mascots/cal-mascot.webp')}
-            style={styles.mascot}
+            style={[styles.mascot, { bottom: MASKOT_BOTTOM }]}
             contentFit="contain"
             contentPosition="bottom"
           />
-          <BackButton onPress={goBack} top={insets.top + S.sm} />
+          <BackButton onPress={goBack} top={ATAS + insets.top + S.sm} />
         </LinearGradient>
 
         {/* Sheet */}
@@ -362,7 +377,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           onPress={() => {
                             setEdit(false);
                             setCaptionCopied(false);
-                            setCaptionErr(null);
                             if (isActive) setView('detail');
                             else setActiveId(it.id);
                           }}
@@ -514,46 +528,31 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   ) : null}
                 </View>
 
-                {active.caption ? (
-                  <>
-                    <Text style={styles.captionIsi}>{active.caption}</Text>
-                    {active.hashtag?.length ? (
-                      <Text style={styles.captionTag}>
-                        {active.hashtag.map((t) => `#${t}`).join(' ')}
-                      </Text>
-                    ) : null}
-                    <Tap
-                      style={styles.captionUlang}
-                      disabled={captionBusy}
-                      onPress={() => {
-                        setCaptionCopied(false);
-                        bikinCaption(active);
-                      }}
-                    >
-                      <Text style={styles.captionUlangText}>
-                        {captionBusy ? 'Nulis ulang…' : 'Bikin versi lain'}
-                      </Text>
-                    </Tap>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.captionKosong}>
-                      Caption yang beda dari isi videomu bikin orang berhenti dua kali.
-                      Afili bikinin dari script ini, tinggal tempel pas upload.
-                    </Text>
-                    <Tap
-                      style={[styles.captionBtn, captionBusy && styles.captionBtnBusy]}
-                      disabled={captionBusy}
-                      onPress={() => bikinCaption(active)}
-                    >
-                      {captionBusy ? <ActivityIndicator color="#fff" size="small" /> : null}
-                      <Text style={styles.captionBtnText}>
-                        {captionBusy ? 'Nulis caption…' : 'Buatin caption'}
-                      </Text>
-                    </Tap>
-                  </>
-                )}
-                {captionErr ? <Text style={styles.captionErr}>{captionErr}</Text> : null}
+                {/* Ikut tombol Edit yang sama kayak isi script di atas: caption
+                    udah ikut kegenerate, jadi yang dibutuhin itu benerin satu
+                    kata, bukan minta model nulis ulang dari nol. */}
+                <CaptionBox
+                  // Layar detail cuma punya SATU CaptionBox buat semua script.
+                  // Tanpa key, pindah script nggak nge-remount dia, dan teks
+                  // hashtag yang dipegang mentah di dalemnya masih punya script
+                  // sebelumnya — keliatan bener, tapi isinya punya orang lain.
+                  key={active.id}
+                  caption={active.caption}
+                  hashtag={active.hashtag}
+                  edit={edit}
+                  onCaption={(v) => updateScript(active.id, { caption: v })}
+                  onHashtag={(tags) => updateScript(active.id, { hashtag: tags })}
+                  labelStyle={[styles.detailSecLabel, { color: warna.aksen }]}
+                  bodyStyle={styles.captionIsi}
+                  inputStyle={styles.detailSecInput}
+                  tagStyle={styles.captionTag}
+                  gap={14}
+                />
+                {!edit && !active.caption?.trim() && !active.hashtag?.length ? (
+                  <Text style={styles.captionKosong}>
+                    Script ini belum punya caption — pencet Edit di atas buat nulis sendiri.
+                  </Text>
+                ) : null}
               </View>
 
               {/* Cuma muncul kalau videonya udah direkam — ini panduan buat
@@ -654,39 +653,36 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
 }
 
 const styles = StyleSheet.create({
-  // Warna layar = warna sheet, biar bounce BAWAH nyambung. Bounce ATAS
-  // ditutup styles.bounceTop.
+  // Warna layar = warna sheet, biar bounce BAWAH nyambung. Bounce ATAS udah
+  // dipegang bannernya sendiri (lihat marginTop negatif di header).
   screen: { flex: 1, backgroundColor: '#f4f6f9' },
   scroll: { flexGrow: 1 },
-  bounceTop: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: -600,
-    height: 600,
-    backgroundColor: '#eaf1f8',
-  },
 
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 132 },
+  // Irama disamain sama watermark SCRIPT (28/52 = 0.54): frasenya lebih panjang
+  // jadi hurufnya lebih kecil, tapi perbandingan tinggi-baris-nya sama, dan
+  // sudutnya sekarang -20 kayak di sana.
   watermark: {
     fontFamily: FONT.extrabold,
     fontStyle: 'italic',
-    fontSize: 21,
-    lineHeight: 40,
+    fontSize: 22,
+    lineHeight: 41,
     letterSpacing: 0.4,
     color: '#9cc4ec',
     opacity: 0.45,
   },
   // contentFit "contain" nggak pernah motong, jadi skalanya diatur lewat TINGGI
-  // kotak (aset maskotnya 3:4). bottom minus = bagian bawah aset yang kosong
-  // didorong ke bawah tepi banner, biar badannya nyentuh kartu jadwal.
+  // kotak (aset maskotnya 3:4). Digedein dari 300x272.
+  //
+  // Aset ini SATU-SATUNYA yang nol padding bawah (badannya mentok tepi aset,
+  // diukur dari alphanya) — jadi `bottom` minus di sini langsung nyelipin BADAN
+  // ke balik sheet, bukan cuma buang ruang kosong kayak di maskot lain.
   mascot: {
     position: 'absolute',
     alignSelf: 'center',
-    bottom: -34,
-    width: 300,
-    height: 272,
+    width: 348,
+    height: MASKOT_H,
   },
 
   sheet: {
@@ -697,8 +693,12 @@ const styles = StyleSheet.create({
     paddingTop: S.xxl,
     paddingHorizontal: GUTTER,
     flexGrow: 1,
-    // Warna sheet sama persis sama latar; tanpa bayangan ini tepi atasnya
-    // nggak kebaca dan maskot keliatan kepotong, bukan keselip di baliknya.
+    // INI obat "maskotnya ngambang" yang sebenernya. Dulu warna sheet dan dasar
+    // banner sama persis (#f4f6f9 vs #eef3f9), jadi tepi atas sheet nggak ada
+    // yang kebaca selain bayangan tipis — badan maskot keliatan berhenti di
+    // udara, bukan keselip di balik kartu. Sekarang dasar bannernya diturunin
+    // ke BANNER_ALAS yang lebih gelap, jadi sheet-nya beneran kebaca sebagai
+    // permukaan yang naik di depan maskot. Bayangannya tetep, buat mempertegas.
     boxShadow: '0 -10px 26px -14px rgba(60,90,130,.45)',
   },
   sheetTitle: {
@@ -1036,13 +1036,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.control,
   },
   captionCopyText: { fontFamily: FONT.bold, fontSize: 13.5 },
-  captionKosong: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: INK.muted,
-    marginBottom: S.md,
-  },
+  captionKosong: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: INK.muted },
   captionIsi: { fontFamily: FONT.regular, fontSize: 14.5, lineHeight: 22, color: INK.body },
   captionTag: {
     fontFamily: FONT.semibold,
@@ -1050,26 +1044,6 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: '#2f76c9',
     marginTop: S.sm,
-  },
-  captionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: S.sm,
-    height: TAP + 4,
-    borderRadius: RADIUS.field,
-    backgroundColor: '#2f76c9',
-  },
-  captionBtnBusy: { opacity: 0.75 },
-  captionBtnText: { fontFamily: FONT.bold, fontSize: 15, color: '#fff' },
-  captionUlang: { alignSelf: 'flex-start', minHeight: TAP, justifyContent: 'center', marginTop: S.xs },
-  captionUlangText: { fontFamily: FONT.bold, fontSize: 13.5, color: INK.muted },
-  captionErr: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#b0402c',
-    marginTop: S.md,
   },
 
   upload: {
