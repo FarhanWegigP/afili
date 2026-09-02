@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,10 +17,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
+import MonthGrid from '../components/MonthGrid';
 import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import {
   CalendarIcon,
+  CheckIcon,
   CameraIcon,
   CopyIcon,
   SparkleIcon,
@@ -28,10 +30,10 @@ import {
   type IconName,
 } from '../components/icons';
 import { FORM } from '../lib/config';
-import { addDays, fmtShort, fromISO, todayISO, toISO, WEEKDAYS } from '../lib/date';
+import { fmtJam, fmtShort, fromISO, tambahJam, todayISO } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
+import { AgendaError, keKalender } from '../lib/agenda';
 import { generateScripts, hasApiKey, LlmError } from '../lib/llm';
-import { premisKolam } from '../lib/prompt';
 import {
   DEFAULT_DURASI,
   DEFAULT_KATEGORI,
@@ -42,7 +44,7 @@ import {
   TONE,
   VARIASI,
 } from '../lib/options';
-import { addScript, asPlainText, removeScript, updateScript, type Script } from '../lib/store';
+import { addScript, asPlainText, countsByDate, removeScript, updateScript, useStore, type Script } from '../lib/store';
 import type { Nav } from '../navigation';
 import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, RADIUS, S, TAP, VERT } from '../theme';
 
@@ -106,19 +108,19 @@ function Segmented<T extends string | number>({
   );
 }
 
-/** Hari ke depan yang bisa dipilih jadi jadwal shooting. Jumlahnya dari .env. */
-const PILIHAN_TANGGAL = Array.from({ length: FORM.jadwalHari }, (_, i) => addDays(new Date(), i));
-
-const DRAFT_KOSONG = { premis: '', hook: '', body: '', reveal: '', cta: '', visual: '' };
+const DRAFT_KOSONG = { premis: '', teks: '' };
 
 /** Tinggi banner di bawah status bar. */
 const BANNER = 232;
 /**
- * Ruang cadangan di ATAS banner, buat ditarik-mentok (overscroll). Isinya
- * gradien + watermark yang sama, jadi nggak ada sambungan yang keliatan.
- * 260 itu lebih jauh dari yang bisa ditarik jempol dalam sekali sentak.
+ * Ruang cadangan di ATAS banner, buat ditarik-mentok (overscroll).
+ *
+ * 900 = lebih tinggi dari layar HP mana pun, jadi praktis nggak ada batas:
+ * seberapa kuat pun ditarik, yang keangkat tetap banner + watermark, bukan
+ * warna polos. Marquee-nya ngisi sendiri setinggi ini (jumlah barisnya dihitung
+ * dari tinggi induk), jadi angka ini bebas diubah tanpa ada yang bolong.
  */
-const ATAS = 260;
+const ATAS = 900;
 
 export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
@@ -127,23 +129,44 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [produk, setProduk] = useState('');
   const [notes, setNotes] = useState('');
   const [kategori, setKategori] = useState(DEFAULT_KATEGORI);
+  /**
+   * Kategori diketik sendiri. Lima pilihan bawaan nggak akan pernah nutupin
+   * semua barang di TikTok Shop — "stik golf" nggak masuk satu pun, dan maksa
+   * milih yang paling mirip bikin arahan kategori di prompt jadi ngaco.
+   *
+   * State sendiri, bukan ditebak dari "kategorinya nggak ada di daftar":
+   * kalau ditebak, ngetik "Fashion" huruf per huruf bikin kotaknya ilang di
+   * tengah jalan.
+   */
+  const [kustom, setKustom] = useState(false);
   const [tone, setTone] = useState(DEFAULT_TONE);
   const [durasi, setDurasi] = useState<number>(DEFAULT_DURASI);
   const [variasi, setVariasi] = useState<number>(DEFAULT_VARIASI);
   const [tanggal, setTanggal] = useState(nav.params.date ?? todayISO());
+  /**
+   * Jam syuting 'HH:MM'. Bukan cuma buat rapi: pengingat sebelum syuting
+   * dihitung dari sini, dan dulu semua orang dapet jam yang sama dari setelan.
+   */
+  const [jam, setJam] = useState(FORM.jamMulai);
+  const [jamSelesai, setJamSelesai] = useState(() => tambahJam(FORM.jamMulai, 60));
+  /** User udah nyentuh jam selesai? Kalau belum, dia ngikut jam mulai. */
+  const selesaiDiubah = useRef(false);
+  /** Ikut disimpan ke Kalender HP? Default mati — biar app nggak tiba-tiba
+   *  minta izin kalender di percobaan pertama tanpa diminta. */
+  const [sinkron, setSinkron] = useState(false);
+
+  /** Ganti jam mulai. Jam selesai ikut geser selama user belum ngatur sendiri. */
+  const pilihJam = (v: string) => {
+    setJam(v);
+    if (!selesaiDiubah.current) setJamSelesai(tambahJam(v, 60));
+  };
   /** Foto produk sebagai data URL. Ikut dikirim ke AI dan disimpan ke script. */
   const [foto, setFoto] = useState<string | null>(null);
   const [ambilFoto, setAmbilFoto] = useState(false);
   /** Isi script yang diketik sendiri (mode manual). */
   const [draft, setDraft] = useState(DRAFT_KOSONG);
-  /**
-   * Angle yang sengaja dipilih user. Kosong = Afili yang milihin.
-   * Ini bukan sekadar kenyamanan: yang naikin omzet itu jumlah ANGLE yang diuji,
-   * dan angle acak bikin user nggak bisa nguji apa pun dengan sengaja.
-   */
-  const [angle, setAngle] = useState<string[]>([]);
-  /** Daftar angle panjang (16 buat Fashion) — dilipat biar form nggak kedorong. */
-  const [angleBuka, setAngleBuka] = useState(false);
+  /** Berapa script per tanggal — jadi lencana angka di kalender formnya. */
+  const counts = countsByDate(useStore().scripts);
 
   const [busy, setBusy] = useState<'analisa' | 'nulis' | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -153,19 +176,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   /** Kartu yang lagi dibuka: cuma dia yang nampilin tombol-tombolnya. */
   const [aktif, setAktif] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
-
-  // Angle yang tersedia ikut kategori — premis "Ketiak Kuning" nggak masuk akal
-  // buat blender, jadi kolamnya disaring di lib/prompt.
-  const kolamAngle = useMemo(() => premisKolam(kategori), [kategori]);
-  // Ganti kategori / kecilin jumlah variasi = pilihan lama bisa jadi nggak sah.
-  useEffect(() => {
-    setAngle((a) => a.filter((n) => kolamAngle.some((p) => p[1] === n)).slice(0, variasi));
-  }, [kolamAngle, variasi]);
-
-  const pilihAngle = (nama: string) =>
-    setAngle((a) =>
-      a.includes(nama) ? a.filter((x) => x !== nama) : a.length >= variasi ? a : [...a, nama],
-    );
 
   // Batalin panggilan yang masih jalan kalau layar ditutup di tengah generate.
   const abort = useRef<AbortController | null>(null);
@@ -212,6 +222,12 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       setError('Isi dulu produknya — itu bahan utama scriptnya.');
       return;
     }
+    // Kategori nyetir dua hal di prompt: arahan sisi mana yang layak dijual, dan
+    // kolam angle. Dikosongin bikin dua-duanya jatuh ke yang paling umum.
+    if (!kategori.trim()) {
+      setError('Kategorinya masih kosong. Tulis barangnya apa, misal: stik golf.');
+      return;
+    }
     setError(null);
     setCopied(null);
     setHasil([]);
@@ -224,6 +240,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     keHasil();
     const ctrl = new AbortController();
     abort.current = ctrl;
+    const dibuat: Script[] = [];
     try {
       // Satu foto dipakai bareng semua variasi di batch ini — disimpan sekali,
       // dan di depan: kartunya nongol satu-satu, jadi nggak bisa nunggu beres.
@@ -235,8 +252,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         durasi,
         gaya: tone,
         variasi,
-        gambar: foto,
-        angle,
         signal: ctrl.signal,
         onProgress: (done, total) => {
           // Panggilan pertamanya nandain TAHAP 1 udah kelar.
@@ -254,12 +269,16 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             tone,
             durasi,
             date: tanggal,
+            jam: fmtJam(jam) || undefined,
+            jamSelesai: fmtJam(jamSelesai) || undefined,
             fotoId,
           });
+          dibuat.push(s);
           setHasil((p) => [...p, s]);
         },
       });
       if (gagal) setError(gagal);
+      if (sinkron && !ctrl.signal.aborted) await keKalenderHp(dibuat);
     } catch (e) {
       if (ctrl.signal.aborted) return;
       setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
@@ -276,9 +295,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       setError('Isi dulu produknya biar gampang dicari di kalender.');
       return;
     }
-    const adaIsi = [draft.hook, draft.body, draft.reveal, draft.cta].some((x) => x.trim());
-    if (!adaIsi) {
-      setError('Scriptnya masih kosong. Minimal isi satu bagian.');
+    if (!draft.teks.trim()) {
+      setError('Scriptnya masih kosong.');
       return;
     }
     setError(null);
@@ -287,20 +305,25 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       const fotoId = foto ? await simpanFoto(foto) : undefined;
       const s = addScript({
         premis: draft.premis.trim() || produk.trim(),
-        hook: draft.hook.trim(),
-        body: draft.body.trim(),
-        reveal: draft.reveal.trim(),
-        cta: draft.cta.trim(),
-        visual: draft.visual.trim() || undefined,
+        teks: draft.teks.trim(),
+        // Bagian-bagiannya dikosongin, BUKAN dihapus dari tipe: script lama yang
+        // udah kesimpen per bagian tetap harus kebaca sama penampil yang sama.
+        hook: '',
+        body: '',
+        reveal: '',
+        cta: '',
         produk: produk.trim(),
         kategori,
         tone,
         durasi,
         date: tanggal,
+        jam: fmtJam(jam) || undefined,
+        jamSelesai: fmtJam(jamSelesai) || undefined,
         fotoId,
         manual: true,
       });
       setHasil([s]);
+      if (sinkron) await keKalenderHp([s]);
       setAktif(null);
       setEditId(null);
       setDraft(DRAFT_KOSONG);
@@ -309,6 +332,24 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       setError('Gagal nyimpen scriptnya. Coba lagi.');
     } finally {
       setBusy(null);
+    }
+  };
+
+  /**
+   * SATU acara buat SATU sesi, bukan satu per script: 3 variasi di jam yang
+   * sama itu sekali syuting, bukan tiga janji beruntun di kalender. Id acaranya
+   * ditempel ke semua script batch ini, jadi ganti jadwal dari mana pun tetap
+   * ngubah acara yang itu juga.
+   *
+   * Gagalnya nggak ngebatalin apa-apa — scriptnya udah kesimpen duluan.
+   */
+  const keKalenderHp = async (list: Script[]) => {
+    if (!list.length) return;
+    try {
+      const eventId = await keKalender(list[0]);
+      for (const x of list) updateScript(x.id, { eventId });
+    } catch (e) {
+      setError(e instanceof AgendaError ? e.message : 'Scriptnya kesimpen, tapi gagal masuk Kalender HP.');
     }
   };
 
@@ -347,6 +388,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         ref={scroller}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
+        // Latar SCROLL-nya disamain sama warna teratas banner. Ini yang bikin
+        // tarik-mentok tetap boleh: kalau ditarik lewat ruang cadangan (ATAS),
+        // yang nongol warna senada, bukan pita putih. Nyetel `bounces` nggak
+        // nolong — iOS cuma punya boleh/nggak, nggak ada "sejauh apa".
+        style={styles.gulung}
         keyboardShouldPersistTaps="handled"
       >
         {/* Header banner.
@@ -363,7 +409,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           locations={[0, ATAS / (ATAS + BANNER + insets.top), 1]}
           style={[styles.header, { height: ATAS + BANNER + insets.top, marginTop: -ATAS }]}
         >
-          <Marquee phrase="SCRIPT" rows={13} angle={-20} speed={26} style={styles.watermark} />
+          <Marquee phrase="SCRIPT   " angle={-20} speed={26} style={styles.watermark} />
           {/* Scrim: bagian bawah banner dipudarin ke warna body, biar maskot
               punya alas bersih dan sambungannya nggak berupa garis keras. */}
           <LinearGradient
@@ -374,7 +420,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           />
           <Image
             source={require('../assets/mascots/cs-mascot.webp')}
-            style={[styles.mascot, { top: ATAS + insets.top + 30 }]}
+            // INI knob naik-turunnya. Balik lagi ke 30 setelah bolak-balik
+            // turun 16 lalu naik 8 dua kali.
+            style={[styles.mascot, { top: ATAS + insets.top + -18 }]}
             contentFit="contain"
             contentPosition="top"
           />
@@ -431,9 +479,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               <Image source={{ uri: foto }} style={styles.fotoPreview} contentFit="cover" />
               <View style={styles.fotoSide}>
                 <Text style={styles.fotoNote}>
-                  {mode === 'ai'
-                    ? 'AI ikut ngeliat warna, potongan, sama kemasannya dari foto ini.'
-                    : 'Fotonya nempel di script biar gampang pas mau syuting.'}
+                  Fotonya nempel di script biar gampang pas mau syuting. Nggak
+                  dikirim ke AI — biar biayanya nggak naik.
                 </Text>
                 <View style={styles.fotoAksi}>
                   <Tap onPress={() => pakaiFoto('galeri')} disabled={ambilFoto}>
@@ -464,10 +511,47 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               <Pill
                 key={k.label}
                 {...k}
-                active={kategori === k.label}
-                onPress={() => setKategori(k.label)}
+                active={!kustom && kategori === k.label}
+                onPress={() => {
+                  setKustom(false);
+                  setKategori(k.label);
+                }}
               />
             ))}
+            {/* Pil "Lainnya" yang ditekan BERUBAH jadi kotak isiannya, bukan
+                munculin kotak baru di bawah barisan. Satu elemen, bentuknya tetep
+                pil, jadi barisan pilihannya nggak keliatan patah. */}
+            {kustom ? (
+              <LinearGradient
+                {...DIAG135}
+                colors={GRAD}
+                style={[styles.pill, styles.pillOn, styles.pillKustom]}
+              >
+                <StrokeIcon name="pencil" size={18} color="#fff" />
+                <TextInput
+                  value={kategori}
+                  onChangeText={setKategori}
+                  placeholder="Tulis kategorinya"
+                  placeholderTextColor="rgba(255,255,255,.75)"
+                  style={styles.pillInput}
+                  editable={!busy}
+                  autoFocus
+                  returnKeyType="done"
+                />
+              </LinearGradient>
+            ) : (
+              <Pill
+                label="Lainnya"
+                icon="pencil"
+                active={false}
+                onPress={() => {
+                  setKustom(true);
+                  // Dikosongin, bukan mewarisi kategori lama: pilnya kebuka dalam
+                  // keadaan siap diketik.
+                  setKategori('');
+                }}
+              />
+            )}
           </View>
 
           <Text style={[styles.label, styles.labelSpaced]}>Tone</Text>
@@ -485,57 +569,18 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
           {mode === 'ai' ? (
             <>
-              <Text style={[styles.label, styles.labelSpaced]}>
-                Angle <Text style={styles.optional}>pilih sendiri kalau mau</Text>
-              </Text>
-              <Text style={styles.angleNote}>
-                Angle = sudut cerita: ngomong ke siapa, soal masalah apa. Yang naikin
-                penjualan itu banyaknya angle yang kamu uji, bukan banyaknya video.
-              </Text>
-              <Tap style={styles.angleToggle} onPress={() => setAngleBuka((v) => !v)}>
-                <View style={styles.angleToggleText}>
-                  <Text style={styles.angleToggleJudul}>
-                    {angle.length ? `${angle.length} angle dipilih` : 'Afili yang milihin'}
-                  </Text>
-                  <Text style={styles.angleToggleSub} numberOfLines={1}>
-                    {angle.length ? angle.join(' · ') : `${kolamAngle.length} angle buat ${kategori}`}
-                  </Text>
-                </View>
-                <Text style={styles.angleToggleAksi}>{angleBuka ? 'Tutup' : 'Pilih'}</Text>
-              </Tap>
-              <View style={[styles.angleRow, !angleBuka && styles.angleRowTutup]}>
-                {(angleBuka ? kolamAngle : []).map(([, nama, sasaran]) => {
-                  const on = angle.includes(nama);
-                  const penuh = !on && angle.length >= variasi;
-                  return (
-                    <Tap
-                      key={nama}
-                      onPress={() => pilihAngle(nama)}
-                      style={[styles.angle, on && styles.angleOn, penuh && styles.anglePenuh]}
-                    >
-                      <Text style={[styles.angleText, on && styles.angleTextOn]}>{nama}</Text>
-                      <Text style={[styles.angleSub, on && styles.angleSubOn]} numberOfLines={1}>
-                        buat {sasaran}
-                      </Text>
-                    </Tap>
-                  );
-                })}
-              </View>
-
-              <Text style={[styles.label, styles.labelSpaced]}>Notes</Text>
               {/* Satu-satunya jalan masuk buat hal yang cuma orang yang MEGANG
-                  barangnya tau. Dulu ini digali lewat tanya-jawab sebelum
-                  generate; sekarang tanyanya ditaruh di placeholder biar
-                  alurnya nggak berhenti. */}
+                  barangnya tau — dulu digali lewat tanya-jawab sebelum generate.
+                  Ajakannya ditaruh di sub-label, BUKAN di placeholder: placeholder
+                  panjang bikin kotaknya melar enam baris dan tetep nggak dibaca. */}
+              <Text style={[styles.label, styles.labelSpaced]}>
+                Notes <Text style={styles.optional}>yang cuma kamu yang tau</Text>
+              </Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
                 multiline
-                placeholder={
-                  'Harga, bahan, ukuran — plus yang cuma kamu yang tau: kerasa gimana ' +
-                  'di tangan, baunya, apa yang bikin kamu sempet ragu, siapa yang malah ' +
-                  'jangan beli ini. Yang jelek justru bikin scriptnya kedengeran nyata.'
-                }
+                placeholder="Harga, bahan, ukuran, baunya, apa yang bikin kamu sempet ragu"
                 placeholderTextColor="#8b98a6"
                 style={[styles.input, styles.textarea]}
                 editable={!busy}
@@ -560,27 +605,57 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           </View>
 
           <Text style={[styles.label, styles.labelSpaced]}>Jadwal shooting</Text>
-          <View style={styles.dateRow}>
-            {PILIHAN_TANGGAL.map((d) => {
-              const iso = toISO(d);
-              const on = iso === tanggal;
-              return (
-                <Tap key={iso} onPress={() => setTanggal(iso)} style={styles.dateCell}>
-                  <Text style={[styles.dateDay, on && styles.dateDayOn]}>
-                    {WEEKDAYS[(d.getDay() + 6) % 7]}
-                  </Text>
-                  {on ? (
-                    <LinearGradient {...DIAG135} colors={GRAD} style={[styles.dateBubble, styles.dateBubbleOn]}>
-                      <Text style={[styles.dateNum, styles.dateNumOn]}>{d.getDate()}</Text>
-                    </LinearGradient>
-                  ) : (
-                    <View style={styles.dateBubble}>
-                      <Text style={styles.dateNum}>{d.getDate()}</Text>
-                    </View>
-                  )}
-                </Tap>
-              );
-            })}
+          <View style={styles.jadwal}>
+            {/* Grid yang sama persis dengan layar Kalender — satu komponen,
+                biar gaya tanggalnya nggak pernah beda antar layar. */}
+            <MonthGrid selected={tanggal} onPick={setTanggal} counts={counts} minIso={todayISO()} />
+
+            <View style={styles.jamBaris}>
+              <View style={styles.jamKolom}>
+                <Text style={styles.jamLabel}>Mulai</Text>
+                <TextInput
+                  value={jam}
+                  onChangeText={pilihJam}
+                  placeholder="14:00"
+                  placeholderTextColor="#8b98a6"
+                  style={styles.jamInput}
+                  editable={!busy}
+                  keyboardType="numbers-and-punctuation"
+                  returnKeyType="done"
+                />
+              </View>
+              <Text style={styles.jamPanah}>→</Text>
+              <View style={styles.jamKolom}>
+                <Text style={styles.jamLabel}>Selesai</Text>
+                <TextInput
+                  value={jamSelesai}
+                  onChangeText={(v) => {
+                    selesaiDiubah.current = true;
+                    setJamSelesai(v);
+                  }}
+                  placeholder="15:00"
+                  placeholderTextColor="#8b98a6"
+                  style={styles.jamInput}
+                  editable={!busy}
+                  keyboardType="numbers-and-punctuation"
+                  returnKeyType="done"
+                />
+              </View>
+            </View>
+
+            {/* Ceklis di sini, bukan tombol di detail script: waktu milih tanggal
+                & jam itu satu-satunya momen kamu emang lagi mikirin jadwal. */}
+            <Tap style={styles.sinkron} onPress={() => setSinkron((v) => !v)}>
+              <View style={[styles.kotakCek, sinkron && styles.kotakCekOn]}>
+                {sinkron ? <CheckIcon size={13} color="#fff" /> : null}
+              </View>
+              <View style={styles.sinkronTeks}>
+                <Text style={styles.sinkronJudul}>Simpan ke Kalender HP</Text>
+                <Text style={styles.sinkronSub}>
+                  Satu acara buat sesi ini, lengkap sama alarmnya
+                </Text>
+              </View>
+            </Tap>
           </View>
 
           {mode === 'manual' ? (
@@ -595,18 +670,21 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 editable={!busy}
               />
 
+              {/* Satu kotak bebas, BUKAN empat bagian berlabel. Struktur
+                  hook/alur/reveal/cta itu punya script AI — prompt, validator,
+                  dan aturan rasanya semua nyantol ke situ. Buat yang ngetik
+                  sendiri, struktur yang sama cuma jadi kotak yang harus diisi
+                  walau cara mikirnya beda. */}
               <Text style={[styles.label, styles.labelSpaced]}>Isi script</Text>
-              <View style={styles.manualCard}>
-                <ScriptSections
-                  script={draft}
-                  edit
-                  onChange={(field, value) => setDraft((p) => ({ ...p, [field]: value }))}
-                  labelStyle={styles.secLabel}
-                  bodyStyle={styles.secBody}
-                  inputStyle={styles.secInput}
-                  gap={14}
-                />
-              </View>
+              <TextInput
+                value={draft.teks}
+                onChangeText={(v) => setDraft((p) => ({ ...p, teks: v }))}
+                multiline
+                placeholder="Tulis scriptmu di sini. Bebas formatnya."
+                placeholderTextColor="#8b98a6"
+                style={[styles.input, styles.manualTeks]}
+                editable={!busy}
+              />
             </>
           ) : null}
 
@@ -759,6 +837,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f6faff' },
+  /** Warna teratas banner — lihat catatan di ScrollView. */
+  gulung: { backgroundColor: '#e5f0fa' },
 
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
@@ -766,7 +846,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.extrabold,
     fontStyle: 'italic',
     fontSize: 28,
-    lineHeight: 52,
+    lineHeight: 40,
     letterSpacing: 1,
     color: '#9cc4ec',
     opacity: 0.45,
@@ -774,9 +854,34 @@ const styles = StyleSheet.create({
   // Digedein ~27% dari 192x329 — di ukuran lama dia ilang ketelen banner yang
   // lebar. Bannernya ikut ditinggiin (200 -> 232) biar bagian yang keliatan
   // tetap ~200px: kepala sampai pinggang, kakinya kepotong tepi bawah.
-  mascot: { position: 'absolute', alignSelf: 'center', width: 244, height: 418 },
+  /**
+   * +45%, berporos di tepi ATAS kotak. Gambarnya nempel ke tepi itu
+   * (`contentPosition="top"`), jadi yang digedein numbuh KE BAWAH sementara
+   * kepalanya tetap di garis yang sama — sisi bawahnya emang udah kepotong tepi
+   * banner, jadi nggak ada yang ilang. Naik-turunnya diatur dari `top` di JSX,
+   * bukan dari sini.
+   */
+  /**
+   * 244x418 yang udah dikali 1.45 (hasil setelan tangan), ditulis LANGSUNG di
+   * width/height, bukan lewat `transform: scale`.
+   *
+   * Bedanya ketajaman: `scale` ngegedein hasil render yang udah jadi — gambar
+   * dirender seukuran kotak dulu, baru layernya ditarik 1.45x, jadi detail yang
+   * ada di file kebuang duluan. Ditulis di ukuran kotaknya, gambarnya diresample
+   * sekali langsung ke ukuran akhir.
+   *
+   * Ini SEMPAT dicoba waktu asetnya masih 315px dan nggak kelihatan bedanya —
+   * wajar, dua jalur sama-sama kehabisan piksel. Sekarang asetnya 1102px, jadi
+   * jalur mana yang dipakai baru ngefek.
+   *
+   * Rasio kotak dijaga sama persis (0.584) supaya `contain` ngasih hasil yang
+   * identik: kepala nempel tepi atas, naik-turun tetap dari `top` di JSX.
+   */
+  mascot: { position: 'absolute', alignSelf: 'center', width: 389, height: 667 },
 
-  body: { paddingHorizontal: GUTTER, paddingTop: S.xl + 2 },
+  // Warnanya dipasang di sini, bukan diwarisin dari layar: latar ScrollView
+  // sekarang kepakai buat nutup area tarik-mentok.
+  body: { paddingHorizontal: GUTTER, paddingTop: S.xl + 2, backgroundColor: '#f6faff' },
   label: { fontFamily: FONT.extrabold, fontSize: 16, color: '#1f2937' },
   optional: { fontFamily: FONT.medium, fontSize: 13, color: '#7c8a99' },
   labelSpaced: { marginTop: S.xxl - 4, marginBottom: S.md },
@@ -813,6 +918,80 @@ const styles = StyleSheet.create({
     color: '#2b3440',
     boxShadow: '0 4px 14px -8px rgba(60,100,150,.18)',
   },
+  /**
+   * Pil "Lainnya" waktu jadi kotak isian. flexGrow bikin dia makan sisa lebar
+   * baris; minWidth bikin dia pindah ke baris sendiri kalau sisanya kesempitan —
+   * kotak ketik selebar 60pt nggak ada gunanya.
+   */
+  pillKustom: { flexGrow: 1, minWidth: 190 },
+
+  /** Lebih tinggi dari textarea biasa: ini seluruh script, bukan catatan. */
+  manualTeks: { minHeight: 260, textAlignVertical: 'top', paddingTop: S.md },
+
+  /** Panel jadwal: kalender + rentang jam, satu kotak biar kebaca satu urusan. */
+  jadwal: {
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#e4ebf2',
+    borderRadius: RADIUS.panel,
+    padding: S.lg,
+  },
+  jamBaris: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: S.md,
+    marginTop: S.lg,
+    paddingTop: S.lg,
+    borderTopWidth: 1,
+    borderTopColor: '#eef2f7',
+  },
+  jamKolom: { flex: 1 },
+  sinkron: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: S.md,
+    marginTop: S.lg,
+    paddingTop: S.lg,
+    borderTopWidth: 1,
+    borderTopColor: '#eef2f7',
+  },
+  kotakCek: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.8,
+    borderColor: '#c9d6e2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kotakCekOn: { backgroundColor: '#2f88e0', borderColor: '#2f88e0' },
+  sinkronTeks: { flex: 1 },
+  sinkronJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#1f2937' },
+  sinkronSub: { fontFamily: FONT.regular, fontSize: 12, color: '#79828d', marginTop: 2 },
+  jamLabel: { fontFamily: FONT.semibold, fontSize: 12.5, color: '#79828d', marginBottom: 6 },
+  jamInput: {
+    borderWidth: 1.5,
+    borderColor: '#e4ebf2',
+    borderRadius: RADIUS.chip,
+    paddingHorizontal: S.md,
+    minHeight: TAP,
+    fontFamily: FONT.bold,
+    fontSize: 17,
+    color: '#1f2937',
+  },
+  /** Sejajar sama kotak isian, bukan sama labelnya. */
+  jamPanah: { fontFamily: FONT.bold, fontSize: 16, color: '#9aa6b2', paddingBottom: 14 },
+  pillInput: {
+    flex: 1,
+    // minWidth:0 wajib, kalau nggak teks panjang nembus keluar pilnya.
+    minWidth: 0,
+    // padding 0: TextInput bawaan iOS punya sisipan sendiri, dan itu bikin
+    // pilnya lebih jangkung dari pil sebelahnya.
+    padding: 0,
+    fontFamily: FONT.bold,
+    fontSize: 15,
+    color: '#fff',
+  },
   textarea: { padding: 16, minHeight: 96, lineHeight: 22, textAlignVertical: 'top' },
   textfield: { marginTop: 0, minHeight: 56, paddingHorizontal: 16, paddingVertical: 16 },
 
@@ -847,53 +1026,6 @@ const styles = StyleSheet.create({
   fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: '#3f8fd8' },
   fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: '#d4674f' },
 
-  angleNote: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: '#6f7d8b',
-    marginTop: -(S.sm),
-    marginBottom: S.md,
-  },
-  angleToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: S.md,
-    minHeight: TAP + 8,
-    paddingHorizontal: S.lg,
-    paddingVertical: S.sm + 2,
-    borderRadius: RADIUS.field,
-    borderWidth: 1.5,
-    borderColor: '#e4ebf2',
-    backgroundColor: '#fff',
-  },
-  angleToggleText: { flex: 1, minWidth: 0 },
-  angleToggleJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#3a4653' },
-  angleToggleSub: { fontFamily: FONT.regular, fontSize: 12, color: '#6f7d8b', marginTop: 2 },
-  angleToggleAksi: { fontFamily: FONT.bold, fontSize: 13.5, color: '#2f88e0' },
-  angleRow: { gap: S.sm, marginTop: S.sm },
-  angleRowTutup: { marginTop: 0 },
-  angle: {
-    borderRadius: RADIUS.control,
-    borderWidth: 1.5,
-    borderColor: '#e4ebf2',
-    backgroundColor: '#fff',
-    paddingHorizontal: S.md + 2,
-    paddingVertical: S.sm + 2,
-    minHeight: TAP,
-    justifyContent: 'center',
-  },
-  angleOn: {
-    borderColor: '#2f88e0',
-    backgroundColor: '#eef6ff',
-    boxShadow: '0 4px 12px -6px rgba(47,136,224,.45)',
-  },
-  // Kuota angle habis: dibikin redup, TAPI tetap bisa dipencet buat batalin.
-  anglePenuh: { opacity: 0.45 },
-  angleText: { fontFamily: FONT.bold, fontSize: 14, color: '#3a4653' },
-  angleTextOn: { color: '#1e6cbb' },
-  angleSub: { fontFamily: FONT.regular, fontSize: 11.5, color: '#7c8a99', marginTop: 1 },
-  angleSubOn: { color: '#4a89c9' },
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.md },
   pill: {
@@ -922,25 +1054,7 @@ const styles = StyleSheet.create({
   segText: { fontFamily: FONT.bold, fontSize: 15, color: '#7a8592' },
   segTextOn: { color: '#fff' },
 
-  dateRow: { flexDirection: 'row' },
-  dateCell: { flex: 1, alignItems: 'center', gap: 7 },
-  dateDay: { fontFamily: FONT.semibold, fontSize: 12.5, color: '#9aa6b2' },
-  dateDayOn: { color: '#2f88e0' },
-  dateBubble: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  dateBubbleOn: { boxShadow: '0 6px 14px -4px rgba(47,136,224,.55)' },
-  dateNum: { fontFamily: FONT.semibold, fontSize: 16, color: '#2b3440' },
-  dateNumOn: { fontFamily: FONT.extrabold, color: '#fff' },
 
-  manualCard: {
-    backgroundColor: '#fff',
-    borderRadius: RADIUS.card,
-    borderWidth: 1.5,
-    borderColor: '#e7eef6',
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 18,
-    boxShadow: '0 4px 14px rgba(60,90,130,.05)',
-  },
 
   warn: {
     marginTop: S.xl + 2,

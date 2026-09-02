@@ -1,12 +1,23 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
+import MonthGrid from '../components/MonthGrid';
 import ScriptSections, { CaptionBox } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import TabBar from '../components/TabBar';
@@ -14,8 +25,9 @@ import { CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
 import {
   addDays,
   dayName,
+  fmtJam,
+  tambahJam,
   fmtLong,
-  fmtShort,
   fromISO,
   monthGrid,
   monthLabel,
@@ -25,12 +37,14 @@ import {
   weekOf,
 } from '../lib/date';
 import { captionPlainText } from '../lib/caption';
+import { keKalender } from '../lib/agenda';
+import { REMINDER } from '../lib/config';
 import { useFoto } from '../lib/image';
+import { geserSamping } from '../lib/swipe';
 import { kategoriIcon, toneIcon, toneLabel } from '../lib/options';
 import {
   asPlainText,
   byDate,
-  LANGKAH_UPLOAD,
   countsByDate,
   removeScript,
   updateScript,
@@ -61,44 +75,21 @@ const CARD_GRAD = GRAD;
  * dia kelihatan "ngambang" dan badannya kayak kepotong separo. Sekarang bagian
  * bawahnya beneran keselip di balik kartu jadwalnya.
  */
-const SHEET_OVERLAP = 44;
+const SHEET_OVERLAP = 56;
 
 /** Tinggi banner di bawah status bar. Dinaikin dari 252 buat maskot yang lebih gede. */
 const BANNER = 272;
 /**
- * Ruang cadangan di ATAS banner buat ditarik-mentok. Diisi gradien + watermark
- * yang sama, bukan tambalan warna polos — tambalan bikin tulisannya putus.
+ * Ruang cadangan di ATAS banner, buat ditarik-mentok (overscroll).
+ *
+ * 900 = lebih tinggi dari layar HP mana pun, jadi praktis nggak ada batas:
+ * seberapa kuat pun ditarik, yang keangkat tetap banner + watermark, bukan
+ * warna polos. Marquee-nya ngisi sendiri setinggi ini (jumlah barisnya dihitung
+ * dari tinggi induk), jadi angka ini bebas diubah tanpa ada yang bolong.
  */
-const ATAS = 260;
+const ATAS = 900;
 /** Warna dasar banner, tempat maskot berdiri. */
 const BANNER_ALAS = '#dfe9f4';
-
-/**
- * Tinggi kotak maskot. Aset 3:4 + contentFit "contain" = TINGGI yang nentuin
- * skalanya; lebarnya cuma ruang gerak, nggak ngefek ke ukuran gambarnya.
- */
-const MASKOT_H = 316;
-/**
- * Ekor bayangan di bawah aset — diukur dari filenya, bukan dikira-kira:
- * 142 dari 420 px (33,8%) paling bawah isinya alpha < 128, alias bayangan
- * lembut yang nggak kebaca di atas banner.
- *
- * Ini biang "maskotnya ngambang" yang sebenernya. `bottom` selama ini dipatok
- * ke tepi ASET, padahal badan solidnya udah berhenti 34% lebih tinggi — jadi
- * yang keselip di balik kartu itu bayangannya doang, badannya berhenti di udara.
- */
-const MASKOT_EKOR = MASKOT_H * (142 / 420);
-/** Seberapa dalam badan solidnya nyelip di balik kartu jadwal. */
-const MASKOT_TENGGELAM = 12;
-/**
- * Turunin sampai badan SOLID-nya nembus tepi kartu:
- *   tepi bawah kotak  = tepi bawah banner + MASKOT_BOTTOM
- *   badan solid ada   = MASKOT_EKOR di atas tepi bawah kotak
- *   tepi atas kartu   = SHEET_OVERLAP di atas tepi bawah banner
- * Disamain, ketemu angkanya. Ubah salah satu dari tiga konstanta di atas dan
- * ini ikut nyesuaiin sendiri.
- */
-const MASKOT_BOTTOM = -(MASKOT_EKOR - SHEET_OVERLAP + MASKOT_TENGGELAM);
 
 /**
  * Kartu detail sengaja BUKAN biru semua (lihat catatan desain): kepalanya kartu
@@ -140,14 +131,35 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   const today = todayISO();
 
   const [selected, setSelected] = useState(nav.params.date ?? today);
-  const [view, setView] = useState<'month' | 'day' | 'detail'>(
-    nav.params.scriptId ? 'detail' : nav.params.date ? 'day' : 'month',
+  /**
+   * Cuma DUA layar: daftar (kalender + script hari itu) dan detail satu script.
+   *
+   * Dulu ada tiga — 'month' dan 'day' itu layar terpisah, jadi begitu tanggalnya
+   * dipencet grid sebulannya ILANG diganti baris seminggu. Kalender yang lenyap
+   * tepat pas dipakai itu yang bikin alurnya kerasa salah: kamu kehilangan
+   * tempat, dan mesti ada tombol khusus buat balik ke sesuatu yang nggak pernah
+   * kamu niat tinggalin. Sekarang kalendernya nggak ke mana-mana, cuma MENGECIL.
+   */
+  const [view, setView] = useState<'agenda' | 'detail'>(
+    nav.params.scriptId ? 'detail' : 'agenda',
   );
+  /** Kalendernya lagi sebulan penuh (true) atau menyusut jadi sebaris (false). */
+  const [bulanBuka, setBulanBuka] = useState(!nav.params.date && !nav.params.scriptId);
   const [activeId, setActiveId] = useState<string | null>(nav.params.scriptId ?? null);
   const [cursor, setCursor] = useState(() => {
     const d = fromISO(nav.params.date ?? today);
     return { year: d.getFullYear(), month: d.getMonth() };
   });
+
+  /**
+   * Draf jadwal yang lagi diubah lewat popup. null = popupnya ketutup.
+   *
+   * Disimpan sebagai SALINAN, bukan langsung nulis ke script tiap ketukan:
+   * user harus bisa mundur (tombol Batal) tanpa ninggalin jadwal setengah jadi.
+   */
+  const [jadwalDraf, setJadwalDraf] = useState<
+    { id: string; date: string; jam: string; jamSelesai: string } | null
+  >(null);
 
   /** Mode edit isi script di layar detail. */
   const [edit, setEdit] = useState(false);
@@ -165,19 +177,79 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     if (view === 'detail') {
       setEdit(false);
       setCaptionCopied(false);
-      setView('day');
-    } else if (view === 'day') setView('month');
-    else if (nav.canBack) nav.back();
+      setView('agenda');
+    } else if (nav.canBack) nav.back();
     else nav.select('home');
   };
 
+  /** Pilih tanggal dari grid sebulan: kalendernya nyusut, daftarnya kebuka. */
   const openDay = (iso: string) => {
     setSelected(iso);
     setActiveId(null);
     setEdit(false);
     setCaptionCopied(false);
-    setView('day');
+    setBulanBuka(false);
   };
+
+  /** Buka/tutup kalender. Pas dibuka, bulannya lompat ke tanggal yang kepilih —
+   *  kalau nggak, dia nampilin bulan terakhir yang dilihat dan itu bikin bingung. */
+  const toggleBulan = () => {
+    setBulanBuka((buka) => {
+      if (!buka) {
+        const d = fromISO(selected);
+        setCursor({ year: d.getFullYear(), month: d.getMonth() });
+      }
+      return !buka;
+    });
+  };
+
+  /** Simpan jadwal dari popup: tanggal, jam mulai, jam selesai, sekaligus. */
+  const simpanJadwal = () => {
+    if (!jadwalDraf) return;
+    const { id, date, jam, jamSelesai } = jadwalDraf;
+    const isi = { date, jam: fmtJam(jam) || undefined, jamSelesai: fmtJam(jamSelesai) || undefined };
+    updateScript(id, isi);
+    // Yang udah nyantol di Kalender HP ikut pindah. Tanpa ini, ganti jadwal di
+    // app bikin dua versi kebenaran: app bilang Rabu, HP masih bilang Senin.
+    const s = scripts.find((x) => x.id === id);
+    if (s?.eventId) keKalender({ ...s, ...isi }).catch(() => {});
+    setSelected(date);
+    setActiveId(id);
+    setJadwalDraf(null);
+  };
+
+
+  /**
+   * Kartu detail digeser = pindah ke script lain di HARI YANG SAMA, muter kayak
+   * korsel. Isinya dibaca lewat ref, bukan lewat deps: PanResponder-nya dibikin
+   * sekali, dan kalau dibikin ulang tiap kali daftarnya berubah, geseran yang
+   * lagi jalan bisa keputus di tengah.
+   */
+  const kini = useRef({ list: hariIni, id: activeId });
+  kini.current = { list: hariIni, id: activeId };
+
+  const geserScript = useMemo(
+    () =>
+      geserSamping((arah) => {
+        const { list, id } = kini.current;
+        if (list.length < 2) return;
+        const i = list.findIndex((s) => s.id === id);
+        const next = list[((i < 0 ? 0 : i) + arah + list.length) % list.length];
+        setActiveId(next.id);
+        // Pindah script = keluar dari mode edit. Kalau nggak, script berikutnya
+        // kebuka dalam keadaan bisa diketik padahal user cuma mau ngintip.
+        setEdit(false);
+        setCaptionCopied(false);
+      }),
+    [],
+  );
+
+  /** Baris tanggal digeser = pindah minggu. Hari yang kepilih ikut geser 7 hari,
+   *  jadi hari yang sama minggu depan — sama kayak mencet tanggalnya sendiri. */
+  const geserStrip = useMemo(
+    () => geserSamping((arah) => setSelected((iso) => toISO(addDays(fromISO(iso), arah * 7)))),
+    [],
+  );
 
   const geserBulan = (n: number) => {
     const d = new Date(cursor.year, cursor.month + n, 1);
@@ -193,15 +265,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         onPress: () => {
           removeScript(s.id);
           setActiveId(null);
-          setView('day');
+          setView('agenda');
         },
       },
     ]);
-
-  // Agenda minggu ini: tanggal yang punya script, sama daftar produknya.
-  const agenda = weekOf(new Date())
-    .map((d) => ({ d, iso: toISO(d), items: byDate(scripts, toISO(d)) }))
-    .filter((a) => a.items.length);
 
   return (
     <View style={styles.screen}>
@@ -210,6 +277,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         // ada pita warna latar di bawah sheet yang kebaca kayak kepotong.
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        // Latar SCROLL-nya disamain sama warna teratas banner — kalau ditarik
+        // lewat ruang cadangan (ATAS), yang nongol warna senada, bukan pita
+        // putih. Sheet di bawahnya udah punya warnanya sendiri, jadi aman.
+        style={styles.gulung}
       >
         {/* Header banner. Diterusin ATAS px ke atas lewat margin negatif, sama
             kayak layar Buat Script: gradien + watermark ikut ngisi ruang
@@ -220,7 +291,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
           locations={[0, ATAS / (ATAS + BANNER + insets.top), 1]}
           style={[styles.header, { height: ATAS + BANNER + insets.top, marginTop: -ATAS }]}
         >
-          <Marquee phrase="Jangan lupa Shooting" rows={17} angle={-20} speed={26} style={styles.watermark} />
+          <Marquee phrase="Jangan lupa Shooting " angle={-20} speed={26} style={styles.watermark} />
           {/* Scrim: teksnya dipudarin ke arah sheet, biar maskot punya alas
               bersih dan banner nggak nabrak sheet dengan garis keras. */}
           <LinearGradient
@@ -231,9 +302,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
           />
           <Image
             source={require('../assets/mascots/cal-mascot.webp')}
-            style={[styles.mascot, { bottom: MASKOT_BOTTOM }]}
+            style={styles.mascot}
             contentFit="contain"
-            contentPosition="bottom"
           />
           <BackButton onPress={goBack} top={ATAS + insets.top + S.sm} />
         </LinearGradient>
@@ -241,93 +311,107 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         {/* Sheet */}
         <View style={[styles.sheet, { paddingBottom: tabBarClearance(insets.bottom) }]}>
           <Text style={styles.sheetTitle}>Your Schedule</Text>
-          <Text style={styles.sheetSub}>Today, {fmtLong(new Date())}</Text>
+          {/* Subjudulnya ngikut apa yang LAGI DILIHAT, bukan selalu hari ini.
+              Dulu tulisannya "Today, 2 Sep" padahal barisnya nunjukin 14-20 Sep —
+              dua angka beda di satu layar, dan itu yang bikin kerasa janggal
+              tanpa keliatan salahnya di mana. */}
+          <Text style={styles.sheetSub}>
+            {!bulanBuka && selected !== today
+                ? `${dayName(fromISO(selected))}, ${fmtLong(fromISO(selected))}`
+                : `Today, ${fmtLong(new Date())}`}
+          </Text>
 
-          {view === 'month' ? (
-            <>
-              <View style={styles.panel}>
-                <View style={styles.monthNav}>
-                  <Tap hitSlop={12} onPress={() => geserBulan(-1)} style={styles.monthArrow}>
-                    <StrokeIcon name="back" size={20} color="#5a6b7a" />
-                  </Tap>
-                  <Text style={styles.monthLabel}>{monthLabel(cursor.year, cursor.month)}</Text>
-                  <Tap hitSlop={12} onPress={() => geserBulan(1)} style={styles.monthArrowFlip}>
-                    <StrokeIcon name="back" size={20} color="#5a6b7a" />
+          {view === 'agenda' ? (
+            <View style={styles.panelDay}>
+              {/* Kepala kalender: bulan+tahun di kiri, tombol buka/tutup di
+                  kanan. Bulan ditulis karena baris mingguan cuma nampilin ANGKA
+                  hari — lewat batas bulan, nggak ada petunjuk lain di layar. */}
+              <View style={styles.stripHead}>
+                <Text style={styles.stripBulan} numberOfLines={1}>
+                  {bulanBuka
+                    ? monthLabel(cursor.year, cursor.month)
+                    : monthLabel(fromISO(selected).getFullYear(), fromISO(selected).getMonth())}
+                </Text>
+
+                {/* Panah ganti bulan ditaruh di KANAN, nempel sama tombol
+                    buka/tutup — bukan di belakang nama bulan. Nama bulan
+                    panjangnya beda-beda ("Mei" vs "September"), jadi kalau
+                    panahnya nempel di situ posisinya loncat tiap ganti bulan,
+                    dan yang mau dipencet dua kali berturut-turut jadi meleset. */}
+                <View style={styles.stripKanan}>
+                  {bulanBuka ? (
+                    <>
+                      <Tap hitSlop={10} onPress={() => geserBulan(-1)} style={styles.monthArrow}>
+                        <StrokeIcon name="back" size={18} color="#5a6b7a" />
+                      </Tap>
+                      <Tap hitSlop={10} onPress={() => geserBulan(1)} style={styles.monthArrowFlip}>
+                        <StrokeIcon name="back" size={18} color="#5a6b7a" />
+                      </Tap>
+                    </>
+                  ) : null}
+
+                  <Tap style={styles.buka} onPress={toggleBulan} hitSlop={8}>
+                  <Text style={styles.bukaText}>{bulanBuka ? 'Perkecil' : 'Sebulan'}</Text>
+                  <View style={bulanBuka ? styles.bukaPanahAtas : styles.bukaPanah}>
+                    <StrokeIcon name="back" size={14} color={BLUE} strokeWidth={2.4} />
+                  </View>
                   </Tap>
                 </View>
+              </View>
 
-                <View style={styles.weekdayRow}>
-                  {WEEKDAYS.map((w) => (
-                    <Text key={w} style={styles.weekday}>
-                      {w}
-                    </Text>
-                  ))}
-                </View>
-                <View style={styles.grid}>
-                  {monthGrid(cursor.year, cursor.month).map((d) => {
-                    const iso = toISO(d);
-                    const luar = d.getMonth() !== cursor.month;
-                    const isToday = iso === today;
-                    const n = counts[iso] ?? 0;
-                    return (
-                      <Tap key={iso} style={styles.gridCell} onPress={() => openDay(iso)}>
-                        <View style={[styles.dateBubble, isToday && styles.dateBubbleOn]}>
-                          <Text
+              {bulanBuka ? (
+                <>
+                  <View style={styles.weekdayRow}>
+                    {WEEKDAYS.map((w) => (
+                      <Text key={w} style={styles.weekday}>
+                        {w}
+                      </Text>
+                    ))}
+                  </View>
+                  <View style={styles.grid}>
+                    {monthGrid(cursor.year, cursor.month).map((d) => {
+                      const iso = toISO(d);
+                      const luar = d.getMonth() !== cursor.month;
+                      const isToday = iso === today;
+                      const sel = iso === selected;
+                      const n = counts[iso] ?? 0;
+                      return (
+                        <Tap
+                          key={iso}
+                          style={styles.gridCell}
+                          onPress={() => openDay(iso)}
+                        >
+                          <View
                             style={[
-                              styles.dateText,
-                              isToday && styles.dateTextOn,
-                              !isToday && luar && styles.dateTextMuted,
+                              styles.dateBubble,
+                              isToday && styles.dateBubbleOn,
+                              sel && !isToday && styles.dateBubbleSel,
                             ]}
                           >
-                            {d.getDate()}
-                          </Text>
-                        </View>
-                        {n ? (
-                          <View style={styles.countPill}>
-                            <Text style={styles.countText}>{n}</Text>
+                            <Text
+                              style={[
+                                styles.dateText,
+                                isToday && styles.dateTextOn,
+                                !isToday && luar && styles.dateTextMuted,
+                              ]}
+                            >
+                              {d.getDate()}
+                            </Text>
                           </View>
-                        ) : (
-                          <View style={styles.dateDot} />
-                        )}
-                      </Tap>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <Text style={styles.agendaHead}>This Week’s Agenda</Text>
-              {agenda.length ? (
-                agenda.map((a) => (
-                  <Tap key={a.iso} onPress={() => openDay(a.iso)}>
-                    <Surface colors={CARD_GRAD} style={styles.agendaCard}>
-                      <View style={styles.rowBetween}>
-                        <Text style={styles.agendaDay}>{dayName(a.d)}</Text>
-                        <Text style={styles.agendaDate}>{fmtShort(a.d)}</Text>
-                      </View>
-                      <Text style={styles.agendaItems}>
-                        {[...new Set(a.items.map((s) => s.produk))].join(', ')}
-                      </Text>
-                    </Surface>
-                  </Tap>
-                ))
+                          {n ? (
+                            <View style={styles.countPill}>
+                              <Text style={styles.countText}>{n}</Text>
+                            </View>
+                          ) : (
+                            <View style={styles.dateDot} />
+                          )}
+                        </Tap>
+                      );
+                    })}
+                  </View>
+                </>
               ) : (
-                <Text style={styles.empty}>
-                  Minggu ini belum ada jadwal. Bikin script dulu, nanti muncul di sini.
-                </Text>
-              )}
-              <View style={styles.actionRow}>
-                <Tap onPress={() => nav.push('create', { date: selected })}>
-                  <LinearGradient {...DIAG135} colors={['#5cb0f4', '#2b83de']} style={styles.addBtnWide}>
-                    <Text style={styles.addWideText}>+  Script baru</Text>
-                  </LinearGradient>
-                </Tap>
-              </View>
-            </>
-          ) : null}
-
-          {view === 'day' ? (
-            <View style={styles.panelDay}>
-              <View style={styles.stripRow}>
+              <View style={styles.stripRow} {...geserStrip.panHandlers}>
                 {weekOf(fromISO(selected)).map((d, i) => {
                   const iso = toISO(d);
                   const sel = iso === selected;
@@ -354,6 +438,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   );
                 })}
               </View>
+              )}
 
               {hariIni.length ? (
                 <View style={styles.timeline}>
@@ -443,7 +528,12 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
 
           {view === 'detail' && active ? (
             <View style={styles.detail}>
-              <LinearGradient {...DIAG} colors={warna.atas} style={styles.detailHead}>
+              <LinearGradient
+                {...DIAG}
+                colors={warna.atas}
+                style={styles.detailHead}
+                {...geserScript.panHandlers}
+              >
                 <Text style={styles.detailTitle}>{active.produk}</Text>
                 <Text style={styles.detailPremis}>{active.premis}</Text>
                 {active.sasaran ? (
@@ -473,7 +563,42 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     </View>
                   </View>
                 </View>
-                <Text style={styles.detailDate}>{fmtLong(fromISO(active.date))}</Text>
+                {/* Dipencet = popup jadwal. Dulu ini lompat ke tampilan bulanan
+                    dan bikin kamu keluar dari script yang lagi dibaca; sekarang
+                    kalender + jamnya dateng ke kamu, bukan sebaliknya. */}
+                <Tap
+                  hitSlop={8}
+                  onPress={() => {
+                    setEdit(false);
+                    const mulai = fmtJam(active.jam) || `${REMINDER.shootHour}:00`;
+                    setJadwalDraf({
+                      id: active.id,
+                      date: active.date,
+                      jam: mulai,
+                      jamSelesai: fmtJam(active.jamSelesai) || tambahJam(mulai, 60),
+                    });
+                  }}
+                >
+                  <Text style={styles.detailDate}>
+                    {fmtLong(fromISO(active.date))} ·{' '}
+                    {fmtJam(active.jam) || `${REMINDER.shootHour}:00`}
+                    {fmtJam(active.jamSelesai) ? `–${fmtJam(active.jamSelesai)}` : ''}{' '}
+                    <Text style={styles.detailDateAksi}>· ubah</Text>
+                  </Text>
+                </Tap>
+
+                {/* Titik posisi: tanpa ini nggak ada yang nyangka kartunya bisa
+                    digeser, dan nggak ketahuan lagi liat yang ke berapa. */}
+                {hariIni.length > 1 ? (
+                  <View style={styles.dots}>
+                    {hariIni.map((s) => (
+                      <View
+                        key={s.id}
+                        style={[styles.dot, s.id === active.id && styles.dotOn]}
+                      />
+                    ))}
+                  </View>
+                ) : null}
               </LinearGradient>
 
               {/* Isi script di kartu putih: kontrasnya jauh lebih enak dibaca
@@ -555,42 +680,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 ) : null}
               </View>
 
-              {/* Cuma muncul kalau videonya udah direkam — ini panduan buat
-                  menit-menit sesudah upload, bukan sebelum. */}
-              {active.shot ? (
-                <View style={styles.upload}>
-                  <Text style={styles.uploadJudul}>Abis upload</Text>
-                  <Text style={styles.uploadSub}>
-                    Tiga hal ini yang paling nentuin, dan paling sering kelewat.
-                  </Text>
-                  {LANGKAH_UPLOAD.map((l) => {
-                    const beres = active.postDone?.includes(l.id) ?? false;
-                    return (
-                      <Tap
-                        key={l.id}
-                        style={styles.langkah}
-                        onPress={() => {
-                          const kini = active.postDone ?? [];
-                          updateScript(active.id, {
-                            postDone: beres ? kini.filter((x) => x !== l.id) : [...kini, l.id],
-                          });
-                        }}
-                      >
-                        <View style={[styles.langkahTick, beres && styles.langkahTickOn]}>
-                          {beres ? <CheckIcon size={13} color="#fff" /> : null}
-                        </View>
-                        <View style={styles.langkahIsi}>
-                          <Text style={[styles.langkahJudul, beres && styles.langkahJudulOn]}>
-                            {l.judul}
-                          </Text>
-                          <Text style={styles.langkahTeks}>{l.isi}</Text>
-                        </View>
-                      </Tap>
-                    );
-                  })}
-                </View>
-              ) : null}
-
               <View style={styles.detailTools}>
                 <Tap style={styles.toolBtn} onPress={() => Clipboard.setStringAsync(asPlainText(active))}>
                   <CopyIcon size={17} color={warna.aksen} />
@@ -647,6 +736,72 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         </View>
       </ScrollView>
 
+      {/* Popup jadwal: kalender + jam mulai/selesai, sekali beres. Isinya
+          disalin ke `jadwalDraf` dulu — Batal harus bener-bener nggak ninggalin
+          jejak, dan kalau ditulis langsung tiap ketukan, script-nya udah keburu
+          pindah sebelum user mutusin. */}
+      <Modal
+        visible={!!jadwalDraf}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setJadwalDraf(null)}
+      >
+        <View style={styles.tirai}>
+          {jadwalDraf ? (
+            <View style={styles.popup}>
+              <Text style={styles.popupJudul}>Ubah jadwal</Text>
+
+              <MonthGrid
+                selected={jadwalDraf.date}
+                onPick={(iso) => setJadwalDraf((d) => (d ? { ...d, date: iso } : d))}
+                counts={counts}
+              />
+
+              <View style={styles.jamBaris}>
+                <View style={styles.jamKolom}>
+                  <Text style={styles.jamLabel}>Mulai</Text>
+                  <TextInput
+                    value={jadwalDraf.jam}
+                    onChangeText={(v) =>
+                      setJadwalDraf((d) => (d ? { ...d, jam: v, jamSelesai: tambahJam(v, 60) } : d))
+                    }
+                    placeholder="14:00"
+                    placeholderTextColor="#8b98a6"
+                    style={styles.jamInput}
+                    keyboardType="numbers-and-punctuation"
+                    returnKeyType="done"
+                  />
+                </View>
+                <Text style={styles.jamPanah}>→</Text>
+                <View style={styles.jamKolom}>
+                  <Text style={styles.jamLabel}>Selesai</Text>
+                  <TextInput
+                    value={jadwalDraf.jamSelesai}
+                    onChangeText={(v) => setJadwalDraf((d) => (d ? { ...d, jamSelesai: v } : d))}
+                    placeholder="15:00"
+                    placeholderTextColor="#8b98a6"
+                    style={styles.jamInput}
+                    keyboardType="numbers-and-punctuation"
+                    returnKeyType="done"
+                  />
+                </View>
+              </View>
+
+              <View style={styles.popupAksi}>
+                <Tap style={styles.popupBatal} onPress={() => setJadwalDraf(null)}>
+                  <Text style={styles.popupBatalText}>Batal</Text>
+                </Tap>
+                <Tap onPress={simpanJadwal}>
+                  <LinearGradient {...DIAG135} colors={['#5cb0f4', '#2b83de']} style={styles.popupSimpan}>
+                    <Text style={styles.popupSimpanText}>Simpan</Text>
+                  </LinearGradient>
+                </Tap>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+
       <TabBar active="calendar" onSelect={nav.select} />
     </View>
   );
@@ -657,18 +812,21 @@ const styles = StyleSheet.create({
   // dipegang bannernya sendiri (lihat marginTop negatif di header).
   screen: { flex: 1, backgroundColor: '#f4f6f9' },
   scroll: { flexGrow: 1 },
+  /** Warna teratas banner — lihat catatan di ScrollView. */
+  gulung: { backgroundColor: '#eaf1f8' },
 
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 132 },
-  // Irama disamain sama watermark SCRIPT (28/52 = 0.54): frasenya lebih panjang
-  // jadi hurufnya lebih kecil, tapi perbandingan tinggi-baris-nya sama, dan
-  // sudutnya sekarang -20 kayak di sana.
+  // Persis sama angkanya kayak watermark SCRIPT di layar Buat Script. Dulu
+  // dikecilin (22/41) dengan alasan frasenya lebih panjang — hasilnya malah
+  // kelihatan beda sendiri, padahal dua banner ini duduk bersebelahan di alur
+  // yang sama. Kalau salah satu diubah, ubah dua-duanya.
   watermark: {
     fontFamily: FONT.extrabold,
     fontStyle: 'italic',
-    fontSize: 22,
-    lineHeight: 41,
-    letterSpacing: 0.4,
+    fontSize: 28,
+    lineHeight: 40,
+    letterSpacing: 1,
     color: '#9cc4ec',
     opacity: 0.45,
   },
@@ -678,11 +836,32 @@ const styles = StyleSheet.create({
   // Aset ini SATU-SATUNYA yang nol padding bawah (badannya mentok tepi aset,
   // diukur dari alphanya) — jadi `bottom` minus di sini langsung nyelipin BADAN
   // ke balik sheet, bukan cuma buang ruang kosong kayak di maskot lain.
+  /**
+   * Kotaknya diikatin ke BANNER, bukan diukur sendiri: selebar banner, 130%
+   * setinggi banner, ditarik 20pt ke atas. Gambarnya sendiri diposisiin di
+   * dalam kotak itu lewat `contentPosition` — jadi tinggal dua angka yang
+   * ngatur ("berapa persen tinggi kotak" & "berapa jauh dari dasar kotak"),
+   * dan dua-duanya nggak berubah artinya waktu tinggi banner atau HP-nya beda.
+   */
+  /**
+   * Diikat ke tepi BAWAH banner, bukan ke tinggi totalnya.
+   *
+   * Dulu kotaknya `top: -19, height: 130%` — persen dari tinggi banner. Begitu
+   * ruang tarik-mentok (ATAS) dinaikin jadi 900, tinggi banner naik dua kali
+   * lipat dan maskotnya ikut tenggelam ratusan piksel ke balik sheet. Sekarang
+   * ukurannya pasti dan posisinya dihitung dari bawah, jadi ATAS boleh diubah
+   * sesuka hati tanpa mindahin dia.
+   *
+   * 292x390 = rasio aset (3:4) persis, jadi `contain` ngisi penuh — nggak ada
+   * pita kosong, dan angka di sini = ukuran yang beneran kelihatan.
+   * `bottom` INI knob naik-turunnya: minus = tenggelam, plus = naik.
+   */
   mascot: {
     position: 'absolute',
     alignSelf: 'center',
-    width: 348,
-    height: MASKOT_H,
+    width: 292,
+    height: 390,
+    bottom: -78,
   },
 
   sheet: {
@@ -711,15 +890,6 @@ const styles = StyleSheet.create({
   },
   sheetSub: { fontFamily: FONT.medium, fontSize: 15, color: '#79828d', textAlign: 'center', marginTop: S.sm },
 
-  panel: {
-    backgroundColor: '#fff',
-    borderRadius: RADIUS.card,
-    paddingTop: 18,
-    paddingHorizontal: 18,
-    paddingBottom: 20,
-    marginTop: 20,
-    boxShadow: '0 14px 34px -16px rgba(60,90,130,.28)',
-  },
   panelDay: {
     backgroundColor: '#fff',
     borderRadius: RADIUS.card,
@@ -730,8 +900,6 @@ const styles = StyleSheet.create({
     boxShadow: '0 14px 34px -16px rgba(60,90,130,.28)',
   },
 
-  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  monthLabel: { fontFamily: FONT.extrabold, fontSize: 19, color: '#3a3f45' },
   monthArrow: { width: TAP, height: TAP, alignItems: 'center', justifyContent: 'center' },
   monthArrowFlip: {
     width: TAP,
@@ -763,32 +931,7 @@ const styles = StyleSheet.create({
   },
   countText: { fontFamily: FONT.bold, fontSize: 10, color: '#2f88e0' },
 
-  agendaHead: {
-    fontFamily: FONT.extrabold,
-    fontSize: 17,
-    color: '#3a3f45',
-    textAlign: 'center',
-    marginTop: 26,
-    marginBottom: 14,
-  },
-  agendaCard: {
-    borderRadius: RADIUS.panel,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    marginBottom: 14,
-    boxShadow: '0 12px 24px -10px rgba(59,142,224,.6)',
-  },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  agendaDay: { fontFamily: FONT.extrabold, fontSize: 19, color: '#fff', letterSpacing: -0.2 },
-  agendaDate: { fontFamily: FONT.semibold, fontSize: 13, color: 'rgba(255,255,255,.9)' },
-  agendaItems: {
-    fontFamily: FONT.regular,
-    fontStyle: 'italic',
-    fontSize: 14,
-    lineHeight: 20,
-    color: 'rgba(255,255,255,.92)',
-    marginTop: 8,
-  },
 
   empty: {
     fontFamily: FONT.medium,
@@ -800,6 +943,25 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     paddingHorizontal: 20,
   },
+
+  stripHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: -4,
+    marginBottom: 14,
+  },
+  /** Kelompok kanan: panah bulan + tombol buka/tutup. Posisinya dihitung dari
+   *  tepi KANAN, jadi nggak ikut geser waktu nama bulannya ganti panjang. */
+  stripKanan: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  stripBulan: { flexShrink: 1, fontFamily: FONT.extrabold, fontSize: 15, color: '#3a3f45' },
+  /** Tanggal yang lagi kepilih tapi bukan hari ini — di grid sebulan. */
+  dateBubbleSel: { borderWidth: 2, borderColor: BLUE },
+  bukaPanahAtas: { transform: [{ rotate: '90deg' }] },
+  /** Ikonnya panah `back` diputar -90 derajat = panah ke bawah, artinya "buka". */
+  buka: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingLeft: S.sm },
+  bukaText: { fontFamily: FONT.bold, fontSize: 13, color: BLUE },
+  bukaPanah: { transform: [{ rotate: '-90deg' }] },
 
   stripRow: { flexDirection: 'row' },
   stripCell: { flex: 1, alignItems: 'center', gap: 8 },
@@ -899,15 +1061,6 @@ const styles = StyleSheet.create({
     boxShadow: '0 10px 20px -6px rgba(43,131,222,.6)',
   },
   addText: { fontFamily: FONT.regular, fontSize: 26, lineHeight: 30, color: '#fff' },
-  addBtnWide: {
-    height: 52,
-    paddingHorizontal: S.xxl,
-    borderRadius: RADIUS.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 10px 20px -6px rgba(43,131,222,.6)',
-  },
-  addWideText: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
 
   detail: { marginTop: 20 },
   detailHead: {
@@ -965,7 +1118,59 @@ const styles = StyleSheet.create({
   },
   factText: { fontFamily: FONT.bold, fontSize: 14, color: '#2b3440' },
   factDuration: { fontFamily: FONT.extrabold, fontStyle: 'italic', fontSize: 17 },
+  dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, marginTop: 12 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.45)' },
+  dotOn: { width: 18, backgroundColor: '#fff' },
+
+  /** Tirai gelap di belakang popup — nutup layar, dan ngasih tau yang di
+   *  belakang lagi nggak bisa disentuh. */
+  tirai: {
+    flex: 1,
+    backgroundColor: 'rgba(20,30,45,.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: GUTTER,
+  },
+  popup: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: '#fff',
+    borderRadius: RADIUS.card,
+    padding: S.xl,
+    boxShadow: '0 24px 60px -20px rgba(20,40,70,.5)',
+  },
+  popupJudul: { fontFamily: FONT.extrabold, fontSize: 19, color: '#1f2937', marginBottom: S.lg },
+  jamBaris: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: S.md,
+    marginTop: S.lg,
+    paddingTop: S.lg,
+    borderTopWidth: 1,
+    borderTopColor: '#eef2f7',
+  },
+  jamKolom: { flex: 1 },
+  jamLabel: { fontFamily: FONT.semibold, fontSize: 12.5, color: '#79828d', marginBottom: 6 },
+  jamInput: {
+    borderWidth: 1.5,
+    borderColor: '#e4ebf2',
+    borderRadius: RADIUS.chip,
+    paddingHorizontal: S.md,
+    minHeight: TAP,
+    fontFamily: FONT.bold,
+    fontSize: 17,
+    color: '#1f2937',
+  },
+  jamPanah: { fontFamily: FONT.bold, fontSize: 16, color: '#9aa6b2', paddingBottom: 14 },
+  popupAksi: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: S.sm, marginTop: S.xl },
+  popupBatal: { paddingHorizontal: S.lg, minHeight: TAP, justifyContent: 'center' },
+  popupBatalText: { fontFamily: FONT.bold, fontSize: 15, color: '#79828d' },
+  popupSimpan: { paddingHorizontal: S.xxl, minHeight: TAP, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
+  popupSimpanText: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
+
   detailDate: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff', textAlign: 'center', marginTop: 16 },
+  /** Penanda kalau tanggalnya bisa dipencet. Tanpa ini nggak ada yang nyangka. */
+  detailDateAksi: { fontFamily: FONT.bold, fontSize: 13.5, color: 'rgba(255,255,255,.78)' },
 
   detailScript: {
     backgroundColor: '#fff',
@@ -1046,47 +1251,6 @@ const styles = StyleSheet.create({
     marginTop: S.sm,
   },
 
-  upload: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e7edf4',
-    borderRadius: RADIUS.card,
-    paddingHorizontal: S.lg + 2,
-    paddingVertical: S.lg,
-    marginTop: S.md,
-    boxShadow: '0 10px 22px -16px rgba(45,90,140,.45)',
-  },
-  uploadJudul: { fontFamily: FONT.extrabold, fontSize: 16, color: '#2b3440' },
-  uploadSub: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: INK.muted,
-    marginTop: 3,
-    marginBottom: S.sm,
-  },
-  langkah: { flexDirection: 'row', gap: S.md, paddingVertical: S.md - 2, minHeight: TAP },
-  langkahTick: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#dbe1ea',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  langkahTickOn: { backgroundColor: '#2f9e6b', borderColor: '#2f9e6b' },
-  langkahIsi: { flex: 1 },
-  langkahJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#2b3440' },
-  langkahJudulOn: { color: '#7c8a83', textDecorationLine: 'line-through' },
-  langkahTeks: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: INK.muted,
-    marginTop: 2,
-  },
 
   // 4 tombol, dua per baris — muat tanpa teksnya kepotong.
   detailTools: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm, marginTop: S.lg },

@@ -9,7 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { REMINDER } from './config';
-import { fromISO } from './date';
+import { menitJam, pada } from './date';
 import type { Script } from './script';
 
 /** Jam syuting default (24h) dari .env. Diubah pas jalan lewat setShootHour(). */
@@ -48,11 +48,15 @@ export async function setupAndroidChannel() {
   });
 }
 
-/** Kapan notif buat script ini seharusnya bunyi. null = jadwalnya udah lewat. */
+/**
+ * Kapan notif buat script ini seharusnya bunyi. null = jadwalnya udah lewat.
+ *
+ * Jamnya dari SCRIPT-nya, bukan satu jam yang sama buat semua. Dulu semua orang
+ * dapet notif jam yang sama walau niat syutingnya pagi — setelan global cuma
+ * jadi cadangan buat script yang jamnya belum diisi.
+ */
 export function reminderAt(script: Script, now = new Date()): Date | null {
-  const d = fromISO(script.date);
-  d.setHours(shootHour, 0, 0, 0);
-  const at = new Date(d.getTime() - LEAD_MINUTES * 60_000);
+  const at = new Date(pada(script.date, script.jam, shootHour).getTime() - LEAD_MINUTES * 60_000);
   return at.getTime() > now.getTime() ? at : null;
 }
 
@@ -86,19 +90,21 @@ async function syncSekarang(scripts: Script[]) {
   await Notifications.cancelAllScheduledNotificationsAsync();
 
   const now = new Date();
-  // Satu notif per HARI, bukan per script — 5 variasi satu produk nggak boleh
-  // jadi 5 dering beruntun.
-  const perDay = new Map<string, Script[]>();
+  // Satu notif per JAM SYUTING, bukan per script — 5 variasi satu produk di jam
+  // yang sama nggak boleh jadi 5 dering beruntun. Dikelompokin sama tanggal DAN
+  // jam: dua sesi di hari yang sama (pagi & sore) emang harusnya bunyi dua kali.
+  const perSesi = new Map<string, Script[]>();
   for (const s of scripts) {
     if (s.shot) continue;
     if (!reminderAt(s, now)) continue;
-    const list = perDay.get(s.date) ?? [];
+    const kunci = `${s.date}|${menitJam(s.jam) ?? shootHour * 60}`;
+    const list = perSesi.get(kunci) ?? [];
     list.push(s);
-    perDay.set(s.date, list);
+    perSesi.set(kunci, list);
   }
 
   let dipasang = 0;
-  for (const [, list] of perDay) {
+  for (const [, list] of perSesi) {
     const at = reminderAt(list[0], now);
     if (!at) continue;
     const produk = [...new Set(list.map((s) => s.produk))];

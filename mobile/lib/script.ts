@@ -2,8 +2,8 @@
  * Bentuk data script + semua turunannya. Sengaja dipisah dari store.ts: modul
  * ini nol dependensi React Native, jadi bisa dites langsung pakai node.
  */
-import { QUEST } from './config';
-import { addDays, todayISO, toISO } from './date';
+import { QUEST, REMINDER } from './config';
+import { addDays, menitJam, todayISO, toISO } from './date';
 import type { Draft } from './prompt';
 
 export type Script = Draft & {
@@ -16,17 +16,31 @@ export type Script = Draft & {
   durasi: number;
   /** 'YYYY-MM-DD' jadwal shooting */
   date: string;
+  /** 'HH:MM' jam mulai syuting. Kosong = ikut jam default di setelan. */
+  jam?: string;
+  /** 'HH:MM' jam selesai. Kosong = dianggap sejam setelah mulai. */
+  jamSelesai?: string;
+  /** id event di Kalender HP, kalau udah pernah dikirim ke sana. */
+  eventId?: string;
   /** udah direkam belum */
   shot: boolean;
   /** id foto produk di lib/image.ts. Satu foto bisa dipakai banyak script. */
   fotoId?: string;
   /** true = ditulis tangan user, bukan dari AI. */
   manual?: boolean;
+  /**
+   * Script yang ditulis BEBAS, tanpa bagian hook/alur/reveal/cta.
+   *
+   * Field sendiri, bukan numpang di `hook`: semua penampil (prompter, detail
+   * kalender, tombol Copy) ngasih LABEL per bagian, jadi script utuh yang
+   * ditumpuk ke `hook` bakal muncul dengan judul "HOOK" di atasnya — persis
+   * kerancuan yang bikin struktur ini kekunci di awal. Ada `teks` = tampilkan
+   * apa adanya; nggak ada = tampilkan per bagian.
+   */
+  teks?: string;
   /** Caption + hashtag buat postingannya. Dibikin pas diminta, bukan otomatis. */
   caption?: string;
   hashtag?: string[];
-  /** id langkah "abis upload" yang udah dicentang. Lihat LANGKAH_UPLOAD. */
-  postDone?: string[];
   /** file video hasil rekaman (cache app; aslinya udah disalin ke galeri) */
   videoUri?: string;
   /** kapan ditandai selesai direkam — dipakai quest harian & streak */
@@ -47,46 +61,32 @@ export const SECTIONS = [
   ['CTA', 'cta'],
 ] as const;
 
+/**
+ * Teks buat tombol Copy.
+ *
+ * Script yang ditulis bebas keluar APA ADANYA — tanpa label "HOOK"/"ALUR",
+ * karena user nggak pernah nulis judul-judul itu dan nempelinnya ke kolom
+ * caption TikTok bikin postingannya kelihatan hasil tempelan template.
+ */
 export const asPlainText = (s: Script) =>
-  SECTIONS.map(([label, field]) => `${label.toUpperCase()}\n${s[field]}`).join('\n\n');
+  s.teks?.trim()
+    ? s.teks.trim()
+    : SECTIONS.map(([label, field]) => `${label.toUpperCase()}\n${s[field]}`).join('\n\n');
 
 /**
- * Langkah sesudah video diupload.
+ * Script di satu hari, urut JAM syuting lalu urutan dibikin.
  *
- * Selama ini app berhenti di "video kesimpen ke galeri" — padahal beberapa menit
- * SESUDAH upload itu yang paling nentuin, dan pemula nggak tau harus ngapain.
- * Angkanya dari data publik performa konten TikTok Shop 2026, ditulis ulang jadi
- * tindakan, bukan trivia.
+ * Yang belum punya jam dianggap ada di jam default — jadi dia nyelip di posisi
+ * yang masuk akal, bukan ditumpuk di ujung daftar.
  */
-export const LANGKAH_UPLOAD = [
-  {
-    id: 'pin',
-    judul: 'Pin satu komentar',
-    isi:
-      'Review pembeli, atau jawaban buat pertanyaan yang paling sering muncul. ' +
-      'Ini tindakan 30 detik dengan efek paling gede — video dengan komentar ' +
-      'review yang di-pin konversinya sampai 2x lipat.',
-  },
-  {
-    id: 'cek',
-    judul: 'Cek performanya 24-72 jam pertama',
-    isi:
-      'Yang dilihat pertama BUKAN jumlah view, tapi berapa persen yang nonton ' +
-      'sampai habis. Di bawah 30% artinya videonya nggak disebar; di atas 50% ' +
-      'baru mulai jualan.',
-  },
-  {
-    id: 'angle',
-    judul: 'Putuskan angle-nya diterusin apa diganti',
-    isi:
-      'Kalau tuntas nontonnya rendah, yang salah 3 detik pertama — ganti ANGLE, ' +
-      'jangan ganti produk. Kalau tinggi, bikin 2 video lagi dari angle yang ' +
-      'sekeluarga sebelum pindah barang.',
-  },
-] as const;
-
 export const byDate = (scripts: Script[], date: string) =>
-  scripts.filter((s) => s.date === date).sort((a, b) => a.createdAt - b.createdAt);
+  scripts
+    .filter((s) => s.date === date)
+    .sort(
+      (a, b) =>
+        (menitJam(a.jam) ?? REMINDER.shootHour * 60) - (menitJam(b.jam) ?? REMINDER.shootHour * 60) ||
+        a.createdAt - b.createdAt,
+    );
 
 export const countsByDate = (scripts: Script[]) => {
   const m: Record<string, number> = {};

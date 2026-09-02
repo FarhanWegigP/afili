@@ -48,6 +48,44 @@ export const fmtShort = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slic
 /** "Monday" */
 export const dayName = (d: Date) => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()];
 
+/**
+ * 'HH:MM' -> menit sejak tengah malam. null = formatnya nggak kebaca.
+ *
+ * Sengaja nolak yang ngawur ketimbang balikin 0: 0 itu tengah malam, dan
+ * jadwal yang diam-diam pindah ke jam 00:00 lebih jelek daripada jadwal yang
+ * jelas-jelas kosong.
+ */
+export const menitJam = (jam?: string | null): number | null => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((jam ?? '').trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const i = Number(m[2]);
+  return h < 24 && i < 60 ? h * 60 + i : null;
+};
+
+/** Tanggal + jam jadi satu Date waktu lokal. Tanpa jam, jatuh ke `jamDefault`. */
+export const pada = (iso: string, jam: string | undefined | null, jamDefault: number) => {
+  const d = fromISO(iso);
+  const m = menitJam(jam);
+  if (m === null) d.setHours(jamDefault, 0, 0, 0);
+  else d.setHours(Math.floor(m / 60), m % 60, 0, 0);
+  return d;
+};
+
+/** "9:00" -> "09:00". Kosong kalau jamnya nggak kebaca. */
+export const fmtJam = (jam?: string | null) => {
+  const m = menitJam(jam);
+  return m === null ? '' : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+};
+
+/** 'HH:MM' + n menit, muter di tengah malam. Kosong kalau jamnya nggak kebaca. */
+export const tambahJam = (jam: string | undefined | null, menit: number) => {
+  const m = menitJam(jam);
+  if (m === null) return '';
+  const t = (m + menit + 1440) % 1440;
+  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+};
+
 export const greeting = (d = new Date()) => {
   const h = d.getHours();
   if (h < 11) return 'Selamat pagi';

@@ -58,8 +58,12 @@ function AutoInput({
   );
 }
 
-export type Isi = Pick<Script, 'hook' | 'body' | 'reveal' | 'cta'> & { visual?: string };
-export type Field = 'hook' | 'body' | 'reveal' | 'cta' | 'visual';
+export type Isi = Pick<Script, 'hook' | 'body' | 'reveal' | 'cta'> & {
+  visual?: string;
+  /** Script bebas tanpa bagian. Ada isinya = yang ini yang ditampilin. */
+  teks?: string;
+};
+export type Field = 'hook' | 'body' | 'reveal' | 'cta' | 'visual' | 'teks';
 
 /**
  * Caption + hashtag, bisa dibaca dan bisa diedit — sama persis di kartu hasil
@@ -160,6 +164,25 @@ export default function ScriptSections({
   gap?: number;
   placeholderColor?: string;
 }) {
+  /**
+   * Script yang ditulis bebas: tampilkan apa adanya, TANPA label bagian.
+   * Ini satu-satunya tempat yang perlu tau bedanya — prompter, detail kalender,
+   * dan kartu hasil semuanya lewat sini.
+   */
+  if (script.teks?.trim() || (edit && script.teks !== undefined)) {
+    return edit ? (
+      <AutoInput
+        value={script.teks ?? ''}
+        onChangeText={(v) => onChange?.('teks', v)}
+        placeholder="Tulis scriptmu di sini."
+        placeholderTextColor={placeholderColor}
+        style={[bodyStyle, inputStyle]}
+      />
+    ) : (
+      <Text style={bodyStyle}>{script.teks}</Text>
+    );
+  }
+
   // Bagian kosong disembunyiin pas cuma dibaca — script tulis-tangan boleh
   // nggak lengkap, dan judul yang ngambang tanpa isi cuma bikin kartunya
   // keliatan rusak. Pas mode edit semuanya tetap muncul biar bisa diisi.

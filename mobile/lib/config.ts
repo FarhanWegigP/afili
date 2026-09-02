@@ -59,7 +59,6 @@ export const LLM = {
   keys: keys(env.EXPO_PUBLIC_OPENAI_API_KEY),
   model: str(env.EXPO_PUBLIC_OPENAI_MODEL, 'gpt-4.1'),
   /** Dipakai kalau ada foto produk. Boleh sama sama `model`. */
-  visionModel: str(env.EXPO_PUBLIC_OPENAI_VISION_MODEL, str(env.EXPO_PUBLIC_OPENAI_MODEL, 'gpt-4.1')),
   temperature: num(env.EXPO_PUBLIC_LLM_TEMPERATURE, 1),
   timeoutMs: num(env.EXPO_PUBLIC_LLM_TIMEOUT_MS, 60_000),
   /** Minimal 1: 0 berarti nggak pernah manggil sama sekali. */
@@ -87,7 +86,8 @@ export const FORM = {
   variasi: num(env.EXPO_PUBLIC_DEFAULT_VARIASI, 3),
   durasiPilihan: nums(env.EXPO_PUBLIC_DURASI_PILIHAN, [15, 30, 45, 60]),
   variasiPilihan: nums(env.EXPO_PUBLIC_VARIASI_PILIHAN, [2, 3, 5]),
-  jadwalHari: Math.max(1, num(env.EXPO_PUBLIC_JADWAL_HARI, 7)),
+  /** Jam mulai bawaan waktu form dibuka. */
+  jamMulai: str(env.EXPO_PUBLIC_JAM_MULAI, '19:00'),
 } as const;
 
 export const IMAGE = {

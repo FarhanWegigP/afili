@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { buildAnalyzeMessages } from './analyze';
-import { buildMessages, ctaBuat, lampirGambar, premisBuat, type Message } from './prompt';
+import { buildMessages, ctaBuat, premisBuat, type Message } from './prompt';
 import { countsByDate, questPct, stats, type Script } from './script';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -60,26 +60,7 @@ for (const n of [20, 100, 400]) {
 
 // --- token per batch --------------------------------------------------------
 /** ~4 karakter per token buat teks campur Indonesia/Inggris. Kasar tapi cukup. */
-const tok = (m: Message[]) =>
-  Math.round(
-    m.reduce(
-      (n, x) =>
-        n +
-        (typeof x.content === 'string'
-          ? x.content.length
-          : x.content.reduce((k, p) => k + (p.type === 'text' ? p.text.length : 0), 0)),
-      0,
-    ) / 4,
-  );
-const punyaGambar = (m: Message[]) =>
-  m.some((x) => Array.isArray(x.content) && x.content.some((p) => p.type === 'image_url'));
-/** Gambar 768px di gpt-4.1 ~1100 token input. */
-const TOKEN_GAMBAR = 1100;
-
-const foto = () =>
-  `data:image/webp;base64,${fs
-    .readFileSync(path.join(process.cwd(), 'assets/mascots/news-char.webp'))
-    .toString('base64')}`;
+const tok = (m: Message[]) => Math.round(m.reduce((n, x) => n + x.content.length, 0) / 4);
 
 // Jumlah variasi bisa dikasih dari baris perintah: `npm run bench -- 100`.
 // Ini SATU-SATUNYA cara ngukur biaya batch gede yang aman — nol panggilan API.
@@ -87,33 +68,28 @@ const variasi = Number(process.argv[2]) || 3;
 const slots = premisBuat('Fashion', variasi);
 const ctas = ctaBuat(variasi);
 
-console.log(`\n=== token input per batch (${variasi} variasi) ===`);
-for (const pakaiGambar of [false, true]) {
-  const analyze = lampirGambar(
-    buildAnalyzeMessages('Kaos oversized', 'Fashion', 'adem, 89rb', pakaiGambar),
-    pakaiGambar ? foto() : null,
+// Foto produk SENGAJA nggak ikut ke prompt (cuma dokumentasi buat user), jadi
+// nggak ada lagi arm "pakai foto" di sini. Dulu arm itu ~50% lebih mahal:
+// fotonya kekirim ulang di tiap variasi, bukan sekali per batch.
+console.log(`
+=== token input per batch (${variasi} variasi) ===`);
+let total = tok(buildAnalyzeMessages('Kaos oversized', 'Fashion', 'adem, 89rb'));
+for (let i = 0; i < variasi; i++) {
+  total += tok(
+    buildMessages({
+      produk: 'Kaos oversized',
+      kategori: 'Fashion',
+      notes: 'adem, 89rb',
+      durasi: 30,
+      gaya: 'fun',
+      slot: slots[i],
+      sebelumnya: [],
+      ctaGaya: ctas[i],
+      grounding: 'x'.repeat(1200),
+    }),
   );
-  let total = tok(analyze) + (punyaGambar(analyze) ? TOKEN_GAMBAR : 0);
-  for (let i = 0; i < variasi; i++) {
-    const m = lampirGambar(
-      buildMessages({
-        produk: 'Kaos oversized',
-        kategori: 'Fashion',
-        notes: 'adem, 89rb',
-        durasi: 30,
-        gaya: 'fun',
-        slot: slots[i],
-        sebelumnya: [],
-        ctaGaya: ctas[i],
-        grounding: 'x'.repeat(1200),
-        adaGambar: pakaiGambar,
-      }),
-      pakaiGambar ? foto() : null,
-    );
-    total += tok(m) + (punyaGambar(m) ? TOKEN_GAMBAR : 0);
-  }
-  console.log(`  ${pakaiGambar ? 'PAKAI foto' : 'tanpa foto'} -> ~${total} token`);
 }
+console.log(`  ~${total} token`);
 
 // System prompt identik antar variasi = prompt caching OpenAI otomatis jalan
 // buat panggilan ke-2 dst. Kalau assertion ini jebol, biaya batch naik ~50%.

@@ -1,5 +1,5 @@
 /**
- * Cek cepat jalur OpenAI: teks doang, lalu teks + gambar.
+ * Cek cepat jalur OpenAI: TAHAP 1 (analisa) lalu generate.
  *
  * INI MANGGIL API BENERAN DAN KEBAYAR. Buat ngukur BIAYA atau token, pakai
  * `npm run bench -- <n>` — itu ngitung offline, nol panggilan, nol rupiah.
@@ -8,17 +8,8 @@
  *          npm run cek -- 10        (10 variasi, ~Rp 1.700)
  *          npm run cek -- 100 paksa (100 variasi, ~Rp 16.000 — sengaja dipersulit)
  */
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { analyzeProduct, generateScripts } from './llm';
 import { LLM } from './config';
-
-const foto = () => {
-  // __dirname-nya .testbuild/lib pas dijalanin, jadi dihitung dari cwd (mobile/).
-  const f = path.join(process.cwd(), 'assets', 'mascots', 'news-char.webp');
-  return `data:image/webp;base64,${fs.readFileSync(f).toString('base64')}`;
-};
 
 /**
  * Rem tangan, dipasang SEBELUM panggilan pertama — bukan di tengah main().
@@ -37,32 +28,25 @@ if (variasi > 10 && process.argv[3] !== 'paksa') {
 }
 
 async function main() {
-  console.log(`model=${LLM.model} vision=${LLM.visionModel} kunci=${LLM.keys.length}`);
+  console.log(`model=${LLM.model} kunci=${LLM.keys.length}`);
 
-  console.log('\n--- TAHAP 1 tanpa gambar ---');
+  console.log('\n--- TAHAP 1 ---');
   const p1 = await analyzeProduct('Kaos oversized katun combed 24s, 89rb', 'Fashion', 'adem, ga nerawang');
   console.log('jenis :', p1.jenis_produk);
   console.log('harga :', p1.atribut_diketahui.harga);
 
-  console.log('\n--- TAHAP 1 DENGAN gambar (boneka biru baca koran) ---');
-  const p2 = await analyzeProduct('boneka karakter', 'Home', '-', undefined, foto());
-  console.log('jenis :', p2.jenis_produk);
-  console.log('warna :', p2.atribut_diketahui.warna);
-  console.log('unggul:', p2.atribut_diketahui.keunggulan);
-
   // Lebih dari 1 variasi: yang mau dilihat justru gelombangnya — berapa detik
   // sampai kartu PERTAMA nongol, dan berapa sampai semuanya beres.
-  console.log(`\n--- generate ${variasi} script pakai gambar ---`);
+  console.log(`\n--- generate ${variasi} script ---`);
   const t0 = Date.now();
   let pertama = 0;
   const { scripts, gagal } = await generateScripts({
-    produk: 'boneka karakter biru',
-    kategori: 'Home',
-    notes: '-',
+    produk: 'Kaos oversized katun combed 24s, 89rb',
+    kategori: 'Fashion',
+    notes: 'adem, ga nerawang',
     durasi: 15,
     gaya: 'fun',
     variasi,
-    gambar: foto(),
     onScript: () => {
       pertama = pertama || Date.now() - t0;
     },

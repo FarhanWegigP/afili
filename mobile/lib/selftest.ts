@@ -4,27 +4,30 @@
  */
 import assert from 'node:assert/strict';
 
-import { addDays, fmtLong, fromISO, monthGrid, startOfWeek, todayISO, toISO, weekOf } from './date';
+import { addDays, fmtJam, fmtLong, fromISO, menitJam, monthGrid, pada, startOfWeek, tambahJam, todayISO, toISO, weekOf } from './date';
 import {
   ambilScript,
   buildMessages,
   isValid,
+  kategoriDef,
   kataRobot,
   loadToneCard,
   PREMIS,
   premisBuat,
   premisKolam,
 } from './prompt';
-import { groundingBlock, parsePaham } from './analyze';
+import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
+import { EDGE, swipeBack } from '../navigation';
 import { clampBox, defaultBox, MIN_H, MIN_W } from './prompterBox';
 import {
   dailyQuest,
   nextToRecord,
   questPct,
   SECTIONS,
+  asPlainText,
   stats,
   STREAK_MILESTONE,
   streakOf,
@@ -79,25 +82,45 @@ assert.ok(grid.filter((d) => d.getMonth() === 4).length === 31);
 assert.equal(toISO(addDays(fromISO('2026-12-31'), 1)), '2027-01-01');
 assert.equal(toISO(addDays(fromISO('2026-03-01'), -1)), '2026-02-28');
 
+// --- jam syuting -----------------------------------------------------------
+// Jam yang ngawur HARUS jadi null, bukan 0. 0 itu tengah malam, dan jadwal yang
+// diam-diam pindah ke 00:00 lebih jelek daripada jadwal yang jelas kosong.
+assert.equal(menitJam('14:00'), 840);
+assert.equal(menitJam('9:05'), 545);
+assert.equal(menitJam('23:59'), 1439);
+assert.equal(menitJam(undefined), null);
+assert.equal(menitJam(''), null);
+assert.equal(menitJam('24:00'), null, 'jam 24 nggak ada');
+assert.equal(menitJam('12:60'), null, 'menit 60 nggak ada');
+assert.equal(menitJam('siang'), null);
+assert.equal(fmtJam('9:05'), '09:05');
+assert.equal(fmtJam('ngawur'), '');
+
+// Tanggal + jam digabung di waktu LOKAL. Ini jalur yang nentuin kapan notif
+// bunyi, jadi salah zona waktu di sini = pengingat meleset berjam-jam.
+const sesi = pada('2026-09-02', '14:30', 19);
+assert.equal(sesi.getHours(), 14);
+assert.equal(sesi.getMinutes(), 30);
+assert.equal(toISO(sesi), '2026-09-02');
+// Tanpa jam -> jatuh ke setelan default, menitnya nol.
+const bawaan = pada('2026-09-02', undefined, 19);
+assert.equal(bawaan.getHours(), 19);
+assert.equal(bawaan.getMinutes(), 0);
+// Jam ngawur diperlakukan sama kayak kosong, bukan jadi tengah malam.
+assert.equal(pada('2026-09-02', '25:00', 19).getHours(), 19);
+
+// Jam selesai bawaan = sejam sesudah mulai, dan MUTER di tengah malam — jam
+// 23:30 + 60 itu 00:30, bukan 24:30 yang nggak ada.
+assert.equal(tambahJam('14:00', 60), '15:00');
+assert.equal(tambahJam('23:30', 60), '00:30');
+assert.equal(tambahJam('00:15', -30), '23:45');
+assert.equal(tambahJam('ngawur', 60), '');
+
 // --- prompt ----------------------------------------------------------------
 // Premis kategori lain nggak boleh bocor: "Ketiak Kuning" ke blender itu ngawur.
 assert.ok(premisBuat('Skincare', 8).every((p) => p[0] === 'umum' || p[0] === 'skincare'));
 assert.ok(premisBuat('Fashion', 8).every((p) => p[0] === 'umum' || p[0] === 'fashion'));
-// Angle yang dipilih user dipakai duluan, urutannya dijaga, sisanya diisi acak.
-const pilih = premisBuat('Fashion', 3, ['Uji Cuci', 'Panas Kota']);
-assert.equal(pilih[0][1], 'Uji Cuci');
-assert.equal(pilih[1][1], 'Panas Kota');
-assert.equal(pilih.length, 3);
-assert.equal(new Set(pilih.map((p) => p[1])).size, 3, 'slot sisa nggak boleh ngulang pilihan');
-// Minta lebih banyak angle dari jumlah variasi: dipotong, bukan bikin slot lebih.
-assert.equal(premisBuat('Fashion', 2, ['Uji Cuci', 'Panas Kota', 'Badan Kurus']).length, 2);
-// Angle dari kategori lain diabaikan, bukan bikin script ngawur.
-assert.ok(
-  premisBuat('Skincare', 2, ['Ketiak Kuning']).every((p) => p[0] === 'umum' || p[0] === 'skincare'),
-);
-// Nama yang nggak ada tinggal dilewat.
-assert.equal(premisBuat('Fashion', 2, ['Angle Karangan']).length, 2);
-// Kolom pemilih: isinya cuma premis yang sah buat kategori itu.
+// Kolam per kategori: isinya cuma premis yang sah buat kategori itu.
 assert.ok(premisKolam('F&B').every((p) => p[0] === 'umum' || p[0] === 'f&b'));
 assert.ok(premisKolam('Fashion').length >= 14);
 
@@ -139,6 +162,37 @@ assert.ok(isValid(lengkap));
 assert.ok(!isValid({ ...lengkap, cta: '   ' }));
 assert.ok(!isValid({ ...lengkap, premis: '' }));
 
+// --- kategori ketikan sendiri ----------------------------------------------
+// Lima kategori bawaan nggak nutupin semua barang, jadi user boleh ngetik
+// sendiri. Yang dijaga di sini: kategori ketikan itu nyampe ke MODEL, bukan cuma
+// kesimpen di kartu — dan nggak bikin jalur prompt-nya mati.
+const KUSTOM = 'stik golf';
+
+// Nggak ada premis bertag buat kategori ini -> jatuh ke 6 premis 'umum', bukan
+// nol. Nol berarti generate-nya langsung nolak sebelum manggil model.
+assert.equal(premisKolam(KUSTOM).length, 6);
+assert.equal(premisBuat(KUSTOM, 3).length, 3);
+
+// Arahan kategori punya jawaban buat yang nggak dikenal, dan bukan punya
+// kategori lain yang kebetulan kepilih.
+assert.ok(kategoriDef(KUSTOM).length > 20);
+assert.notEqual(kategoriDef(KUSTOM), kategoriDef('Fashion'));
+
+// Yang paling penting: kata yang diketik user muncul di dua prompt yang dikirim.
+const pesanKustom = buildMessages({
+  produk: 'Stik golf iron',
+  kategori: KUSTOM,
+  notes: '',
+  durasi: 30,
+  gaya: 'fun',
+  slot: premisBuat(KUSTOM, 1)[0],
+  sebelumnya: [],
+  ctaGaya: 'ajakan langsung dan pendek, maksimal 6 kata',
+});
+assert.ok(String(pesanKustom[1].content).includes(KUSTOM), 'kategori ketikan hilang di prompt generator');
+const pesanAnalisa = buildAnalyzeMessages('Stik golf iron', KUSTOM, '');
+assert.ok(String(pesanAnalisa[1].content).includes(KUSTOM), 'kategori ketikan hilang di prompt analisa');
+
 // --- store -----------------------------------------------------------------
 const mk = (over: Partial<Script>): Script => ({
   ...lengkap,
@@ -152,6 +206,16 @@ const mk = (over: Partial<Script>): Script => ({
   createdAt: Date.now(),
   ...over,
 });
+
+// Script yang ditulis bebas: Copy keluarin teksnya APA ADANYA, tanpa label
+// "HOOK"/"ALUR" — kalau label ikut kebawa, yang ditempel ke TikTok jadi ada
+// judul bagian yang nggak pernah user tulis.
+const berlabel = mk({});
+const bebas = mk({ teks: 'Gue tuh capek banget.\n\nEh ternyata enak.' });
+assert.equal(asPlainText(bebas), 'Gue tuh capek banget.\n\nEh ternyata enak.');
+assert.ok(!asPlainText(bebas).includes('HOOK'));
+// Yang kesimpen per bagian tetap keluar per bagian — script lama nggak boleh rusak.
+assert.ok(asPlainText(berlabel).includes('HOOK'));
 
 // Tiap bagian yang ditampilkan harus ada field-nya di Script.
 for (const [, field] of SECTIONS) assert.ok(field in lengkap, `field '${field}' nggak ada di Script`);
@@ -361,5 +425,30 @@ assert.ok(minta.includes('"hashtag":['), 'skema JSON wajib minta hashtag');
 const c = parseCaption({ caption: '  Nyobain ini dulu.  ', hashtag: ['#KaosPolos', 'kaos polos', 'kaospolos', ''] });
 assert.equal(c.caption, 'Nyobain ini dulu.');
 assert.deepEqual(c.hashtag, ['kaospolos']);
+
+// --- swipe balik -----------------------------------------------------------
+// Gesture ini nempel di ATAS semua layar lewat fase capture, jadi kalau
+// predikatnya kelewat longgar yang rusak bukan tombol back — tapi scroll di
+// seluruh app, dan itu nggak bakal kelihatan sebagai error.
+/** `mulai` = di mana jarinya nyentuh layar; PanResponder cuma ngasih moveX & dx. */
+const geser = (mulai: number, dx: number, dy: number) =>
+  swipeBack({ moveX: mulai + dx, dx, dy });
+
+// Dari tepi kiri, mendatar, cukup jauh -> back.
+assert.equal(geser(6, 60, 4), true);
+// Pas di batas zona tepi masih kehitung luar — biar batasnya nggak samar.
+assert.equal(geser(EDGE - 1, 60, 4), true);
+assert.equal(geser(EDGE, 60, 4), false);
+// Mulai dari tengah layar (geser konten, bukan dari tepi) -> bukan back.
+assert.equal(geser(300, 60, 4), false);
+// Dari tepi tapi ditarik ke KIRI -> bukan back.
+assert.equal(geser(6, -60, 4), false);
+// Scroll ke bawah yang sedikit mleyot ke samping -> bukan back, ini yang paling
+// gampang kecolongan: semua layar isinya ScrollView.
+assert.equal(geser(6, 20, 90), false);
+// Tap yang jarinya goyang 3pt -> bukan back.
+assert.equal(geser(6, 3, 1), false);
+// Diagonal tapi mendatarnya dominan (2x) -> tetap back.
+assert.equal(geser(6, 50, 20), true);
 
 console.log('selftest OK');

@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Preview, { type Trim } from '../components/Preview';
 import ScriptSections from '../components/ScriptSections';
 import { StrokeIcon } from '../components/icons';
-import { fmtShort, fromISO } from '../lib/date';
+import { fmtLong, fmtShort, fromISO, todayISO } from '../lib/date';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, toneLabel } from '../lib/options';
 import {
   clampBox,
@@ -38,7 +38,7 @@ import {
 } from '../lib/prompterBox';
 import { nextToRecord, updateScript, useStore, type Script } from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, RADIUS, S } from '../theme';
+import { FONT, GUTTER, RADIUS, S, TAP } from '../theme';
 
 /** Knob kalibrasi: durasi script itu target, kecepatan baca orang beda-beda. */
 const KECEPATAN = [
@@ -54,10 +54,36 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
   const { scripts } = useStore();
 
-  // Antrean = semua yang belum direkam, diurut sama logika "paling mendesak".
-  // Yang dibuka lewat scriptId ditaruh paling depan biar swipe-nya masuk akal.
+  const belumSemua = useMemo(() => scripts.filter((s) => !s.shot), [scripts]);
+
+  /** Tanggal yang masih punya script belum direkam + jumlahnya, urut maju. */
+  const hariAda = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const s of belumSemua) n[s.date] = (n[s.date] ?? 0) + 1;
+    return Object.entries(n).sort(([a], [b]) => a.localeCompare(b));
+  }, [belumSemua]);
+
+  /**
+   * Hari yang lagi dibuka. Prompter cuma nampilin script HARI INI SAJA — dulu
+   * semua tanggal digabung jadi satu antrean panjang, dan pas syuting kamu
+   * nggak pernah butuh script minggu depan nyempil di antara punya hari ini.
+   */
+  const [tanggal, setTanggal] = useState(() => {
+    const pin = nav.params.scriptId ? scripts.find((s) => s.id === nav.params.scriptId) : undefined;
+    return pin?.date ?? nextToRecord(scripts.filter((s) => !s.shot))?.date ?? todayISO();
+  });
+  const [pilihHari, setPilihHari] = useState(false);
+  /** Mode ubah teks langsung di depan kamera. */
+  const [ubah, setUbah] = useState(false);
+  /** Rekaman lagi dijeda, dan apakah kameranya emang sanggup dijeda. */
+  const [jeda, setJeda] = useState(false);
+  const [bisaJeda, setBisaJeda] = useState(false);
+
+  // Antrean = yang belum direkam DI HARI ITU, diurut sama logika "paling
+  // mendesak". Yang dibuka lewat scriptId ditaruh paling depan biar swipe-nya
+  // masuk akal.
   const antrean = useMemo(() => {
-    const belum = scripts.filter((s) => !s.shot);
+    const belum = belumSemua.filter((s) => s.date === tanggal);
     const urut: Script[] = [];
     let sisa = [...belum];
     while (sisa.length) {
@@ -67,13 +93,35 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       sisa = sisa.filter((s) => s.id !== next.id);
     }
     const pinned = nav.params.scriptId
-      ? scripts.find((s) => s.id === nav.params.scriptId)
+      ? belum.find((s) => s.id === nav.params.scriptId)
       : undefined;
     if (!pinned) return urut;
     return [pinned, ...urut.filter((s) => s.id !== pinned.id)];
-  }, [scripts, nav.params.scriptId]);
+  }, [belumSemua, tanggal, nav.params.scriptId]);
 
   const [index, setIndex] = useState(0);
+  const listRef = useRef<FlatList<Script>>(null);
+  // Ganti hari = balik ke script pertama. FlatList nggak reset sendiri waktu
+  // datanya ganti — tanpa ini dia nyangkut di posisi gulir hari sebelumnya
+  // sementara `index` udah 0, jadi teks dan titik posisinya beda cerita.
+  useEffect(() => {
+    setIndex(0);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [tanggal]);
+
+  /**
+   * Hari yang lagi dibuka udah habis direkam? Pindah ke hari berikutnya yang
+   * masih ada isinya.
+   *
+   * Tanpa ini layarnya jadi buntu: begitu antreannya kosong, seluruh layar
+   * diganti "nggak ada script" — pemilih harinya ikut ilang, padahal hari lain
+   * masih ada. Mesti keluar-masuk lagi cuma buat lanjut.
+   */
+  useEffect(() => {
+    if (antrean.length || !belumSemua.length) return;
+    const lanjut = nextToRecord(belumSemua)?.date;
+    if (lanjut && lanjut !== tanggal) setTanggal(lanjut);
+  }, [antrean.length, belumSemua, tanggal]);
   const script: Script | undefined = antrean[Math.min(index, antrean.length - 1)];
 
   const [cameraPerm, requestCameraPerm] = useCameraPermissions();
@@ -111,11 +159,29 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    */
   const [angkatY, setAngkatY] = useState(0);
   const barisRef = useRef<View>(null);
+  /**
+   * Sama persis alasannya buat panel prompter waktu lagi mode ubah: kotak isian
+   * yang lagi diketik nggak boleh ketutupan keyboard. Diukur, bukan ditebak —
+   * panelnya bisa ditaruh user di mana aja, jadi seberapa dalam dia ketutupan
+   * beda-beda tiap kali.
+   */
+  const [angkatPanel, setAngkatPanel] = useState(0);
+  const panelRef = useRef<View>(null);
   useEffect(() => {
     // Diukur, bukan dihitung dari tinggi keyboard: posisi baris ini gantung ke
     // safe area, tinggi hint di bawahnya, dan tinggi chip yang ikut ukuran font.
     // `screenY` = tepi ATAS keyboard, udah dalam koordinat layar.
-    const naik = (e: { endCoordinates: { screenY: number } }) =>
+    const naikPanel = (e: { endCoordinates: { screenY: number } }) => {
+      if (!kini.current.ubah) return;
+      panelRef.current?.measureInWindow((_x, y, _w, h) => {
+        setAngkatPanel((lama) =>
+          Math.max(0, y + h + lama - e.endCoordinates.screenY + S.md),
+        );
+      });
+    };
+
+    const naik = (e: { endCoordinates: { screenY: number } }) => {
+      naikPanel(e);
       barisRef.current?.measureInWindow((_x, y, _w, h) => {
         // `lama` ditambahin balik karena yang keukur itu posisi SEKARANG, yang
         // udah kegeser sejauh itu. Di iOS 'Will' dan 'Did' dua-duanya nyala:
@@ -123,13 +189,20 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
         // lagi ke bawah keyboard. Dengan ini hasilnya sama berapa kali pun.
         setAngkatY((lama) => Math.max(0, y + h + lama - e.endCoordinates.screenY + S.md));
       });
+    };
     // 'Will' di iOS biar geraknya barengan sama keyboardnya; Android nggak punya
     // event itu dan jatuh ke 'Did'.
     const ev = [
       Keyboard.addListener('keyboardWillShow', naik),
       Keyboard.addListener('keyboardDidShow', naik),
-      Keyboard.addListener('keyboardWillHide', () => setAngkatY(0)),
-      Keyboard.addListener('keyboardDidHide', () => setAngkatY(0)),
+      Keyboard.addListener('keyboardWillHide', () => {
+        setAngkatY(0);
+        setAngkatPanel(0);
+      }),
+      Keyboard.addListener('keyboardDidHide', () => {
+        setAngkatY(0);
+        setAngkatPanel(0);
+      }),
     ];
     return () => ev.forEach((e) => e.remove());
   }, []);
@@ -234,6 +307,78 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     timer.current = null;
   };
 
+  /**
+   * Jam rekaman dipecah jadi "yang udah kekumpul" + "yang lagi jalan". Versi
+   * lama ngitung dari satu titik mulai, dan begitu ada jeda angkanya jalan terus
+   * padahal videonya berhenti.
+   */
+  const terkumpul = useRef(0);
+  const sejak = useRef(0);
+  const mulaiTimer = () => {
+    sejak.current = Date.now();
+    timer.current = setInterval(
+      () => setElapsed(terkumpul.current + (Date.now() - sejak.current) / 1000),
+      250,
+    );
+  };
+  const jedaTimer = () => {
+    terkumpul.current += (Date.now() - sejak.current) / 1000;
+    stopTimer();
+    setElapsed(terkumpul.current);
+  };
+
+  /**
+   * Nilai yang dibaca gesture & animasi. Lewat ref, bukan lewat deps: dua-duanya
+   * dibikin sekali dan nggak boleh ke-rebuild di tengah jari nempel.
+   */
+  const kini = useRef({ jarak: 0, rekam: false, jeda: false, ubah: false, durasi: 0, speed: 1 });
+  /** Posisi gulungan sekarang (negatif = udah turun sejauh itu). */
+  const posisi = useRef(0);
+  const awal = useRef(0);
+
+  /** Terusin gulungan otomatis dari posisi sekarang sampai habis. */
+  const lanjutGulung = () => {
+    const { jarak, durasi, speed } = kini.current;
+    const sisa = jarak + posisi.current;
+    if (jarak <= 0 || sisa <= 0) return;
+    Animated.timing(scroll, {
+      toValue: -jarak,
+      // Sisa jarak dibagi jarak total: kecepatan bacanya tetap sama walau
+      // gulungannya udah ditarik tangan ke tengah-tengah.
+      duration: ((sisa / jarak) * durasi * 1000) / speed,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  /**
+   * Gulung teks pakai tangan. CAPTURE + syarat "geraknya dominan tegak" biar
+   * nggak rebutan sama swipe kiri-kanan ganti script yang ada di area yang sama.
+   */
+  const gulungPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) =>
+        !kini.current.ubah && Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 2,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        // stopAnimation ngasih posisi terakhir yang beneran kepasang di layar —
+        // satu-satunya cara baca nilai animasi yang jalan di sisi native.
+        scroll.stopAnimation((v) => {
+          posisi.current = v;
+          awal.current = v;
+        });
+      },
+      onPanResponderMove: (_e, g) => {
+        const v = Math.min(0, Math.max(-kini.current.jarak, awal.current + g.dy));
+        posisi.current = v;
+        scroll.setValue(v);
+      },
+      onPanResponderRelease: () => {
+        if (kini.current.rekam && !kini.current.jeda) lanjutGulung();
+      },
+    }),
+  ).current;
+
   useEffect(
     () => () => {
       stopTimer();
@@ -313,9 +458,11 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     setElapsed(0);
     setRecording(true);
 
-    const t0 = Date.now();
-    timer.current = setInterval(() => setElapsed((Date.now() - t0) / 1000), 250);
+    terkumpul.current = 0;
+    setJeda(false);
+    mulaiTimer();
 
+    posisi.current = 0;
     scroll.setValue(0);
     if (jarak > 0) {
       Animated.timing(scroll, {
@@ -337,6 +484,36 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       stopTimer();
       scroll.stopAnimation();
       setRecording(false);
+      setJeda(false);
+    }
+  };
+
+  /**
+   * Jeda/lanjut rekaman. `toggleRecordingAsync` cuma ada di sebagian HP (di iOS
+   * baru dari iOS 18), makanya tombolnya nggak dipasang sebelum kameranya bilang
+   * sanggup — lihat `onCameraReady`. Tombol yang keliatan tapi nggak ngapa-ngapain
+   * lebih jelek daripada tombol yang nggak ada.
+   */
+  const toggleJeda = async () => {
+    if (!recording || !bisaJeda) return;
+    try {
+      await cameraRef.current?.toggleRecordingAsync();
+    } catch {
+      setError('Kameranya nggak bisa dijeda di HP ini.');
+      return;
+    }
+    if (jeda) {
+      mulaiTimer();
+      lanjutGulung();
+      setJeda(false);
+    } else {
+      jedaTimer();
+      // Gulungan ikut berhenti di tempat, dan posisinya dicatat biar pas
+      // dilanjutin dia nerusin dari situ, bukan ngulang dari atas.
+      scroll.stopAnimation((v) => {
+        posisi.current = v;
+      });
+      setJeda(true);
     }
   };
 
@@ -370,13 +547,23 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   };
 
   const durasiTake = durasi || script.durasi;
+  // Disegerin tiap render buat gesture & animasi yang dibikin sekali di atas.
+  kini.current = { jarak, rekam: recording, jeda, ubah, durasi: durasiTake, speed };
   const lewatTarget = elapsed > durasiTake;
   /** Cuma diangkat pas emang lagi ngetik angka custom. */
   const angkat = customOn ? angkatY : 0;
 
   return (
     <View style={styles.screen}>
-      <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} mode="video" facing={facing} />
+      <CameraView
+        ref={cameraRef}
+        style={StyleSheet.absoluteFill}
+        mode="video"
+        facing={facing}
+        onCameraReady={() =>
+          setBisaJeda(!!cameraRef.current?.getSupportedFeatures().toggleRecordingAsyncAvailable)
+        }
+      />
 
       <View style={[styles.overlay, { paddingTop: insets.top + S.sm, paddingBottom: insets.bottom + S.md }]}>
         {/* Bar atas: back · sumber script · timer */}
@@ -389,14 +576,24 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             <StrokeIcon name="close" size={20} color="#fff" />
           </Pressable>
 
-          <View style={styles.source}>
+          {/* Ketuk = ganti hari. Ditaruh di judul, bukan tombol terpisah:
+              di depan kamera makin sedikit tombol makin bagus, dan yang lagi
+              dilihat user emang barisan ini. Dikunci pas lagi ngerekam. */}
+          <Pressable
+            style={styles.source}
+            hitSlop={6}
+            disabled={recording}
+            onPress={() => setPilihHari((v) => !v)}
+          >
             <Text style={styles.sourceTitle} numberOfLines={1}>
               {script.produk}
             </Text>
             <Text style={styles.sourceMeta} numberOfLines={1}>
-              {script.premis} · {toneLabel(script.tone)} · {fmtShort(fromISO(script.date))}
+              {fmtShort(fromISO(tanggal))} · {index + 1}/{antrean.length} ·{' '}
+              {toneLabel(script.tone)}
+              {recording ? '' : ' · ganti hari'}
             </Text>
-          </View>
+          </Pressable>
 
           <View style={[styles.timer, recording && styles.timerOn, lewatTarget && styles.timerOver]}>
             {recording ? <View style={styles.recDot} /> : null}
@@ -405,6 +602,28 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             </Text>
           </View>
         </View>
+
+        {pilihHari ? (
+          <View style={styles.hariSheet}>
+            {hariAda.length ? (
+              hariAda.map(([iso, n]) => (
+                <Pressable
+                  key={iso}
+                  style={[styles.hariItem, iso === tanggal && styles.hariItemOn]}
+                  onPress={() => {
+                    setTanggal(iso);
+                    setPilihHari(false);
+                  }}
+                >
+                  <Text style={styles.hariText}>{fmtLong(fromISO(iso))}</Text>
+                  <Text style={styles.hariCount}>{n} script</Text>
+                </Pressable>
+              ))
+            ) : (
+              <Text style={styles.hariKosong}>Semua script udah direkam.</Text>
+            )}
+          </View>
+        ) : null}
 
         {/* Panggung prompter: panel melayang di dalam sini, bisa digeser & di-resize */}
         <View
@@ -416,9 +635,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
         >
           {stage ? (
             <Animated.View
+              ref={panelRef}
               style={[
                 styles.panel,
                 { left: pos.x, top: pos.y, width: size.x, height: size.y },
+                // translateY, bukan ngubah `top`: posisi panel yang diatur user
+                // disimpan ke disk, dan angkatan gara-gara keyboard itu cuma
+                // sementara — nggak boleh ikut ke-save.
+                angkatPanel ? { transform: [{ translateY: -angkatPanel }] } : null,
               ]}
             >
               {/* Pegangan geser. Sengaja bar tersendiri, bukan seluruh panel:
@@ -428,13 +652,43 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 <View style={styles.gripBar} />
               </View>
 
-              <View style={styles.panelBody} onLayout={(e) => setViewH(e.nativeEvent.layout.height)}>
+              {/* Tombol ubah teks. Di pojok kanan-ATAS, sejajar sama pegangan
+                  ubah-ukuran di kanan-bawah — dua sudut yang sama-sama nggak
+                  kepakai teks. Dikunci pas ngerekam. */}
+              <Pressable
+                style={[styles.ubahBtn, ubah && styles.ubahBtnOn]}
+                hitSlop={8}
+                disabled={recording}
+                onPress={() =>
+                  setUbah((v) => {
+                    if (v) {
+                      Keyboard.dismiss();
+                      setAngkatPanel(0);
+                    }
+                    return !v;
+                  })
+                }
+              >
+                <StrokeIcon
+                  name={ubah ? 'check' : 'pencil'}
+                  size={15}
+                  color={recording ? '#8b8b8b' : '#fff'}
+                  strokeWidth={2}
+                />
+              </Pressable>
+
+              <View
+                style={styles.panelBody}
+                onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
+                {...gulungPan.panHandlers}
+              >
                 <FlatList
+                  ref={listRef}
                   data={antrean}
                   keyExtractor={(s) => s.id}
                   horizontal
                   pagingEnabled
-                  scrollEnabled={!recording}
+                  scrollEnabled={!recording && !ubah}
                   showsHorizontalScrollIndicator={false}
                   getItemLayout={(_, i) => ({ length: box.w, offset: box.w * i, index: i })}
                   onMomentumScrollEnd={(e) => {
@@ -460,8 +714,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                             nggak ada judul nyantol tanpa isi di depan kamera. */}
                         <ScriptSections
                           script={item}
+                          // Cuma halaman yang lagi dilihat yang bisa diketik —
+                          // halaman tetangga ikut ke-mount, dan kotak isian yang
+                          // nggak keliatan cuma bikin rebutan fokus.
+                          edit={ubah && i === index}
+                          onChange={(field, value) => updateScript(item.id, { [field]: value })}
                           labelStyle={styles.blokLabel}
                           bodyStyle={styles.blokBody}
+                          inputStyle={styles.blokInput}
                           visualStyle={styles.visual}
                           gap={S.xl}
                         />
@@ -584,7 +844,11 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             {/* Slot "saved video" dari board. Nggak nampilin thumbnail asli —
                 bikin thumbnail video butuh dependensi sendiri; ini nunjukin
                 jumlah rekaman sesi ini dan bawa ke jadwalnya. */}
-            {jumlahRekaman ? (
+            {recording && bisaJeda ? (
+              <Pressable style={[styles.roundBtn, jeda && styles.jedaOn]} hitSlop={8} onPress={toggleJeda}>
+                <Text style={[styles.jedaText, jeda && styles.jedaTextOn]}>{jeda ? '▶' : 'II'}</Text>
+              </Pressable>
+            ) : jumlahRekaman ? (
               <Pressable
                 style={styles.thumb}
                 onPress={() => nav.select('calendar', { date: script.date, scriptId: script.id })}
@@ -612,8 +876,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
         </View>
 
         <Text style={styles.hint}>
-          {recording
-            ? `Otomatis berhenti di ${durasiTake} detik. Tekan lagi buat stop lebih awal.`
+          {jeda
+            ? 'Dijeda. Tekan ▶ buat lanjut — videonya nyambung jadi satu file.'
+            : recording
+            ? `Otomatis berhenti di ${durasiTake} detik. Tekan lagi buat stop lebih awal.${
+                bisaJeda ? ' Tombol II buat jeda.' : ''
+              }`
+            : ubah
+            ? 'Lagi mode ubah: ketik langsung di teksnya, tersimpan otomatis. Tekan ✓ buat selesai.'
             : antrean.length > 1
               ? `Swipe teks = ganti script (${index + 1}/${antrean.length}) · tarik gagang atas buat geser, pojok kanan-bawah buat ubah ukuran`
               : 'Tarik gagang atas buat geser panelnya, pojok kanan-bawah buat ubah ukuran.'}
@@ -684,6 +954,41 @@ const styles = StyleSheet.create({
   source: { flex: 1, alignItems: 'center' },
   sourceTitle: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
   sourceMeta: { fontFamily: FONT.medium, fontSize: 11, color: 'rgba(255,255,255,.65)', marginTop: 1 },
+  /** Daftar hari, nempel persis di bawah bar atas. Absolut biar munculnya nggak
+   *  ngedorong panggung prompter — ukuran panel yang udah diatur user harus tetap. */
+  hariSheet: {
+    position: 'absolute',
+    top: 92,
+    alignSelf: 'center',
+    minWidth: 220,
+    maxWidth: '86%',
+    backgroundColor: 'rgba(20,20,22,.94)',
+    borderRadius: RADIUS.panel,
+    paddingVertical: S.sm,
+    paddingHorizontal: S.sm,
+    gap: 2,
+    zIndex: 5,
+  },
+  hariItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: S.lg,
+    minHeight: TAP,
+    paddingHorizontal: S.md,
+    borderRadius: RADIUS.chip,
+  },
+  hariItemOn: { backgroundColor: 'rgba(255,255,255,.16)' },
+  hariText: { fontFamily: FONT.bold, fontSize: 14.5, color: '#fff' },
+  hariCount: { fontFamily: FONT.medium, fontSize: 12.5, color: 'rgba(255,255,255,.6)' },
+  hariKosong: {
+    fontFamily: FONT.medium,
+    fontSize: 13,
+    color: 'rgba(255,255,255,.7)',
+    paddingHorizontal: S.md,
+    paddingVertical: S.sm,
+  },
+
   timer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -711,6 +1016,33 @@ const styles = StyleSheet.create({
   gripBar: { width: 44, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,.45)' },
   panelBody: { flex: 1 },
   page: { flex: 1, paddingHorizontal: S.lg + 2, paddingTop: S.sm },
+  /** Tombol ubah teks: pojok kanan-atas panel, seukuran pegangan resize. */
+  ubahBtn: {
+    position: 'absolute',
+    right: 6,
+    top: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,.16)',
+    zIndex: 3,
+  },
+  ubahBtnOn: { backgroundColor: 'rgba(90,190,120,.85)' },
+  /** Kotak isian pas mode ubah — tipis aja, teksnya tetap yang paling kebaca. */
+  blokInput: {
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,.35)',
+    borderRadius: RADIUS.chip - 6,
+    backgroundColor: 'rgba(255,255,255,.08)',
+    paddingHorizontal: S.sm,
+    paddingVertical: S.xs,
+  },
+  jedaOn: { backgroundColor: 'rgba(255,255,255,.9)' },
+  jedaText: { fontFamily: FONT.extrabold, fontSize: 14, letterSpacing: 1, color: '#fff' },
+  jedaTextOn: { color: '#16181c', letterSpacing: 0 },
+
   resize: {
     position: 'absolute',
     right: 0,

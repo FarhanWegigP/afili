@@ -16,7 +16,6 @@ import {
   ctaBuat,
   isValid,
   kataRobot,
-  lampirGambar,
   premisBuat,
   type Draft,
   type Message,
@@ -56,7 +55,7 @@ const tidur = (ms: number, signal?: AbortSignal) =>
   });
 
 /** Model bisa nggantung. Tanpa batas ini user cuma liat spinner selamanya. */
-async function fetchKey(key: string, messages: Message[], vision: boolean, signal?: AbortSignal) {
+async function fetchKey(key: string, messages: Message[], signal?: AbortSignal) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), LLM.timeoutMs);
   const relay = () => ctrl.abort();
@@ -66,7 +65,7 @@ async function fetchKey(key: string, messages: Message[], vision: boolean, signa
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: vision ? LLM.visionModel : LLM.model,
+        model: LLM.model,
         messages,
         temperature: LLM.temperature,
         response_format: { type: 'json_object' },
@@ -79,10 +78,6 @@ async function fetchKey(key: string, messages: Message[], vision: boolean, signa
   }
 }
 
-/** Ada gambar di salah satu pesan? Nentuin model mana yang dipakai. */
-const punyaGambar = (m: Message[]) =>
-  m.some((x) => Array.isArray(x.content) && x.content.some((p) => p.type === 'image_url'));
-
 /** Detik yang OpenAI minta lewat header, kalau dia ngasih tau. */
 const retryAfter = (res: Response) => {
   const h = Number(res.headers.get('retry-after'));
@@ -93,14 +88,13 @@ async function sekaliJalan(
   messages: Message[],
   signal?: AbortSignal,
 ): Promise<{ data: unknown }> {
-  const vision = punyaGambar(messages);
   let last = '';
   let putus = false;
   let saran = 0;
   for (const key of LLM.keys) {
     let res: Response;
     try {
-      res = await fetchKey(key, messages, vision, signal);
+      res = await fetchKey(key, messages, signal);
     } catch (e) {
       if (signal?.aborted) throw e;
       // Timeout / jaringan putus: kunci berikutnya masih layak dicoba.
@@ -196,19 +190,14 @@ export async function generateV3(a: V3Args & { signal?: AbortSignal }): Promise<
   throw new LlmError('Model balikin script yang nggak lengkap.');
 }
 
-/**
- * TAHAP 1: sekali per batch, hasilnya dipakai semua variasi.
- * `gambar` = data URL foto produk (opsional).
- */
+/** TAHAP 1: sekali per batch, hasilnya dipakai semua variasi. */
 export async function analyzeProduct(
   produk: string,
   kategori: string,
   notes: string,
   signal?: AbortSignal,
-  gambar?: string | null,
 ): Promise<Paham> {
-  const msgs = lampirGambar(buildAnalyzeMessages(produk, kategori, notes, !!gambar), gambar);
-  return parsePaham(await callJson(msgs, signal), kategori);
+  return parsePaham(await callJson(buildAnalyzeMessages(produk, kategori, notes), signal), kategori);
 }
 
 export type GenerateArgs = {
@@ -227,10 +216,6 @@ export type GenerateArgs = {
   tanpaGrounding?: boolean;
   /** Hasil analyze yang udah dipanggil duluan sama layar — biar nggak dobel. */
   paham?: Paham;
-  /** Foto produk sebagai data URL (`data:image/jpeg;base64,...`). */
-  gambar?: string | null;
-  /** Nama premis yang sengaja dipilih user. Kosong = biar diacak. */
-  angle?: string[];
 };
 
 /**
@@ -263,11 +248,9 @@ export async function generateScripts({
   signal,
   tanpaGrounding,
   paham: pahamAwal,
-  gambar,
-  angle,
 }: GenerateArgs): Promise<{ scripts: Draft[]; gagal?: string; paham?: Paham }> {
   if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
-  const slots = premisBuat(kategori, variasi, angle ?? []);
+  const slots = premisBuat(kategori, variasi);
   if (!slots.length) throw new LlmError('Nggak ada premis buat kategori ini.');
   const ctas = ctaBuat(slots.length);
 
@@ -277,7 +260,7 @@ export async function generateScripts({
   let grounding: string | undefined;
   if (!tanpaGrounding) {
     try {
-      paham = paham ?? (await analyzeProduct(produk, kategori, notes, signal, gambar));
+      paham = paham ?? (await analyzeProduct(produk, kategori, notes, signal));
       grounding = groundingBlock(paham);
     } catch (e) {
       if (signal?.aborted) throw e;
@@ -285,26 +268,23 @@ export async function generateScripts({
   }
 
   // Ditaruh per indeks slot, bukan di-push: gelombang 2 selesai nggak berurutan,
-  // dan kartu hasil harus tetap ikut urutan angle yang dipilih user.
+  // dan urutan kartu hasil harus tetap ikut urutan slot, bukan siapa yang duluan
+  // mendarat — kalau nggak, dua kali generate yang sama keluar urutannya beda.
   const out: (Draft | undefined)[] = new Array(slots.length).fill(undefined);
   let done = 0;
 
   const satu = async (i: number, sebelumnya: Draft[]) => {
-    const msgs = lampirGambar(
-      buildMessages({
-        produk,
-        kategori,
-        notes,
-        durasi,
-        gaya,
-        slot: slots[i],
-        sebelumnya,
-        ctaGaya: ctas[i],
-        grounding,
-        adaGambar: !!gambar,
-      }),
-      gambar,
-    );
+    const msgs = buildMessages({
+      produk,
+      kategori,
+      notes,
+      durasi,
+      gaya,
+      slot: slots[i],
+      sebelumnya,
+      ctaGaya: ctas[i],
+      grounding,
+    });
     // Sekali ulang kalau field kosong ATAU register-nya ketahuan nulis.
     // Percobaan terakhir nggak nolak apa-apa: yang kena tetep dipakai (lihat
     // catatan di kataRobot) — biar satu kata nggak bikin generate gagal.

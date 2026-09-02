@@ -106,7 +106,10 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
               <Tap
                 key={i.id}
                 style={styles.task}
-                onPress={() => nav.select(i.id === 'script' ? 'create' : 'record')}
+                // PUSH, bukan select: tugasnya dibuka DARI Quest, jadi baliknya
+                // harus ke Quest juga. `select` ganti tumpukannya, dan back-nya
+                // nyasar ke Home — kelihatan kayak progres questnya kelewat.
+                onPress={() => nav.push(i.id === 'script' ? 'create' : 'record')}
               >
                 <View style={[styles.tick, ok && styles.tickOn]}>
                   {ok ? <CheckIcon size={14} color="#fff" /> : null}
