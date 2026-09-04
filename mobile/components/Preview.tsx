@@ -273,7 +273,10 @@ function Fine({
 }
 
 const styles = StyleSheet.create({
-  screen: { ...StyleSheet.absoluteFillObject, backgroundColor: '#0b0d10', zIndex: 10 },
+  // `absoluteFill`, bukan `absoluteFillObject`: yang kedua dicabut dari tipe RN
+  // di 0.86. Isinya sama persis (position absolute + nol di empat sisi), dan
+  // yang ini emang dimaksudkan buat di-spread kayak gini.
+  screen: { ...StyleSheet.absoluteFill, backgroundColor: '#0b0d10', zIndex: 10 },
 
   playWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   playBtn: {
