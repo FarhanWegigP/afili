@@ -18,6 +18,7 @@ export default function MonthGrid({
   selected,
   onPick,
   counts,
+  selesai,
   minIso,
 }: {
   /** 'YYYY-MM-DD' yang lagi kepilih. */
@@ -25,6 +26,11 @@ export default function MonthGrid({
   onPick: (iso: string) => void;
   /** Berapa script per tanggal. Kosong = nggak usah nampilin lencana. */
   counts?: Record<string, number>;
+  /**
+   * Berapa yang udah direkam per tanggal. Kalau udah sama dengan `counts`,
+   * lencananya jadi hijau — tanggal itu nggak nyisain PR.
+   */
+  selesai?: Record<string, number>;
   /** Tanggal paling awal yang boleh dipilih. Sebelum itu dimatiin. */
   minIso?: string;
 }) {
@@ -45,11 +51,11 @@ export default function MonthGrid({
     <View>
       <View style={styles.nav}>
         <Tap hitSlop={12} onPress={() => geser(-1)} style={styles.panah}>
-          <StrokeIcon name="back" size={19} color="#5a6b7a" />
+          <StrokeIcon name="back" size={17} color="#5a6b7a" />
         </Tap>
         <Text style={styles.bulan}>{monthLabel(cursor.year, cursor.month)}</Text>
         <Tap hitSlop={12} onPress={() => geser(1)} style={styles.panahBalik}>
-          <StrokeIcon name="back" size={19} color="#5a6b7a" />
+          <StrokeIcon name="back" size={17} color="#5a6b7a" />
         </Tap>
       </View>
 
@@ -69,6 +75,10 @@ export default function MonthGrid({
           const sel = iso === selected;
           const mati = !!minIso && iso < minIso;
           const n = counts?.[iso] ?? 0;
+          // Hijau = semua script tanggal ini udah direkam. Angkanya tetep TOTAL,
+          // bukan sisa: "2 script" itu fakta tanggalnya, dan warnanya yang
+          // ngasih tau statusnya. Satu bahasa warna buat semua kalender di app.
+          const kelar = n > 0 && (selesai?.[iso] ?? 0) >= n;
           return (
             <Tap
               key={iso}
@@ -95,8 +105,8 @@ export default function MonthGrid({
                 </Text>
               </View>
               {n ? (
-                <View style={styles.pill}>
-                  <Text style={styles.pillText}>{n}</Text>
+                <View style={[styles.pill, kelar && styles.pillKelar]}>
+                  <Text style={[styles.pillText, kelar && styles.pillTextKelar]}>{n}</Text>
                 </View>
               ) : (
                 <View style={styles.titik} />
@@ -110,27 +120,35 @@ export default function MonthGrid({
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.md },
-  bulan: { fontFamily: FONT.extrabold, fontSize: 17, color: '#3a3f45' },
+  // Ukurannya sengaja seret. Grid ini bukan layar kalender — dia cuma satu
+  // bagian dari borang, dan waktu setinggi 44pt per baris dia makan separuh
+  // layar sendirian. 36pt masih di atas ambang sentuh yang nyaman karena
+  // selnya rapat dan nggak ada yang di sebelahnya bisa salah kepencet.
+  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.sm },
+  bulan: { fontFamily: FONT.extrabold, fontSize: 15.5, color: '#3a3f45' },
   panah: { padding: S.xs },
   panahBalik: { padding: S.xs, transform: [{ rotate: '180deg' }] },
 
-  weekdayRow: { flexDirection: 'row', marginBottom: 6 },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13, color: '#79828d' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  sel: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  weekdayRow: { flexDirection: 'row', marginBottom: 4 },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11.5, color: '#79828d' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 },
+  sel: { width: `${100 / 7}%`, height: 36, alignItems: 'center', justifyContent: 'center', gap: 2 },
 
-  bubble: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  bubble: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   bubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
   /** Hari ini yang TIDAK kepilih: cuma dilingkari, biar nggak rebutan perhatian. */
   bubbleToday: { borderWidth: 1.5, borderColor: BLUE },
-  angka: { fontFamily: FONT.semibold, fontSize: 16, color: '#2b3440' },
+  angka: { fontFamily: FONT.semibold, fontSize: 14, color: '#2b3440' },
   angkaOn: { fontFamily: FONT.extrabold, color: '#fff' },
   angkaToday: { fontFamily: FONT.extrabold, color: BLUE },
   angkaRedup: { color: '#c4c9d0' },
 
-  pill: { minWidth: 16, paddingHorizontal: 4, height: 15, borderRadius: 8, backgroundColor: '#e7f0fa', alignItems: 'center', justifyContent: 'center' },
-  pillText: { fontFamily: FONT.bold, fontSize: 10, color: '#2f88e0' },
+  pill: { minWidth: 14, paddingHorizontal: 3, height: 13, borderRadius: 7, backgroundColor: '#e7f0fa', alignItems: 'center', justifyContent: 'center' },
+  pillText: { fontFamily: FONT.bold, fontSize: 9, color: '#2f88e0' },
+  /** Kembarannya ada di CalendarScreen (`countPillKelar`) — lihat catatan di
+   *  sana soal kenapa dua grid ini dipisah. Warnanya harus sama. */
+  pillKelar: { backgroundColor: '#dcf3e4' },
+  pillTextKelar: { color: '#2b9257' },
   /** Penjaga tinggi baris: tanpa ini sel tanpa lencana jadi lebih pendek. */
-  titik: { height: 15 },
+  titik: { height: 13 },
 });

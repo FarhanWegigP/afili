@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -17,10 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
-import MonthGrid from '../components/MonthGrid';
+import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import TabBar from '../components/TabBar';
+import VideoBox from '../components/VideoBox';
 import { CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
 import {
   addDays,
@@ -37,15 +37,15 @@ import {
   weekOf,
 } from '../lib/date';
 import { captionPlainText } from '../lib/caption';
-import { keKalender } from '../lib/agenda';
+import { AgendaError, keKalender } from '../lib/agenda';
 import { REMINDER } from '../lib/config';
 import { useFoto } from '../lib/image';
 import { geserSamping } from '../lib/swipe';
 import { kategoriIcon, toneIcon, toneLabel } from '../lib/options';
 import {
-  asPlainText,
   byDate,
   countsByDate,
+  shotByDate,
   removeScript,
   updateScript,
   useStore,
@@ -166,6 +166,11 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   const [captionCopied, setCaptionCopied] = useState(false);
 
   const counts = countsByDate(scripts);
+  const selesai = shotByDate(scripts);
+  /** Script yang rekamannya lagi dibuka di pemutar. */
+  const [nonton, setNonton] = useState<Script | null>(null);
+  /** Kabar buruk yang harus keliatan — sekarang cuma dipakai sinkron Kalender HP. */
+  const [error, setError] = useState<string | null>(null);
   const hariIni = byDate(scripts, selected);
   const active = hariIni.find((s) => s.id === activeId) ?? hariIni[0] ?? null;
   const warna = warnaKategori(active?.kategori ?? '');
@@ -182,13 +187,20 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     else nav.select('home');
   };
 
-  /** Pilih tanggal dari grid sebulan: kalendernya nyusut, daftarnya kebuka. */
+  /**
+   * Pilih tanggal dari grid.
+   *
+   * Ukuran kalendernya SENGAJA nggak diapa-apain. Dulu tiap ketukan tanggal
+   * ikut nutup grid sebulan, dan itu bikin ngintip beberapa tanggal berturut-
+   * turut mustahil: tiap kali mau lihat tanggal berikutnya, kalendernya udah
+   * keburu ilang dan harus dibuka lagi. Yang manjangin/mendekin cuma tombol
+   * Sebulan/Perkecil — satu-satunya tempat user emang minta itu.
+   */
   const openDay = (iso: string) => {
     setSelected(iso);
     setActiveId(null);
     setEdit(false);
     setCaptionCopied(false);
-    setBulanBuka(false);
   };
 
   /** Buka/tutup kalender. Pas dibuka, bulannya lompat ke tanggal yang kepilih —
@@ -206,13 +218,25 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   /** Simpan jadwal dari popup: tanggal, jam mulai, jam selesai, sekaligus. */
   const simpanJadwal = () => {
     if (!jadwalDraf) return;
+    setError(null);
     const { id, date, jam, jamSelesai } = jadwalDraf;
     const isi = { date, jam: fmtJam(jam) || undefined, jamSelesai: fmtJam(jamSelesai) || undefined };
     updateScript(id, isi);
     // Yang udah nyantol di Kalender HP ikut pindah. Tanpa ini, ganti jadwal di
     // app bikin dua versi kebenaran: app bilang Rabu, HP masih bilang Senin.
     const s = scripts.find((x) => x.id === id);
-    if (s?.eventId) keKalender({ ...s, ...isi }).catch(() => {});
+    // Gagalnya DILAPORIN, bukan ditelen. Kalau diam-diam, yang tersisa persis
+    // keadaan yang mau dicegah komentar di atas — dan user nggak punya cara tau
+    // kalau HP-nya masih megang jadwal lama.
+    if (s?.eventId) {
+      keKalender({ ...s, ...isi }).catch((e) =>
+        setError(
+          e instanceof AgendaError
+            ? `Jadwal di app udah pindah, tapi acara di Kalender HP gagal diubah: ${e.message}`
+            : 'Jadwal di app udah pindah, tapi acara di Kalender HP gagal diubah.',
+        ),
+      );
+    }
     setSelected(date);
     setActiveId(id);
     setJadwalDraf(null);
@@ -277,10 +301,9 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         // ada pita warna latar di bawah sheet yang kebaca kayak kepotong.
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        // Latar SCROLL-nya disamain sama warna teratas banner — kalau ditarik
-        // lewat ruang cadangan (ATAS), yang nongol warna senada, bukan pita
-        // putih. Sheet di bawahnya udah punya warnanya sendiri, jadi aman.
-        style={styles.gulung}
+        // SENGAJA nggak dikasih latar sendiri — lihat catatan yang sama di layar
+        // Buat Script. Ujung atas dipegang banner (marginTop: -ATAS), ujung
+        // bawah dipegang `screen` yang warnanya disamain sama sheet.
       >
         {/* Header banner. Diterusin ATAS px ke atas lewat margin negatif, sama
             kayak layar Buat Script: gradien + watermark ikut ngisi ruang
@@ -375,6 +398,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                       const isToday = iso === today;
                       const sel = iso === selected;
                       const n = counts[iso] ?? 0;
+                      const kelar = n > 0 && (selesai[iso] ?? 0) >= n;
                       return (
                         <Tap
                           key={iso}
@@ -399,8 +423,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                             </Text>
                           </View>
                           {n ? (
-                            <View style={styles.countPill}>
-                              <Text style={styles.countText}>{n}</Text>
+                            <View style={[styles.countPill, kelar && styles.countPillKelar]}>
+                              <Text style={[styles.countText, kelar && styles.countTextKelar]}>
+                                {n}
+                              </Text>
                             </View>
                           ) : (
                             <View style={styles.dateDot} />
@@ -433,7 +459,17 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           {d.getDate()}
                         </Text>
                       </View>
-                      <View style={[styles.stripDot, (counts[iso] ?? 0) > 0 && styles.dateDotOn]} />
+                      {/* Titik ikut bahasa warna yang sama kayak grid bulanan:
+                          biru = masih ada PR, hijau = hari itu udah kelar. */}
+                      <View
+                        style={[
+                          styles.stripDot,
+                          (counts[iso] ?? 0) > 0 && styles.dateDotOn,
+                          (counts[iso] ?? 0) > 0 &&
+                            (selesai[iso] ?? 0) >= (counts[iso] ?? 0) &&
+                            styles.dateDotKelar,
+                        ]}
+                      />
                     </Tap>
                   );
                 })}
@@ -680,25 +716,15 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 ) : null}
               </View>
 
+              {/* Dulu ada "Copy" dan "Geser +1 hari" di sini. Dua-duanya kalah
+                  sama yang lebih baru: nyalin udah dipegang tombol Salin di kartu
+                  caption tepat di atasnya, dan geser sehari kegantiin popup Ubah
+                  jadwal yang bisa milih tanggal DAN jam sekalian. Tombol yang
+                  cuma bisa ngelakuin sebagian dari tombol sebelahnya itu bukan
+                  jalan pintas, cuma satu pilihan lagi buat dipikirin. */}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+
               <View style={styles.detailTools}>
-                <Tap style={styles.toolBtn} onPress={() => Clipboard.setStringAsync(asPlainText(active))}>
-                  <CopyIcon size={17} color={warna.aksen} />
-                  <Text style={[styles.toolText, { color: warna.aksen }]}>Copy</Text>
-                </Tap>
-                <Tap
-                  style={styles.toolBtn}
-                  onPress={() => {
-                    // Ikut pindah ke tanggal barunya, kalau nggak script-nya
-                    // ilang dari daftar hari yang lagi dibuka.
-                    const besok = toISO(addDays(fromISO(active.date), 1));
-                    updateScript(active.id, { date: besok });
-                    setSelected(besok);
-                    setActiveId(active.id);
-                  }}
-                >
-                  <StrokeIcon name="clock" size={17} color={warna.aksen} strokeWidth={2} />
-                  <Text style={[styles.toolText, { color: warna.aksen }]}>Geser +1 hari</Text>
-                </Tap>
                 {/* Buat yang syutingnya di app lain — Quest baca flag ini. */}
                 <Tap style={styles.toolBtn} onPress={() => updateScript(active.id, { shot: !active.shot })}>
                   <CheckIcon size={16} color={active.shot ? '#8a97a5' : '#2f9e6b'} />
@@ -706,6 +732,16 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     {active.shot ? 'Batal tandai' : 'Tandai selesai'}
                   </Text>
                 </Tap>
+                {/* Cuma nongol kalau emang ada rekamannya. Videonya sendiri
+                    nggak dicari sekarang — nyari alamat file itu manggil sistem,
+                    dan daftar ini bisa isi puluhan script. Baru dicari pas
+                    tombolnya dipencet. */}
+                {active.shot && (active.assetId || active.videoUri) ? (
+                  <Tap style={styles.toolBtn} onPress={() => setNonton(active)}>
+                    <StrokeIcon name="camera" size={17} color={warna.aksen} strokeWidth={2} />
+                    <Text style={[styles.toolText, { color: warna.aksen }]}>Lihat rekaman</Text>
+                  </Tap>
+                ) : null}
                 <Tap style={styles.toolBtn} onPress={() => hapus(active)}>
                   <StrokeIcon name="trash" size={17} color="#d4674f" strokeWidth={2} />
                   <Text style={[styles.toolText, { color: '#d4674f' }]}>Hapus</Text>
@@ -748,44 +784,25 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
       >
         <View style={styles.tirai}>
           {jadwalDraf ? (
-            <View style={styles.popup}>
+            <ScrollView
+              style={styles.popup}
+              contentContainerStyle={styles.popupIsi}
+              bounces={false}
+            >
               <Text style={styles.popupJudul}>Ubah jadwal</Text>
 
-              <MonthGrid
-                selected={jadwalDraf.date}
-                onPick={(iso) => setJadwalDraf((d) => (d ? { ...d, date: iso } : d))}
+              <JadwalPicker
+                tanggal={jadwalDraf.date}
+                jam={jadwalDraf.jam}
+                jamSelesai={jadwalDraf.jamSelesai}
+                onTanggal={(iso) => setJadwalDraf((d) => (d ? { ...d, date: iso } : d))}
+                onJam={(v) =>
+                  setJadwalDraf((d) => (d ? { ...d, jam: v, jamSelesai: tambahJam(v, 60) } : d))
+                }
+                onSelesai={(v) => setJadwalDraf((d) => (d ? { ...d, jamSelesai: v } : d))}
                 counts={counts}
+                selesai={selesai}
               />
-
-              <View style={styles.jamBaris}>
-                <View style={styles.jamKolom}>
-                  <Text style={styles.jamLabel}>Mulai</Text>
-                  <TextInput
-                    value={jadwalDraf.jam}
-                    onChangeText={(v) =>
-                      setJadwalDraf((d) => (d ? { ...d, jam: v, jamSelesai: tambahJam(v, 60) } : d))
-                    }
-                    placeholder="14:00"
-                    placeholderTextColor="#8b98a6"
-                    style={styles.jamInput}
-                    keyboardType="numbers-and-punctuation"
-                    returnKeyType="done"
-                  />
-                </View>
-                <Text style={styles.jamPanah}>→</Text>
-                <View style={styles.jamKolom}>
-                  <Text style={styles.jamLabel}>Selesai</Text>
-                  <TextInput
-                    value={jadwalDraf.jamSelesai}
-                    onChangeText={(v) => setJadwalDraf((d) => (d ? { ...d, jamSelesai: v } : d))}
-                    placeholder="15:00"
-                    placeholderTextColor="#8b98a6"
-                    style={styles.jamInput}
-                    keyboardType="numbers-and-punctuation"
-                    returnKeyType="done"
-                  />
-                </View>
-              </View>
 
               <View style={styles.popupAksi}>
                 <Tap style={styles.popupBatal} onPress={() => setJadwalDraf(null)}>
@@ -797,10 +814,12 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   </LinearGradient>
                 </Tap>
               </View>
-            </View>
+            </ScrollView>
           ) : null}
         </View>
       </Modal>
+
+      {nonton ? <VideoBox script={nonton} onClose={() => setNonton(null)} /> : null}
 
       <TabBar active="calendar" onSelect={nav.select} />
     </View>
@@ -812,8 +831,6 @@ const styles = StyleSheet.create({
   // dipegang bannernya sendiri (lihat marginTop negatif di header).
   screen: { flex: 1, backgroundColor: '#f4f6f9' },
   scroll: { flexGrow: 1 },
-  /** Warna teratas banner — lihat catatan di ScrollView. */
-  gulung: { backgroundColor: '#eaf1f8' },
 
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 132 },
@@ -920,6 +937,7 @@ const styles = StyleSheet.create({
   dateTextMuted: { color: '#c4c9d0' },
   dateDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: 'transparent' },
   dateDotOn: { backgroundColor: BLUE },
+  dateDotKelar: { backgroundColor: '#3aa86b' },
   countPill: {
     minWidth: 16,
     height: 15,
@@ -930,6 +948,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countText: { fontFamily: FONT.bold, fontSize: 10, color: '#2f88e0' },
+  /**
+   * Hijau = semua script tanggal ini udah direkam.
+   *
+   * Angkanya WARNANYA yang ganti, bukan angkanya — "2 script" itu fakta
+   * tanggalnya, statusnya urusan warna. Aturan yang sama persis dipakai
+   * components/MonthGrid.tsx (`pillKelar`); dua grid ini sengaja dipisah karena
+   * ukurannya beda — yang di sini layar utama, yang di sana nyempil di borang.
+   * Kalau salah satu warnanya diubah, ubah dua-duanya.
+   */
+  countPillKelar: { backgroundColor: '#dcf3e4' },
+  countTextKelar: { color: '#2b9257' },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
 
@@ -1130,38 +1159,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: GUTTER,
+    // Roda jam nambah ~170pt waktu dibuka, dan di HP pendek itu cukup buat
+    // ngedorong tombol Simpan keluar layar. Popup-nya dibatesin lalu digulung,
+    // bukan isinya yang dikecilin.
+    paddingVertical: S.xxl,
   },
   popup: {
     width: '100%',
     maxWidth: 400,
+    // flexGrow 0 + flexShrink 1: setinggi isinya, TAPI berhenti di tepi layar
+    // dan sisanya digulung. Tanpa flexShrink, ScrollView yang ditaruh di kotak
+    // ter-center malah melar setinggi layar.
+    flexGrow: 0,
+    flexShrink: 1,
     backgroundColor: '#fff',
     borderRadius: RADIUS.card,
-    padding: S.xl,
     boxShadow: '0 24px 60px -20px rgba(20,40,70,.5)',
   },
+  /** Padding pindah ke sini: di ScrollView, padding di `style` motong isinya. */
+  popupIsi: { padding: S.xl },
   popupJudul: { fontFamily: FONT.extrabold, fontSize: 19, color: '#1f2937', marginBottom: S.lg },
-  jamBaris: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: S.md,
-    marginTop: S.lg,
-    paddingTop: S.lg,
-    borderTopWidth: 1,
-    borderTopColor: '#eef2f7',
-  },
-  jamKolom: { flex: 1 },
-  jamLabel: { fontFamily: FONT.semibold, fontSize: 12.5, color: '#79828d', marginBottom: 6 },
-  jamInput: {
-    borderWidth: 1.5,
-    borderColor: '#e4ebf2',
-    borderRadius: RADIUS.chip,
-    paddingHorizontal: S.md,
-    minHeight: TAP,
-    fontFamily: FONT.bold,
-    fontSize: 17,
-    color: '#1f2937',
-  },
-  jamPanah: { fontFamily: FONT.bold, fontSize: 16, color: '#9aa6b2', paddingBottom: 14 },
   popupAksi: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: S.sm, marginTop: S.xl },
   popupBatal: { paddingHorizontal: S.lg, minHeight: TAP, justifyContent: 'center' },
   popupBatalText: { fontFamily: FONT.bold, fontSize: 15, color: '#79828d' },
@@ -1253,6 +1270,17 @@ const styles = StyleSheet.create({
 
 
   // 4 tombol, dua per baris — muat tanpa teksnya kepotong.
+  error: {
+    fontFamily: FONT.semibold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#b4472f',
+    backgroundColor: '#fdeae5',
+    borderRadius: RADIUS.chip,
+    paddingHorizontal: S.md,
+    paddingVertical: S.sm,
+    marginTop: S.lg,
+  },
   detailTools: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm, marginTop: S.lg },
   toolBtn: {
     flexGrow: 1,

@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
-import MonthGrid from '../components/MonthGrid';
+import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import {
@@ -44,7 +44,16 @@ import {
   TONE,
   VARIASI,
 } from '../lib/options';
-import { addScript, asPlainText, countsByDate, removeScript, updateScript, useStore, type Script } from '../lib/store';
+import {
+  addScript,
+  asPlainText,
+  countsByDate,
+  removeScript,
+  shotByDate,
+  updateScript,
+  useStore,
+  type Script,
+} from '../lib/store';
 import type { Nav } from '../navigation';
 import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, RADIUS, S, TAP, VERT } from '../theme';
 
@@ -166,7 +175,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   /** Isi script yang diketik sendiri (mode manual). */
   const [draft, setDraft] = useState(DRAFT_KOSONG);
   /** Berapa script per tanggal — jadi lencana angka di kalender formnya. */
-  const counts = countsByDate(useStore().scripts);
+  const semuaScript = useStore().scripts;
+  const counts = countsByDate(semuaScript);
+  const selesai = shotByDate(semuaScript);
 
   const [busy, setBusy] = useState<'analisa' | 'nulis' | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -386,13 +397,14 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         ref={scroller}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={styles.isi}
         showsVerticalScrollIndicator={false}
-        // Latar SCROLL-nya disamain sama warna teratas banner. Ini yang bikin
-        // tarik-mentok tetap boleh: kalau ditarik lewat ruang cadangan (ATAS),
-        // yang nongol warna senada, bukan pita putih. Nyetel `bounces` nggak
-        // nolong — iOS cuma punya boleh/nggak, nggak ada "sejauh apa".
-        style={styles.gulung}
+        // SENGAJA nggak dikasih latar sendiri. Tarik-mentok nampilin latar
+        // ScrollView, dan satu warna nggak bisa bener buat dua ujung: yang ATAS
+        // butuh warna banner, yang BAWAH butuh warna borang. Ujung atas udah
+        // dipegang bannernya sendiri (marginTop: -ATAS, 900px), jadi yang tersisa
+        // cuma ujung bawah — dan itu diladenin `screen` yang warnanya sama
+        // persis sama `body`.
         keyboardShouldPersistTaps="handled"
       >
         {/* Header banner.
@@ -432,7 +444,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           />
         </LinearGradient>
 
-        <View style={styles.body} onLayout={(e) => (bodyTop.current = e.nativeEvent.layout.y)}>
+        <View
+          style={[styles.body, { paddingBottom: insets.bottom + 40 }]}
+          onLayout={(e) => (bodyTop.current = e.nativeEvent.layout.y)}
+        >
           {/* Pilih cara bikinnya dulu — sisa formnya nyesuain. */}
           <View style={styles.modeRow}>
             {(
@@ -606,42 +621,21 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
           <Text style={[styles.label, styles.labelSpaced]}>Jadwal shooting</Text>
           <View style={styles.jadwal}>
-            {/* Grid yang sama persis dengan layar Kalender — satu komponen,
-                biar gaya tanggalnya nggak pernah beda antar layar. */}
-            <MonthGrid selected={tanggal} onPick={setTanggal} counts={counts} minIso={todayISO()} />
-
-            <View style={styles.jamBaris}>
-              <View style={styles.jamKolom}>
-                <Text style={styles.jamLabel}>Mulai</Text>
-                <TextInput
-                  value={jam}
-                  onChangeText={pilihJam}
-                  placeholder="14:00"
-                  placeholderTextColor="#8b98a6"
-                  style={styles.jamInput}
-                  editable={!busy}
-                  keyboardType="numbers-and-punctuation"
-                  returnKeyType="done"
-                />
-              </View>
-              <Text style={styles.jamPanah}>→</Text>
-              <View style={styles.jamKolom}>
-                <Text style={styles.jamLabel}>Selesai</Text>
-                <TextInput
-                  value={jamSelesai}
-                  onChangeText={(v) => {
-                    selesaiDiubah.current = true;
-                    setJamSelesai(v);
-                  }}
-                  placeholder="15:00"
-                  placeholderTextColor="#8b98a6"
-                  style={styles.jamInput}
-                  editable={!busy}
-                  keyboardType="numbers-and-punctuation"
-                  returnKeyType="done"
-                />
-              </View>
-            </View>
+            <JadwalPicker
+              tanggal={tanggal}
+              jam={jam}
+              jamSelesai={jamSelesai}
+              onTanggal={setTanggal}
+              onJam={pilihJam}
+              onSelesai={(v) => {
+                selesaiDiubah.current = true;
+                setJamSelesai(v);
+              }}
+              counts={counts}
+              selesai={selesai}
+              minIso={todayISO()}
+              disabled={!!busy}
+            />
 
             {/* Ceklis di sini, bukan tombol di detail script: waktu milih tanggal
                 & jam itu satu-satunya momen kamu emang lagi mikirin jadwal. */}
@@ -837,8 +831,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f6faff' },
-  /** Warna teratas banner — lihat catatan di ScrollView. */
-  gulung: { backgroundColor: '#e5f0fa' },
 
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
@@ -879,9 +871,20 @@ const styles = StyleSheet.create({
    */
   mascot: { position: 'absolute', alignSelf: 'center', width: 389, height: 667 },
 
+  /** Isi ScrollView minimal setinggi layar — lihat `body`. */
+  isi: { flexGrow: 1 },
   // Warnanya dipasang di sini, bukan diwarisin dari layar: latar ScrollView
   // sekarang kepakai buat nutup area tarik-mentok.
-  body: { paddingHorizontal: GUTTER, paddingTop: S.xl + 2, backgroundColor: '#f6faff' },
+  //
+  // `flexGrow` biar dia mekar ngisi sisa layar waktu borangnya pendek. Tanpa
+  // itu latarnya berhenti tepat di bawah tombol dan sisanya nampilin warna
+  // tarik-mentok — kelihatan sebagai garis sambungan yang melintang.
+  body: {
+    flexGrow: 1,
+    paddingHorizontal: GUTTER,
+    paddingTop: S.xl + 2,
+    backgroundColor: '#f6faff',
+  },
   label: { fontFamily: FONT.extrabold, fontSize: 16, color: '#1f2937' },
   optional: { fontFamily: FONT.medium, fontSize: 13, color: '#7c8a99' },
   labelSpaced: { marginTop: S.xxl - 4, marginBottom: S.md },
@@ -936,16 +939,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.panel,
     padding: S.lg,
   },
-  jamBaris: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: S.md,
-    marginTop: S.lg,
-    paddingTop: S.lg,
-    borderTopWidth: 1,
-    borderTopColor: '#eef2f7',
-  },
-  jamKolom: { flex: 1 },
   sinkron: {
     flexDirection: 'row',
     alignItems: 'center',

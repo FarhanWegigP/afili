@@ -18,17 +18,44 @@ export type Nav = {
   params: Params;
 };
 
-/** Lebar zona tepi kiri (pt) yang nangkep swipe-back. */
+/** Lebar zona tepi (pt) yang nangkep swipe navigasi — kiri buat balik, kanan buat maju. */
 export const EDGE = 28;
+
+/**
+ * Syarat yang sama buat dua arah: udah gerak cukup jauh biar tap nggak kebaca
+ * gesture, dan geraknya dominan mendatar biar scroll tegak nggak kecolongan.
+ */
+const layak = (dx: number, dy: number) => Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 2;
 
 /**
  * Geseran ini layak dianggap swipe-back?
  *
  * Ditaruh di sini, bukan di App.tsx, biar bisa dites: salah dikit di sini nggak
  * bikin error, cuma bikin ScrollView di semua layar berhenti bisa di-scroll.
- * Tiga syaratnya wajib semua — mulai dari tepi kiri (moveX - dx = titik jari
- * waktu mulai), udah gerak cukup jauh biar tap nggak kebaca gesture, dan
- * geraknya dominan mendatar.
+ * `moveX - dx` = titik jari waktu mulai; harus di zona tepi KIRI.
  */
 export const swipeBack = (g: { moveX: number; dx: number; dy: number }) =>
-  g.moveX - g.dx < EDGE && g.dx > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 2;
+  g.moveX - g.dx < EDGE && g.dx > 0 && layak(g.dx, g.dy);
+
+/**
+ * Kebalikannya: dari tepi KANAN ditarik ke kiri = maju lagi ke layar yang tadi
+ * ditinggal pas swipe-back. Butuh `lebar` layar karena tepi kanan itu posisi,
+ * bukan angka tetap kayak tepi kiri.
+ */
+export const swipeMaju = (g: { moveX: number; dx: number; dy: number }, lebar: number) =>
+  g.moveX - g.dx > lebar - EDGE && g.dx < 0 && layak(g.dx, g.dy);
+
+/**
+ * Geseran ini artinya apa: balik, maju, atau bukan gesture navigasi.
+ *
+ * Wajib dipanggil di fase CAPTURE, bukan di `onPanResponderGrant`. RN nge-NOL-in
+ * `dx` waktu grant (PanResponder.js, onResponderGrant), jadi arahnya nggak bisa
+ * dibaca lagi di situ — semua geseran bakal kebaca satu arah yang sama.
+ */
+export const arahGeser = (
+  g: { moveX: number; dx: number; dy: number },
+  lebar: number,
+  bisaBalik: boolean,
+  bisaMaju: boolean,
+): 'balik' | 'maju' | null =>
+  bisaBalik && swipeBack(g) ? 'balik' : bisaMaju && swipeMaju(g, lebar) ? 'maju' : null;

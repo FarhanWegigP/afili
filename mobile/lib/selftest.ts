@@ -20,14 +20,28 @@ import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
-import { EDGE, swipeBack } from '../navigation';
-import { clampBox, defaultBox, MIN_H, MIN_W } from './prompterBox';
+import { arahGeser, EDGE, swipeBack, swipeMaju } from '../navigation';
+import {
+  clampBox,
+  clampSpeed,
+  defaultBox,
+  MIN_H,
+  MIN_W,
+  speedDariX,
+  speedIndex,
+  SPEED_MAX,
+  SPEED_MIN,
+  SPEEDS,
+} from './prompterBox';
 import {
   dailyQuest,
   nextToRecord,
   questPct,
   SECTIONS,
   asPlainText,
+  byDate,
+  countsByDate,
+  shotByDate,
   stats,
   STREAK_MILESTONE,
   streakOf,
@@ -450,5 +464,222 @@ assert.equal(geser(6, 20, 90), false);
 assert.equal(geser(6, 3, 1), false);
 // Diagonal tapi mendatarnya dominan (2x) -> tetap back.
 assert.equal(geser(6, 50, 20), true);
+
+// --- swipe maju ------------------------------------------------------------
+// Cermin dari yang di atas: dari tepi KANAN, ditarik ke kiri. Yang paling
+// gampang kebalik di sini tanda dx-nya, dan kalau kebalik dua-duanya nyala
+// barengan di tepi yang sama.
+const LEBAR = 390;
+const majuDari = (mulai: number, dx: number, dy: number) =>
+  swipeMaju({ moveX: mulai + dx, dx, dy }, LEBAR);
+
+// Dari tepi kanan, ditarik ke kiri, cukup jauh -> maju.
+assert.equal(majuDari(LEBAR - 6, -60, 4), true);
+// Batas zona tepi kanan, sama tegasnya kayak tepi kiri.
+assert.equal(majuDari(LEBAR - EDGE + 1, -60, 4), true);
+assert.equal(majuDari(LEBAR - EDGE, -60, 4), false);
+// Mulai dari tengah layar -> bukan maju.
+assert.equal(majuDari(200, -60, 4), false);
+// Dari tepi kanan tapi ditarik ke KANAN -> bukan maju.
+assert.equal(majuDari(LEBAR - 6, 60, 4), false);
+// Scroll tegak yang mleyot dikit -> bukan maju.
+assert.equal(majuDari(LEBAR - 6, -20, 90), false);
+// Dua arah nggak boleh nyala barengan buat gesture yang sama.
+assert.equal(swipeBack({ moveX: LEBAR - 66, dx: -60, dy: 4 }), false);
+assert.equal(majuDari(6, 60, 4), false);
+
+// --- simulasi geseran ------------------------------------------------------
+// Tiru urutan callback PanResponder buat satu geseran utuh. Yang WAJIB ditiru:
+// RN nge-NOL-in `dx` pas grant (PanResponder.js, onResponderGrant). Versi
+// pertama fitur ini baca arah DI grant, jadi tandanya selalu nol -> semua
+// geseran kebaca satu arah dan swipe-back mati. Simulasi ini yang nangkep itu.
+function simulasi(mulai: number, akhir: number, bisaBalik: boolean, bisaMaju: boolean) {
+  let arah: 'balik' | 'maju' | null = null;
+  let x0 = mulai;
+  let geser = 0;
+  const jejak: number[] = [];
+  for (let i = 1; i <= 12; i++) {
+    const x = mulai + ((akhir - mulai) * i) / 12;
+    if (!arah) {
+      // Fase capture: dx masih dihitung dari titik sentuh pertama.
+      const ke = arahGeser({ moveX: x, dx: x - mulai, dy: 0 }, LEBAR, bisaBalik, bisaMaju);
+      if (!ke) continue;
+      arah = ke;
+      x0 = x; // grant: x0 pindah ke sini, dx balik ke 0
+      geser = ke === 'balik' ? 0 : LEBAR;
+    } else {
+      const dx = x - x0;
+      geser = Math.min(LEBAR, Math.max(0, arah === 'balik' ? dx : LEBAR + dx));
+    }
+    jejak.push(geser);
+  }
+  return { arah, geser, jejak };
+}
+
+// Swipe-back dari tepi kiri, SEMENTARA swipe-maju juga lagi hidup. Ini persis
+// kasus yang kemarin rusak: dua-duanya nyala, dan arahnya ketuker.
+const b = simulasi(6, 300, true, true);
+assert.equal(b.arah, 'balik');
+assert.equal(b.jejak[0], 0, 'balik mulai dari 0');
+assert.ok(b.geser > LEBAR * 0.3, 'balik harus nyampe ambang');
+assert.ok(
+  b.jejak.every((v, i) => i === 0 || v >= b.jejak[i - 1]),
+  'balik cuma boleh naik',
+);
+
+// Swipe-maju dari tepi kanan: cermin persis, mulai di lebar dan turun ke 0.
+const m = simulasi(LEBAR - 6, 60, true, true);
+assert.equal(m.arah, 'maju');
+assert.equal(m.jejak[0], LEBAR, 'maju mulai dari lebar penuh');
+assert.ok(m.geser < LEBAR * 0.7, 'maju harus nyampe ambang');
+assert.ok(
+  m.jejak.every((v, i) => i === 0 || v <= m.jejak[i - 1]),
+  'maju cuma boleh turun',
+);
+
+// Nggak ada yang tadi ditinggal -> tepi kanan mati, bukan malah kebaca balik.
+assert.equal(simulasi(LEBAR - 6, 60, true, false).arah, null);
+// Di kamera dua-duanya mati.
+assert.equal(simulasi(6, 300, false, false).arah, null);
+// Geser nggak pernah keluar dari [0, lebar] — di luar itu layarnya nyangkut.
+for (const s of [b, m]) {
+  assert.ok(s.jejak.every((v) => v >= 0 && v <= LEBAR));
+}
+
+// --- kecepatan prompter ----------------------------------------------------
+// Yang dijaga di sini cuma satu hal, dan itu bug floating point klasik:
+// 0.5 + 0.1*2 === 0.7000000000000001. Kalau daftarnya nyimpen angka begitu,
+// nilai yang balik dari disk nggak pernah ketemu takiknya dan penggarisnya
+// selalu loncat balik ke awal.
+assert.equal(SPEEDS[0], SPEED_MIN);
+assert.equal(SPEEDS[SPEEDS.length - 1], SPEED_MAX);
+assert.ok(
+  SPEEDS.every((v) => Math.round(v * 10) === v * 10),
+  'tiap takik harus pas satu desimal',
+);
+assert.equal(SPEEDS.includes(0.7), true);
+assert.equal(SPEEDS.includes(1.3), true);
+// Tiap takik harus nemu balik posisinya sendiri — ini yang dipakai penggaris
+// buat nentuin titik gulung awalnya.
+SPEEDS.forEach((v, i) => assert.equal(speedIndex(v), i, `takik ${v}`));
+
+// Nilai ngawur (data lama, disk korup) jatuh ke takik terdekat yang sah, bukan
+// bikin durasi animasi jadi Infinity atau nol.
+assert.equal(clampSpeed(1), 1);
+assert.equal(clampSpeed(1.24), 1.2);
+assert.equal(clampSpeed(1.26), 1.3);
+assert.equal(clampSpeed(0), SPEED_MIN);
+assert.equal(clampSpeed(99), SPEED_MAX);
+assert.equal(clampSpeed(5), 5, 'batas atas naik ke 5x');
+assert.equal(clampSpeed(3.7), 3.7);
+assert.equal(clampSpeed(NaN), 1);
+assert.equal(clampSpeed(Infinity), 1);
+
+// Scrub kecepatan dipetakan ke LEBAR PENUH layar. Yang gampang salah di sini
+// bukan rumusnya, tapi arahnya — kalau kebalik, geser ke kanan malah melambat
+// dan nggak ada yang bakal ngira itu bug rumus.
+const LAYAR = 390;
+const TEPI = 22;
+const diX = (x: number) => speedDariX(x, LAYAR, TEPI);
+
+assert.equal(diX(TEPI), SPEED_MIN, 'tepi kiri = paling pelan');
+assert.equal(diX(LAYAR - TEPI), SPEED_MAX, 'tepi kanan = paling cepat');
+// Jari yang lewat dari sisa tepi nggak boleh bikin angkanya lompat keluar.
+assert.equal(diX(0), SPEED_MIN);
+assert.equal(diX(-500), SPEED_MIN);
+assert.equal(diX(LAYAR), SPEED_MAX);
+assert.equal(diX(LAYAR + 500), SPEED_MAX);
+// Naik monoton: tiap geser ke kanan nggak boleh ngasih angka lebih kecil.
+let sebelum = 0;
+for (let x = 0; x <= LAYAR; x += 5) {
+  const v = diX(x);
+  assert.ok(v >= sebelum, `mundur di x=${x}`);
+  sebelum = v;
+}
+// Tengah layar jatuh di tengah rentang, bukan mepet salah satu ujung.
+assert.ok(diX(LAYAR / 2) > 2.5 && diX(LAYAR / 2) < 3, 'tengah layar ~2.75x');
+// Lebar layar nol (belum keukur) nggak boleh bikin bagi-nol -> NaN.
+assert.ok(Number.isFinite(speedDariX(100, 0, TEPI)));
+
+// --- urutan antrean prompter -----------------------------------------------
+// Layar kamera nyusun antrean pakai `byDate`, dan yang dijaga di sini SATU hal:
+// urutannya ikut JAM SYUTING, bukan urutan script dibikin. Versi sebelumnya
+// nyusun lewat `nextToRecord`, yang di dalam satu tanggal nggak nyortir apa-apa
+// — jadi urutannya jatuh ke urutan array store, yang terbaru duluan, dan script
+// jam 19:00 nongol sebelum yang jam 09:00.
+const dJam = (id: string, jam: string | undefined, createdAt: number): Script => ({
+  id,
+  date: '2026-09-02',
+  jam,
+  shot: false,
+  produk: 'Kaos',
+  kategori: 'Fashion',
+  tone: 'fun',
+  durasi: 30,
+  premis: 'p',
+  hook: 'h',
+  body: 'b',
+  reveal: 'r',
+  cta: 'c',
+  createdAt,
+});
+// Sengaja dikasih dalam urutan "terbaru duluan", persis kayak isi store.
+const antre = [
+  dJam('sore', '19:00', 300),
+  dJam('pagi', '09:00', 200),
+  dJam('siang', '13:00', 100),
+];
+assert.deepEqual(
+  byDate(antre, '2026-09-02').map((s) => s.id),
+  ['pagi', 'siang', 'sore'],
+);
+// Yang jamnya kosong jatuh ke jam default, bukan dibuang ke ujung.
+const adaKosong = [dJam('kosong', undefined, 400), dJam('subuh', '05:00', 100)];
+assert.equal(byDate(adaKosong, '2026-09-02')[0].id, 'subuh');
+// Jam sama -> yang dibikin duluan tetep di depan, biar urutannya nggak acak.
+const seri = [dJam('kedua', '10:00', 200), dJam('pertama', '10:00', 100)];
+assert.deepEqual(
+  byDate(seri, '2026-09-02').map((s) => s.id),
+  ['pertama', 'kedua'],
+);
+
+// --- lencana kalender ------------------------------------------------------
+// Hijau = semua script tanggal itu udah direkam. Yang dijaga: dua peta ini
+// dihitung dari `date` (tanggal jadwal), BUKAN `shotAt` — kalau kegeser ke
+// `shotAt`, tanggal yang direkam telat bakal keitung di hari yang salah dan
+// hijaunya nempel di kotak yang keliru.
+const dScript = (id: string, date: string, shot: boolean): Script => ({
+  id,
+  date,
+  shot,
+  shotAt: shot ? Date.parse('2026-09-09T10:00:00') : undefined,
+  produk: 'Kaos',
+  kategori: 'Fashion',
+  tone: 'fun',
+  durasi: 30,
+  premis: 'p',
+  hook: 'h',
+  body: 'b',
+  reveal: 'r',
+  cta: 'c',
+  createdAt: 1,
+});
+const kalender = [
+  dScript('a', '2026-09-01', true),
+  dScript('b', '2026-09-01', true),
+  dScript('c', '2026-09-02', true),
+  dScript('d', '2026-09-02', false),
+];
+assert.deepEqual(countsByDate(kalender), { '2026-09-01': 2, '2026-09-02': 2 });
+assert.deepEqual(shotByDate(kalender), { '2026-09-01': 2, '2026-09-02': 1 });
+// 1 Sep: 2 dari 2 -> hijau. 2 Sep: 1 dari 2 -> masih biru.
+const hijau = (iso: string) =>
+  (countsByDate(kalender)[iso] ?? 0) > 0 &&
+  (shotByDate(kalender)[iso] ?? 0) >= (countsByDate(kalender)[iso] ?? 0);
+assert.equal(hijau('2026-09-01'), true);
+assert.equal(hijau('2026-09-02'), false);
+// Tanggal tanpa script nggak boleh kebaca "kelar" (0 >= 0 itu true kalau lupa
+// jaga sisi kirinya).
+assert.equal(hijau('2026-09-03'), false);
 
 console.log('selftest OK');

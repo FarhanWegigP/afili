@@ -41,8 +41,18 @@ export type Script = Draft & {
   /** Caption + hashtag buat postingannya. Dibikin pas diminta, bukan otomatis. */
   caption?: string;
   hashtag?: string[];
-  /** file video hasil rekaman (cache app; aslinya udah disalin ke galeri) */
+  /**
+   * File video di cache app. Umurnya pendek: iOS ngosongin folder cache sendiri
+   * kalau storage menipis. Dipakai cuma buat rekaman lama yang belum sempat
+   * punya `assetId`.
+   */
   videoUri?: string;
+  /**
+   * Id video di Galeri HP. INI yang bikin rekaman bisa dibuka lagi berhari-hari
+   * kemudian tanpa app nyimpen salinan sendiri: filenya cuma ada satu, di
+   * galeri, dan yang disimpen di sini cuma alamatnya.
+   */
+  assetId?: string;
   /** kapan ditandai selesai direkam — dipakai quest harian & streak */
   shotAt?: number;
   /** potongan yang dipilih user di preview, dalam detik */
@@ -91,6 +101,22 @@ export const byDate = (scripts: Script[], date: string) =>
 export const countsByDate = (scripts: Script[]) => {
   const m: Record<string, number> = {};
   for (const s of scripts) m[s.date] = (m[s.date] ?? 0) + 1;
+  return m;
+};
+
+/**
+ * Berapa yang UDAH direkam per tanggal. Pasangan `countsByDate`.
+ *
+ * Dipisah, bukan digabung jadi satu peta berisi objek: dua-duanya cuma dipakai
+ * berdampingan di satu tempat (lencana kalender), dan peta angka biasa jauh
+ * lebih enteng dibaca di sisi pemanggilnya.
+ *
+ * Yang dihitung `date` (tanggal jadwalnya), bukan `shotAt` — pertanyaannya
+ * "PR tanggal ini udah kelar belum", bukan "hari itu ngerekam berapa".
+ */
+export const shotByDate = (scripts: Script[]) => {
+  const m: Record<string, number> = {};
+  for (const s of scripts) if (s.shot) m[s.date] = (m[s.date] ?? 0) + 1;
   return m;
 };
 

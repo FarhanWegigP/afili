@@ -68,6 +68,16 @@ export const ICON_PATHS = {
   clock: ['M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8z', 'M12 7.5V12l3 2'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   check: ['M5 12.5 10 17.5 19 7'],
+  /** Petir — lampu kamera (torch). */
+  bolt: ['M13 2.5 5.5 13.4h5.2L11 21.5 18.5 10.6h-5.2z'],
+  /**
+   * Dua bidang yang saling berhadapan lewat sumbu tengah — cermin kamera depan.
+   *
+   * Aslinya sisi kiri digambar putus-putus (kebalikan dari yang nyata). Di sini
+   * dua-duanya utuh: ikonnya kepakai di ukuran 18px, dan di situ garis
+   * putus-putus jadi bubur, bukan kebaca sebagai "pantulan".
+   */
+  mirror: ['M12 3v18', 'M9.5 6.5v11l-5.5 2v-15z', 'M14.5 6.5v11l5.5 2v-15z'],
   // dua panah muter — tuker kamera depan/belakang
   flip: [
     'M4 9.5A4.5 4.5 0 0 1 8.5 5H14',

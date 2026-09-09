@@ -4,10 +4,16 @@
  * Board: prompter "bisa swipe right/left buat ke script selanjutnya", pilihan
  * durasi ala tiktok, dan bar bawah `saved video / record-pause / flip camera`.
  */
-import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
+import {
+  CameraView,
+  useCameraPermissions,
+  useMicrophonePermissions,
+  type VideoQuality,
+} from 'expo-camera';
 import * as MediaLibrary from 'expo-media-library';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Easing,
   FlatList,
@@ -18,10 +24,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import MonthGrid from '../components/MonthGrid';
 import Preview, { type Trim } from '../components/Preview';
 import ScriptSections from '../components/ScriptSections';
 import { StrokeIcon } from '../components/icons';
@@ -31,37 +39,142 @@ import {
   clampBox,
   defaultBox,
   loadBox,
+  loadCermin,
+  loadSpeed,
   MIN_H,
   MIN_W,
   saveBox,
+  saveCermin,
+  saveSpeed,
+  speedDariX,
+  speedIndex,
+  SPEEDS,
   type Box,
 } from '../lib/prompterBox';
-import { nextToRecord, updateScript, useStore, type Script } from '../lib/store';
+import {
+  byDate,
+  countsByDate,
+  nextToRecord,
+  shotByDate,
+  updateScript,
+  useStore,
+  type Script,
+} from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, RADIUS, S, TAP } from '../theme';
+import { FONT, GUTTER, RADIUS, S } from '../theme';
 
-/** Knob kalibrasi: durasi script itu target, kecepatan baca orang beda-beda. */
-const KECEPATAN = [
-  { label: 'Pelan', v: 0.75 },
-  { label: 'Normal', v: 1 },
-  { label: 'Cepat', v: 1.35 },
-];
+/** Lebar satu takik di penggaris kecepatan. */
+const TAKIK = 46;
+/**
+ * Sisa tepi kiri & kanan yang nggak ikut dipetakan waktu nge-scrub.
+ *
+ * Jari nggak bisa beneran nyentuh x=0 atau x=lebar layar — ada bezel, ada lebar
+ * jarinya sendiri. Tanpa sisa ini, 0.5x dan 5.0x jadi dua nilai yang secara
+ * praktis nggak pernah kejangkau.
+ */
+const TEPI = 22;
+
+/** Tinggi baris setelan. Dipatok karena panel melayangnya diposisikan dari
+ *  angka ini, dan karena tinggi apa pun di bawah panggung ngegeser tombol rekam. */
+const BAR_H = 42;
+
+/** Resolusi yang ditawarin, urut naik. Diputer, bukan dropdown: tiga pilihan
+ *  nggak butuh menu, dan di depan kamera menu itu satu ketukan kebanyakan. */
+const KUALITAS: VideoQuality[] = ['720p', '1080p', '2160p'];
 
 const mmss = (d: number) =>
   `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(Math.floor(d % 60)).padStart(2, '0')}`;
 
+/**
+ * Penggaris kecepatan. Dua cara make, dan dua-duanya nyetel nilai yang sama:
+ *
+ *   1. Digulung mendatar — nyantol per takik, teksnya langsung jalan beda
+ *      sambil digulung. Ini buat nyari nilai yang pas sambil ngerasain.
+ *   2. Ditap angkanya — langsung ke situ terus nutup. Ini buat yang udah tau
+ *      mau ke berapa dan males nggulung 30 takik.
+ *
+ * Ada cara ketiga di luar komponen ini: tahan tombolnya terus geser (lihat
+ * `speedPan`). Waktu itu yang jalan, `ikut` dinyalain biar penggarisnya ngintil
+ * jarinya.
+ */
+function Penggaris({
+  nilai,
+  ikut,
+  onGeser,
+  onLepas,
+  onPilih,
+}: {
+  nilai: number;
+  /** Jarinya lagi di TOMBOL, bukan di penggaris — jadi penggarisnya yang ngikut. */
+  ikut: boolean;
+  /** Kepanggil terus selama jari gerak — buat pratinjau langsung. */
+  onGeser: (v: number) => void;
+  /** Kepanggil sekali pas gulungannya berhenti — nyimpen & nge-set ulang animasi. */
+  onLepas: (v: number) => void;
+  /** Satu angka ditap: pakai itu, terus tutup. */
+  onPilih: (v: number) => void;
+}) {
+  const ref = useRef<ScrollView>(null);
+  const [lebar, setLebar] = useState(0);
+  /** Takik yang kepilih waktu penggarisnya DIBUKA — titik gulung awalnya. */
+  const awal = useRef(speedIndex(nilai)).current;
+
+  // Cuma pas discrub dari tombol. Kalau ini jalan terus, tiap gulungan sendiri
+  // bakal ke-tarik balik ke tengah di frame berikutnya dan rasanya nyangkut.
+  useEffect(() => {
+    if (ikut) ref.current?.scrollTo({ x: speedIndex(nilai) * TAKIK, animated: false });
+  }, [ikut, nilai]);
+
+  const dari = (x: number) =>
+    SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, Math.round(x / TAKIK)))];
+
+  return (
+    <View style={styles.garisWrap} onLayout={(e) => setLebar(e.nativeEvent.layout.width)}>
+      {/* Penunjuk tengah, digambar di belakang: yang kepilih itu POSISI di
+          layar, bukan angka tertentu. */}
+      <View style={styles.garisTengah} pointerEvents="none" />
+      {lebar ? (
+        <ScrollView
+          ref={ref}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={TAKIK}
+          decelerationRate="fast"
+          scrollEventThrottle={16}
+          // Digulung dari luar (scrub di tombol) jangan dibaca balik jadi
+          // pilihan — itu bikin nilainya bolak-balik lawan jarinya sendiri.
+          onScroll={(e) => !ikut && onGeser(dari(e.nativeEvent.contentOffset.x))}
+          onMomentumScrollEnd={(e) => !ikut && onLepas(dari(e.nativeEvent.contentOffset.x))}
+          onScrollEndDrag={(e) => !ikut && onLepas(dari(e.nativeEvent.contentOffset.x))}
+          // Separuh jendela di kiri & kanan: itu yang bikin takik pertama dan
+          // terakhir masih bisa nyampe ke garis tengah.
+          contentContainerStyle={{ paddingHorizontal: (lebar - TAKIK) / 2 }}
+          // Loncat ke takik yang lagi kepilih, tanpa animasi. `contentOffset`
+          // dipasang langsung, bukan lewat scrollTo di useEffect: scrollTo pas
+          // mount kadang kebalap layout dan hasilnya nyangkut di nol.
+          contentOffset={{ x: awal * TAKIK, y: 0 }}
+        >
+          {SPEEDS.map((v) => (
+            <Pressable key={v} style={styles.takik} onPress={() => onPilih(v)}>
+              <Text style={[styles.takikText, v === nilai && styles.takikTextOn]}>
+                {v.toFixed(1)}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
+
 export default function RecordScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
+  const { width: lebarLayar } = useWindowDimensions();
   const { scripts } = useStore();
 
-  const belumSemua = useMemo(() => scripts.filter((s) => !s.shot), [scripts]);
-
-  /** Tanggal yang masih punya script belum direkam + jumlahnya, urut maju. */
-  const hariAda = useMemo(() => {
-    const n: Record<string, number> = {};
-    for (const s of belumSemua) n[s.date] = (n[s.date] ?? 0) + 1;
-    return Object.entries(n).sort(([a], [b]) => a.localeCompare(b));
-  }, [belumSemua]);
+  /** Lencana kalender: berapa script per tanggal, dan berapa yang udah kelar. */
+  const counts = useMemo(() => countsByDate(scripts), [scripts]);
+  const selesai = useMemo(() => shotByDate(scripts), [scripts]);
 
   /**
    * Hari yang lagi dibuka. Prompter cuma nampilin script HARI INI SAJA — dulu
@@ -79,25 +192,39 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const [jeda, setJeda] = useState(false);
   const [bisaJeda, setBisaJeda] = useState(false);
 
-  // Antrean = yang belum direkam DI HARI ITU, diurut sama logika "paling
-  // mendesak". Yang dibuka lewat scriptId ditaruh paling depan biar swipe-nya
-  // masuk akal.
+  /**
+   * Antrean = SEMUA script hari itu, yang belum direkam duluan.
+   *
+   * Dulu yang udah direkam dibuang dari sini, dan itu nyisain tiga lubang
+   * sekaligus: nggak bisa take ulang tanpa keluar-masuk layar, hari yang udah
+   * kelar ilang dari pemilih hari, dan layarnya jadi buntu tiap antreannya
+   * habis — sampai butuh efek khusus buat maksa loncat ke hari lain.
+   *
+   * Yang dibuka lewat scriptId ditaruh paling depan biar swipe-nya masuk akal.
+   */
   const antrean = useMemo(() => {
-    const belum = belumSemua.filter((s) => s.date === tanggal);
-    const urut: Script[] = [];
-    let sisa = [...belum];
-    while (sisa.length) {
-      const next = nextToRecord(sisa);
-      if (!next) break;
-      urut.push(next);
-      sisa = sisa.filter((s) => s.id !== next.id);
-    }
+    const harian = scripts.filter((s) => s.date === tanggal);
+    /**
+     * DUA-DUANYA lewat `byDate` — urut jam syuting, lalu urutan dibikin.
+     *
+     * Dulu bagian yang belum direkam disusun lewat loop `nextToRecord`. Itu
+     * masuk akal waktu antreannya nyampur banyak tanggal, tapi sekarang isinya
+     * satu tanggal doang — dan dalam satu tanggal `nextToRecord` nggak nyortir
+     * apa-apa, jadi urutannya jatuh ke urutan array store, yang TERBARU DULUAN.
+     * Hasilnya script jam 19:00 nongol sebelum yang jam 09:00, sementara ekor
+     * "udah direkam" di bawah tetep urut jam. Satu antrean, dua aturan urut.
+     */
+    const urut = [
+      ...byDate(harian.filter((s) => !s.shot), tanggal),
+      ...byDate(harian.filter((s) => s.shot), tanggal),
+    ];
+
     const pinned = nav.params.scriptId
-      ? belum.find((s) => s.id === nav.params.scriptId)
+      ? harian.find((s) => s.id === nav.params.scriptId)
       : undefined;
     if (!pinned) return urut;
     return [pinned, ...urut.filter((s) => s.id !== pinned.id)];
-  }, [belumSemua, tanggal, nav.params.scriptId]);
+  }, [scripts, tanggal, nav.params.scriptId]);
 
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<Script>>(null);
@@ -110,19 +237,12 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   }, [tanggal]);
 
   /**
-   * Hari yang lagi dibuka udah habis direkam? Pindah ke hari berikutnya yang
-   * masih ada isinya.
-   *
-   * Tanpa ini layarnya jadi buntu: begitu antreannya kosong, seluruh layar
-   * diganti "nggak ada script" — pemilih harinya ikut ilang, padahal hari lain
-   * masih ada. Mesti keluar-masuk lagi cuma buat lanjut.
+   * `.at()`, bukan `antrean[i]`. Kelihatan sama, tapi indeks biasa dikasih tipe
+   * `Script` polos — TypeScript nganggep dia nggak pernah kosong, padahal
+   * tanggal tanpa script emang ngasih undefined. Jadi tiap pemakaian `script`
+   * lolos pengecekan tanpa dijaga sama sekali.
    */
-  useEffect(() => {
-    if (antrean.length || !belumSemua.length) return;
-    const lanjut = nextToRecord(belumSemua)?.date;
-    if (lanjut && lanjut !== tanggal) setTanggal(lanjut);
-  }, [antrean.length, belumSemua, tanggal]);
-  const script: Script | undefined = antrean[Math.min(index, antrean.length - 1)];
+  const script = antrean.at(Math.min(index, antrean.length - 1));
 
   const [cameraPerm, requestCameraPerm] = useCameraPermissions();
   const [micPerm, requestMicPerm] = useMicrophonePermissions();
@@ -130,9 +250,43 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
 
   const cameraRef = useRef<CameraView>(null);
   const [facing, setFacing] = useState<'front' | 'back'>('front');
+  /** Lampu kamera. Cuma ada di lensa belakang — HP nggak punya LED di depan. */
+  const [torch, setTorch] = useState(false);
+  /**
+   * Kamera depan dicerminin apa nggak.
+   *
+   * Default MATI, dan itu pilihan sadar buat app ini: kamu sering megang produk
+   * yang ada tulisannya, dan cermin bikin tulisan itu kebalik di video jadinya.
+   * Nyalain kalau kamu lebih nyaman ngeliat diri sendiri kayak di cermin.
+   */
+  const [cermin, setCermin] = useState(false);
+  useEffect(() => {
+    loadCermin().then((v) => v !== null && setCermin(v));
+  }, []);
+  /**
+   * Resolusi rekaman. 1080p duluan, bukan 4K: TikTok nurunin uploadnya ke 1080p
+   * juga, jadi 4K cuma bikin filenya 4x lebih gede tanpa nambah yang keliatan.
+   * Tetap disediain buat yang mau ngedit dulu di luar.
+   */
+  const [kualitas, setKualitas] = useState<VideoQuality>('1080p');
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  /**
+   * Pengali kecepatan gulung. Angka, bukan tiga label: "Cepat" nggak ngasih tau
+   * seberapa cepat, jadi nggak bisa diinget dan nggak bisa dibandingin. 1.3
+   * bisa.
+   */
   const [speed, setSpeed] = useState(1);
+  /** Penggaris kecepatan lagi dibuka? */
+  const [aturSpeed, setAturSpeed] = useState(false);
+  /** Jarinya lagi nahan tombol kecepatan sambil digeser. */
+  const [scrub, setScrub] = useState(false);
+  // Kecepatan yang kesimpen dari sesi sebelumnya. Sengaja nggak nunggu:
+  // defaultnya 1x, dan kalau simpanannya beda dia keganti sepersekian detik
+  // kemudian — jauh sebelum ada yang mencet rekam.
+  useEffect(() => {
+    loadSpeed().then((v) => v !== null && setSpeed(v));
+  }, []);
   const [jumlahRekaman, setJumlahRekaman] = useState(0);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +295,12 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   // sering kali pas di depan kamera baru kerasa 30 detik itu kependekan.
   const [durasi, setDurasi] = useState(0);
   const [customOn, setCustomOn] = useState(false);
+  /**
+   * Setelan mana yang lagi dibentangin. Defaultnya nggak ada: di depan kamera
+   * yang mau dilihat itu wajah sama teksnya, bukan barisan tombol yang 90%
+   * waktu nggak disentuh.
+   */
+  const [panel, setPanel] = useState<'durasi' | 'kualitas' | null>(null);
   const [customText, setCustomText] = useState('');
   /**
    * Seberapa jauh baris durasi digeser ke atas biar nggak ketutupan number-pad.
@@ -167,6 +327,9 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    */
   const [angkatPanel, setAngkatPanel] = useState(0);
   const panelRef = useRef<View>(null);
+  /** View panggungnya sendiri — diukur buat NGEREM angkatan panel. Beda dari
+   *  `stageRef` di bawah, yang isinya ukuran panggung buat hitungan kotak. */
+  const panggungRef = useRef<View>(null);
   useEffect(() => {
     // Diukur, bukan dihitung dari tinggi keyboard: posisi baris ini gantung ke
     // safe area, tinggi hint di bawahnya, dan tinggi chip yang ikut ukuran font.
@@ -174,9 +337,26 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     const naikPanel = (e: { endCoordinates: { screenY: number } }) => {
       if (!kini.current.ubah) return;
       panelRef.current?.measureInWindow((_x, y, _w, h) => {
-        setAngkatPanel((lama) =>
-          Math.max(0, y + h + lama - e.endCoordinates.screenY + S.md),
-        );
+        panggungRef.current?.measureInWindow((_sx, sy) => {
+          setAngkatPanel((lama) => {
+            // `lama` ditambahin balik di dua-duanya: yang keukur itu posisi
+            // SEKARANG, yang udah kegeser sejauh itu.
+            const bawah = y + h + lama;
+            const atas = y + lama;
+            // Seberapa jauh MAU naik biar tepi bawahnya lolos dari keyboard.
+            const mau = bawah - e.endCoordinates.screenY + S.md;
+            // Seberapa jauh BOLEH naik: mentok di atap panggung. Tanpa rem ini
+            // panelnya nyelonong ke belakang bar atas — teksnya numpuk sama
+            // judul & timer, dan itu yang keliatan kayak nabrak.
+            //
+            // Kalau remnya kepakai, kotak isiannya emang bisa tetep ketutupan
+            // sebagian. Itu disengaja: teksnya masih bisa digulung pakai jari
+            // (gulungPan jalan di mode ubah), sementara panel yang nembus
+            // header nggak ada jalan keluarnya sama sekali.
+            const maks = Math.max(0, atas - sy);
+            return Math.max(0, Math.min(mau, maks));
+          });
+        });
       });
     };
 
@@ -261,6 +441,11 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     const c = clampBox(b, s);
     applyBox(c);
     saveBox(c);
+    // Lebar panel = lebar satu halaman FlatList. Begitu panelnya di-resize,
+    // semua halaman ganti lebar TAPI posisi gulirnya nggak — jadi halaman yang
+    // lagi dibuka kegeser dan yang keliatan separo script ini separo script
+    // sebelahnya. Diluruskan ulang di sini, ke halaman yang sama.
+    listRef.current?.scrollToOffset({ offset: index * c.w, animated: false });
   };
 
   const dragPan = useRef(
@@ -315,6 +500,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const terkumpul = useRef(0);
   const sejak = useRef(0);
   const mulaiTimer = () => {
+    // Bersihin dulu. Tanpa ini, dua kali nyalain (misal ketuk rekam dua kali
+    // cepet) ninggalin interval lama yang jalan terus tanpa ada yang pegang
+    // — `stopTimer` cuma tau satu, yang paling akhir.
+    stopTimer();
     sejak.current = Date.now();
     timer.current = setInterval(
       () => setElapsed(terkumpul.current + (Date.now() - sejak.current) / 1000),
@@ -331,7 +520,16 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * Nilai yang dibaca gesture & animasi. Lewat ref, bukan lewat deps: dua-duanya
    * dibikin sekali dan nggak boleh ke-rebuild di tengah jari nempel.
    */
-  const kini = useRef({ jarak: 0, rekam: false, jeda: false, ubah: false, durasi: 0, speed: 1 });
+  const kini = useRef({
+    jarak: 0,
+    rekam: false,
+    jeda: false,
+    ubah: false,
+    durasi: 0,
+    speed: 1,
+    /** Lebar layar — scrub kecepatan metakan posisi jari ke rentang penuh. */
+    lebar: 0,
+  });
   /** Posisi gulungan sekarang (negatif = udah turun sejauh itu). */
   const posisi = useRef(0);
   const awal = useRef(0);
@@ -352,13 +550,44 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   };
 
   /**
+   * Kecepatan baru dikunci pas jari dilepas — BUKAN tiap frame gulungan.
+   *
+   * Dua alasan. Satu, nulis ke disk 60x sedetik itu sia-sia. Dua, tiap
+   * perubahan kecepatan sambil ngerekam nge-restart animasi gulungannya, dan
+   * kalau itu kejadian tiap frame teksnya keliatan patah-patah.
+   *
+   * DITARUH DI SINI, di atas semua `return` awal, dan itu bukan selera:
+   * `speedPan` di bawah dibikin sekali lewat `useRef`, jadi dia megang closure
+   * dari render PERTAMA. Render pertama hampir selalu berhenti di gerbang izin
+   * kamera — kalau fungsi ini dideklarasiin sesudah gerbang itu, binding-nya
+   * nggak pernah keisi di scope yang kepegang closure, dan pas jari dilepas
+   * hasilnya "undefined is not a function".
+   */
+  const kunciSpeed = (v: number) => {
+    saveSpeed(v);
+    // Ditulis LANGSUNG ke ref, nggak nunggu render berikutnya: `onScroll` tadi
+    // baru manggil setSpeed, dan `kini.current` diisi ulang waktu render — pas
+    // baris ini jalan angkanya masih yang lama.
+    kini.current.speed = v;
+    if (kini.current.rekam && !kini.current.jeda) lanjutGulung();
+  };
+
+  /**
    * Gulung teks pakai tangan. CAPTURE + syarat "geraknya dominan tegak" biar
    * nggak rebutan sama swipe kiri-kanan ganti script yang ada di area yang sama.
+   *
+   * Jalan juga waktu MODE UBAH. Dulu dimatiin di situ dengan alasan nggak mau
+   * ganggu kotak isian — hasilnya teks yang lebih panjang dari panel nggak bisa
+   * dijangkau sama sekali: swipe mendatar FlatList-nya juga dimatiin pas ngedit,
+   * jadi nggak ada satu pun yang bisa mindahin teksnya. Yang kekorbanin cuma
+   * tarik-buat-blok-teks; naruh kursor (ketukan) dan pilih kata (ketuk dua kali)
+   * tetap jalan, karena responder ini baru ngambil alih setelah jarinya GERAK
+   * 8pt.
    */
   const gulungPan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_e, g) =>
-        !kini.current.ubah && Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 2,
+        Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 2,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         // stopAnimation ngasih posisi terakhir yang beneran kepasang di layar —
@@ -375,6 +604,57 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       },
       onPanResponderRelease: () => {
         if (kini.current.rekam && !kini.current.jeda) lanjutGulung();
+      },
+    }),
+  ).current;
+
+  /**
+   * Tahan tombol kecepatan lalu geser: kanan makin cepat, kiri makin pelan.
+   *
+   * CAPTURE, dan itu wajib: tombolnya `Pressable`, dan Pressable jadi responder
+   * begitu jari NEMPEL. Fase biasa nggak akan pernah ditanya lagi sesudah itu.
+   * Capture ditanya duluan tiap gerakan, jadi ketukan diem tetap jadi ketukan
+   * (buka/tutup penggaris) sementara geseran 4pt langsung jadi scrub.
+   */
+  const speedPan = useRef(
+    PanResponder.create({
+      // Wajib mendatar. Tanpa syarat kedua ini, geseran tegak yang kebetulan
+      // mulai di atas tombolnya ikut kebaca scrub — kecepatan berubah padahal
+      // user cuma mau nggulung teks.
+      onMoveShouldSetPanResponderCapture: (_e, g) =>
+        Math.abs(g.dx) > 4 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        // Penggarisnya dibuka biar keliatan lagi di angka berapa.
+        setAturSpeed(true);
+        setScrub(true);
+      },
+      onPanResponderMove: (_e, g) => {
+        // POSISI jari di layar, bukan jarak geserannya. Tepi kiri = paling
+        // pelan, tepi kanan = paling cepat, dan tiap titik di antaranya selalu
+        // ngasih angka yang sama — jadi kamu bisa apal "seperempat layar itu
+        // sekitar 1.6x" dan nggak usah ngeliatin angkanya.
+        //
+        // Versi sebelumnya ngitung dari JARAK geseran, dan itu bikin nilainya
+        // gantung ke titik mulai: geser 5cm dari 1.0x beda hasil sama geser 5cm
+        // dari 3.0x, padahal jarinya berhenti di tempat yang sama.
+        const v = speedDariX(g.moveX, kini.current.lebar, TEPI);
+        // Ditulis ke ref JUGA, bukan cuma ke state: geseran terakhir sebelum
+        // jari lepas belum tentu keburu ke-render, dan `onPanResponderRelease`
+        // di bawah baca dari ref ini.
+        kini.current.speed = v;
+        setSpeed(v);
+      },
+      onPanResponderRelease: () => {
+        kunciSpeed(kini.current.speed);
+        setScrub(false);
+        // Ditutup begitu jari lepas: satu gestur, satu urusan, beres. Penggaris
+        // yang nyangkut kebuka bikin user mesti mencet lagi cuma buat nutup.
+        setAturSpeed(false);
+      },
+      onPanResponderTerminate: () => {
+        setScrub(false);
+        setAturSpeed(false);
       },
     }),
   ).current;
@@ -417,11 +697,20 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     }
   }, [index, recording, scroll]);
 
-  if (!script) {
+  /**
+   * Keluar dari layar CUMA kalau app-nya emang belum punya script sama sekali.
+   *
+   * Tanggal kosong nggak lagi ngelempar user keluar. Sekarang hari bisa dipilih
+   * bebas lewat kalender, jadi nyasar ke tanggal kosong itu satu ketukan — dan
+   * kalau itu nutup seluruh layar, kalendernya ikut ilang dan user mesti
+   * masuk-keluar lagi cuma buat balik. Panggungnya dibiarin kosong, pemilih
+   * harinya tetep di tempat.
+   */
+  if (!scripts.length) {
     return (
       <Kosong
-        judul="Nggak ada script yang nunggu direkam"
-        pesan="Semua script udah ditandai selesai, atau kamu belum bikin satu pun."
+        judul="Belum ada script buat direkam"
+        pesan="Bikin dulu satu, nanti dia langsung nunggu di sini."
         aksi="Bikin script"
         onPress={() => nav.select('create')}
         onClose={() => nav.select('home')}
@@ -451,8 +740,32 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
 
   const jarak = Math.max(0, contentH - viewH);
 
-  const mulai = async () => {
+  /**
+   * Gerbang tombol rekam: script yang UDAH kerekam nanya dulu.
+   *
+   * Sekarang yang udah direkam tetep nongol di antrean, jadi salah swipe satu
+   * halaman itu gampang — dan take ulang yang nggak disengaja berarti nimpa
+   * hasil yang mungkin udah bagus. Yang belum direkam langsung jalan, nggak
+   * ada dialog yang bikin alur normal jadi dua ketukan.
+   */
+  const mulai = () => {
     if (!cameraRef.current || recording) return;
+    if (!script?.shot) return mulaiRekam();
+    Alert.alert(
+      'Udah pernah direkam',
+      `"${script.produk}" udah kerekam. Mau di-take ulang?`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Take ulang', style: 'destructive', onPress: mulaiRekam },
+      ],
+    );
+  };
+
+  const mulaiRekam = async () => {
+    if (!cameraRef.current || recording) return;
+    setPanel(null);
+    setCustomOn(false);
+    setAturSpeed(false);
     setError(null);
     setSaved(false);
     setElapsed(0);
@@ -518,6 +831,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   };
 
   const simpan = async (uri: string, trim: Trim) => {
+    if (!script) return;
     setMenyimpan(true);
     setError(null);
     // Tandai selesai duluan: videonya udah ada walau nyimpen ke galeri gagal.
@@ -537,29 +851,84 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           return;
         }
       }
-      await MediaLibrary.saveToLibraryAsync(uri);
+      // `Asset.create`, BUKAN `saveToLibraryAsync`. Yang kedua itu API lama dan
+      // di expo-media-library 57 dia dimatiin — badannya cuma `throw`, jadi tiap
+      // simpan pasti gagal berapa kali pun dicoba.
+      //
+      // Untungnya penggantinya justru yang kita butuh: dia BALIKIN id asset-nya.
+      // Id itu yang bikin videonya bisa dibuka lagi nanti dari dalam app, tanpa
+      // app nyimpen salinan kedua.
+      const asset = await MediaLibrary.Asset.create(uri);
+      updateScript(script.id, { assetId: asset.id });
       setSaved(true);
-    } catch {
-      setError('Video kerekam, tapi gagal disalin ke galeri.');
+    } catch (e) {
+      // Pesan aslinya ikut ditampilin. Versi sebelumnya nelen error mentah-mentah
+      // dan cuma bilang "gagal disalin" — dan itu yang bikin API yang udah mati
+      // di atas nggak ketauan berbulan-bulan.
+      setError(`Gagal disalin ke galeri: ${e instanceof Error ? e.message : String(e)}`);
     }
     setMenyimpan(false);
     setPending(null);
   };
 
-  const durasiTake = durasi || script.durasi;
+  const durasiTake = durasi || script?.durasi || DURASI[1] || 30;
   // Disegerin tiap render buat gesture & animasi yang dibikin sekali di atas.
-  kini.current = { jarak, rekam: recording, jeda, ubah, durasi: durasiTake, speed };
+  kini.current = {
+    jarak,
+    rekam: recording,
+    jeda,
+    ubah,
+    durasi: durasiTake,
+    speed,
+    lebar: lebarLayar,
+  };
   const lewatTarget = elapsed > durasiTake;
+  /** Durasi sekarang bukan salah satu preset = hasil ketikan sendiri. */
+  const bukanPreset = !DURASI.includes(durasiTake as (typeof DURASI)[number]);
+  const labelSpeed = `${speed.toFixed(1)}×`;
+  /** Lampu beneran nyala: state-nya on DAN lensanya yang punya lampu. */
+  const lampu = torch && facing === 'back';
+  /** Buka/tutup satu panel setelan. Nutup panel durasi sekalian batalin ketikan
+   *  custom — kalau nggak, input-nya balik lagi pas panelnya dibuka ulang. */
+  const bukaPanel = (yang: 'durasi' | 'kualitas') =>
+    setPanel((p) => {
+      if (p === 'durasi') setCustomOn(false);
+      return p === yang ? null : yang;
+    });
   /** Cuma diangkat pas emang lagi ngetik angka custom. */
   const angkat = customOn ? angkatY : 0;
 
   return (
     <View style={styles.screen}>
+      {/*
+        Cermin: dua setelan yang HARUS digerakin barengan.
+
+        iOS mencerminin PRATINJAU kamera depan otomatis (biar kerasa kayak
+        ngaca), tapi FILE-nya nggak — dan `mirror` di expo-camera cuma nyentuh
+        file, nggak nyentuh pratinjaunya. Itu sumber "waktu rekam beda sama
+        hasilnya": dua-duanya diurus terpisah dan nggak pernah disamain.
+
+        Jadi di sini `mirror` ngatur filenya, dan `scaleX: -1` mbalikin
+        pratinjaunya waktu cermin DIMATIIN — buat ngebatalin cerminan bawaan
+        iOS. Hasilnya apa pun setelannya, yang kamu lihat = yang kerekam.
+
+        Lensa belakang nggak pernah dicerminin di dua-duanya, jadi nggak
+        disentuh sama sekali.
+      */}
       <CameraView
         ref={cameraRef}
-        style={StyleSheet.absoluteFill}
+        style={[
+          StyleSheet.absoluteFill,
+          facing === 'front' && !cermin ? { transform: [{ scaleX: -1 }] } : null,
+        ]}
         mode="video"
         facing={facing}
+        mirror={cermin}
+        videoQuality={kualitas}
+        // Lensa depan nggak punya lampu, jadi jangan pernah dinyalain di situ —
+        // sisa state `torch` yang kebawa dari lensa belakang bakal bikin tombol
+        // keliatan nyala padahal nggak ngefek apa-apa.
+        enableTorch={facing === 'back' && torch}
         onCameraReady={() =>
           setBisaJeda(!!cameraRef.current?.getSupportedFeatures().toggleRecordingAsyncAvailable)
         }
@@ -567,10 +936,16 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
 
       <View style={[styles.overlay, { paddingTop: insets.top + S.sm, paddingBottom: insets.bottom + S.md }]}>
         {/* Bar atas: back · sumber script · timer */}
+        {/* Pas ngerekam yang ketinggalan cuma TIMER. Sisanya nggak sekadar
+            dimatiin tapi diilangin: tombol abu-abu yang nggak bisa dipencet
+            tetep makan perhatian, dan yang dibutuhin di detik itu cuma teksnya
+            sama sisa waktunya. Semua yang keilangan punya jalan balik lewat
+            tombol rekam — pencet lagi, semuanya nongol. */}
         <View style={styles.topBar}>
           <Pressable
-            style={styles.roundBtn}
+            style={[styles.roundBtn, recording && styles.lenyap]}
             hitSlop={8}
+            disabled={recording}
             onPress={() => (nav.canBack ? nav.back() : nav.select('home'))}
           >
             <StrokeIcon name="close" size={20} color="#fff" />
@@ -578,20 +953,20 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
 
           {/* Ketuk = ganti hari. Ditaruh di judul, bukan tombol terpisah:
               di depan kamera makin sedikit tombol makin bagus, dan yang lagi
-              dilihat user emang barisan ini. Dikunci pas lagi ngerekam. */}
+              dilihat user emang barisan ini. */}
           <Pressable
-            style={styles.source}
+            style={[styles.source, recording && styles.lenyap]}
             hitSlop={6}
             disabled={recording}
             onPress={() => setPilihHari((v) => !v)}
           >
             <Text style={styles.sourceTitle} numberOfLines={1}>
-              {script.produk}
+              {script?.produk ?? 'Nggak ada script'}
             </Text>
             <Text style={styles.sourceMeta} numberOfLines={1}>
-              {fmtShort(fromISO(tanggal))} · {index + 1}/{antrean.length} ·{' '}
-              {toneLabel(script.tone)}
-              {recording ? '' : ' · ganti hari'}
+              {fmtShort(fromISO(tanggal))}
+              {script ? ` · ${index + 1}/${antrean.length} · ${toneLabel(script.tone)}` : ''} · ganti
+              hari
             </Text>
           </Pressable>
 
@@ -603,30 +978,40 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           </View>
         </View>
 
+        {/* Pemilih hari = kalender yang sama persis kayak di layar Kalender &
+            Buat Script. Dulu di sini daftar tanggal memanjang, dan daftar itu
+            cuma bisa nunjukin hari yang PUNYA script — nggak ada gambaran
+            posisinya di bulan, nggak ada tanda hari yang udah kelar.
+
+            Kartunya putih, bukan gelap kayak overlay lain: gridnya emang
+            dirancang buat latar terang, dan bikin dia sadar-tema cuma nambah
+            satu cabang di komponen yang dipakai empat tempat. */}
         {pilihHari ? (
-          <View style={styles.hariSheet}>
-            {hariAda.length ? (
-              hariAda.map(([iso, n]) => (
-                <Pressable
-                  key={iso}
-                  style={[styles.hariItem, iso === tanggal && styles.hariItemOn]}
-                  onPress={() => {
-                    setTanggal(iso);
-                    setPilihHari(false);
-                  }}
-                >
-                  <Text style={styles.hariText}>{fmtLong(fromISO(iso))}</Text>
-                  <Text style={styles.hariCount}>{n} script</Text>
-                </Pressable>
-              ))
-            ) : (
-              <Text style={styles.hariKosong}>Semua script udah direkam.</Text>
-            )}
-          </View>
+          <>
+            {/* Ketuk di luar kartu = tutup. Tanpa ini satu-satunya jalan keluar
+                cuma milih tanggal — dan kartunya gede, jadi user yang cuma mau
+                ngintip kalender kepaksa mindahin hari. */}
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => setPilihHari(false)}
+            />
+            <View style={styles.hariSheet}>
+              <MonthGrid
+                selected={tanggal}
+                onPick={(iso) => {
+                  setTanggal(iso);
+                  setPilihHari(false);
+                }}
+                counts={counts}
+                selesai={selesai}
+              />
+            </View>
+          </>
         ) : null}
 
         {/* Panggung prompter: panel melayang di dalam sini, bisa digeser & di-resize */}
         <View
+          ref={panggungRef}
           style={styles.stage}
           onLayout={(e) => {
             const { width, height } = e.nativeEvent.layout;
@@ -652,11 +1037,45 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 <View style={styles.gripBar} />
               </View>
 
+              {/* Kecepatan gulung nempel DI PROMPTER, bukan di baris setelan
+                  kamera. Ini yang ngatur seberapa cepat teks di panel ini jalan
+                  — nggak ada hubungannya sama lampu atau resolusi, dan pas lagi
+                  syuting yang kepikiran "kecepetan/kelambatan" itu sambil
+                  ngeliatin teksnya, bukan sambil ngeliatin bar di bawah.
+
+                  Ini SATU-SATUNYA tombol yang ketinggalan pas ngerekam. Sisanya
+                  urusan sebelum mulai; yang ini justru baru ketauan salahnya
+                  setelah teksnya jalan, dan ngulang take cuma gara-gara
+                  kecepetan itu ongkos yang nggak perlu. */}
+              <View style={styles.speedBtnWrap} {...speedPan.panHandlers}>
+                <Pressable
+                  style={[styles.speedBtn, aturSpeed && styles.speedBtnOn]}
+                  hitSlop={8}
+                  onPress={() => setAturSpeed((v) => !v)}
+                >
+                  <Text style={styles.speedBtnText}>{labelSpeed}</Text>
+                </Pressable>
+              </View>
+
+              {aturSpeed ? (
+                <Penggaris
+                  nilai={speed}
+                  ikut={scrub}
+                  onGeser={setSpeed}
+                  onLepas={kunciSpeed}
+                  onPilih={(v) => {
+                    setSpeed(v);
+                    kunciSpeed(v);
+                    setAturSpeed(false);
+                  }}
+                />
+              ) : null}
+
               {/* Tombol ubah teks. Di pojok kanan-ATAS, sejajar sama pegangan
                   ubah-ukuran di kanan-bawah — dua sudut yang sama-sama nggak
                   kepakai teks. Dikunci pas ngerekam. */}
               <Pressable
-                style={[styles.ubahBtn, ubah && styles.ubahBtnOn]}
+                style={[styles.ubahBtn, ubah && styles.ubahBtnOn, recording && styles.lenyap]}
                 hitSlop={8}
                 disabled={recording}
                 onPress={() =>
@@ -682,6 +1101,16 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
                 {...gulungPan.panHandlers}
               >
+                {antrean.length === 0 ? (
+                  <View style={styles.panelKosong}>
+                    <Text style={styles.panelKosongText}>
+                      Nggak ada script di {fmtLong(fromISO(tanggal))}.
+                    </Text>
+                    <Text style={styles.panelKosongSub}>
+                      Ketuk judul di atas buat pindah hari.
+                    </Text>
+                  </View>
+                ) : null}
                 <FlatList
                   ref={listRef}
                   data={antrean}
@@ -709,6 +1138,17 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                           setTinggi((p) => (p[item.id] === h ? p : { ...p, [item.id]: h }));
                         }}
                       >
+                        {/* Penanda "udah kerekam". Cuma lencana — teksnya
+                            SENGAJA nggak diredupin: yang lagi dilihat di sini
+                            justru naskah yang mau dibaca ulang, dan bikin dia
+                            susah dibaca itu kebalikan dari gunanya. */}
+                        {item.shot ? (
+                          <View style={styles.kelarChip}>
+                            <StrokeIcon name="check" size={11} color="#bff0d0" strokeWidth={2.6} />
+                            <Text style={styles.kelarText}>Udah direkam</Text>
+                          </View>
+                        ) : null}
+
                         {/* Komponen yang sama dengan kartu hasil & detail —
                             bagian kosong (script tulis tangan) ikut ilang, jadi
                             nggak ada judul nyantol tanpa isi di depan kamera. */}
@@ -735,7 +1175,18 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               {antrean.length > 1 ? (
                 <View style={styles.dots}>
                   {antrean.map((s, i) => (
-                    <View key={s.id} style={[styles.dot, i === index && styles.dotOn]} />
+                    <View
+                      key={s.id}
+                      style={[
+                        styles.dot,
+                        // Hijau = udah kerekam. Bahasa warna yang sama kayak
+                        // lencana di kalender, jadi nggak ada yang perlu
+                        // dihapal dua kali.
+                        s.shot && styles.dotKelar,
+                        i === index && styles.dotOn,
+                        i === index && s.shot && styles.dotOnKelar,
+                      ]}
+                    />
                   ))}
                 </View>
               ) : null}
@@ -752,90 +1203,139 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {saved ? <Text style={styles.ok}>Tersimpan ke galeri, script ditandai selesai.</Text> : null}
 
-        {/* Durasi take ini — preset + custom. Nentuin maxDuration rekaman
-            sekaligus lama gulungan prompter.
-            Digeser ke atas pas number-pad kebuka. translateY nggak ngubah
-            layout, jadi tombol rekam di bawahnya tetep diem di tempat. */}
+        {/*
+          Setelan: SATU baris nilai, pilihannya baru mekar pas dipencet.
+
+          Dulu tiga baris kebentang terus (durasi, kecepatan, kamera) dan itu
+          nutupin sepertiga bawah layar buat setelan yang disentuh sekali di
+          awal sesi. Sekarang yang keliatan cuma nilainya sekarang.
+
+          Panelnya MELAYANG di atas baris (`position: absolute`), bukan nambah
+          baris. Ini bukan pilihan gaya: `stage` itu flex:1, jadi apa pun yang
+          nambah tinggi di bawah panggung bikin tombol rekam naik-turun — dan
+          tombol rekam nggak boleh gerak seujung piksel pun.
+        */}
         <View
           ref={barisRef}
-          style={[styles.durasiRow, !!angkat && styles.durasiAngkat, { transform: [{ translateY: -angkat }] }]}
+          style={[
+            styles.setelan,
+            recording && styles.lenyap,
+            { transform: [{ translateY: -angkat }] },
+          ]}
+          pointerEvents={recording ? 'none' : 'auto'}
         >
-          {DURASI.map((d) => (
-            <Pressable
-              key={d}
-              disabled={recording}
-              onPress={() => {
-                setCustomOn(false);
-                pilihDurasi(d);
-              }}
-              style={[
-                styles.chip,
-                durasiTake === d && !customOn && styles.chipOn,
-                recording && styles.chipOff,
-              ]}
-            >
-              <Text style={[styles.chipText, durasiTake === d && !customOn && styles.chipTextOn]}>
-                {d}s
-              </Text>
-            </Pressable>
-          ))}
-          {customOn ? (
-            /* Input + tombol centang. Tanpa tombol konfirmasi, user nggak
-               tau kapan angkanya kepakai — dan chip-nya keliatan ilang. */
-            <View style={styles.customBox}>
-              <TextInput
-                value={customText}
-                onChangeText={setCustomText}
-                keyboardType="number-pad"
-                autoFocus
-                maxLength={3}
-                placeholder="detik"
-                placeholderTextColor="rgba(255,255,255,.5)"
-                style={styles.customInput}
-                onSubmitEditing={terapkanCustom}
-                returnKeyType="done"
-              />
-              <Pressable style={styles.customOk} onPress={terapkanCustom} hitSlop={6}>
-                <StrokeIcon name="check" size={15} color="#fff" />
-              </Pressable>
+          {panel ? (
+            <View style={styles.panelWrap} pointerEvents="box-none">
+              <View style={[styles.bar, !!angkat && styles.barPekat]}>
+                {panel === 'kualitas' ? (
+                  KUALITAS.map((q) => (
+                    <Pressable
+                      key={q}
+                      onPress={() => {
+                        setKualitas(q);
+                        setPanel(null);
+                      }}
+                      style={[styles.chip, kualitas === q && styles.chipOn]}
+                    >
+                      <Text style={[styles.chipText, kualitas === q && styles.chipTextOn]}>{q}</Text>
+                    </Pressable>
+                  ))
+                ) : (
+                  <>
+                    {DURASI.map((d) => (
+                      <Pressable
+                        key={d}
+                        onPress={() => {
+                          setCustomOn(false);
+                          pilihDurasi(d);
+                          setPanel(null);
+                        }}
+                        style={[styles.chip, durasiTake === d && !customOn && styles.chipOn]}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            durasiTake === d && !customOn && styles.chipTextOn,
+                          ]}
+                        >
+                          {d}s
+                        </Text>
+                      </Pressable>
+                    ))}
+                    {customOn ? (
+                      /* Input + tombol centang. Tanpa tombol konfirmasi, user
+                         nggak tau kapan angkanya kepakai — dan chip-nya
+                         keliatan ilang. */
+                      <View style={styles.customBox}>
+                        <TextInput
+                          value={customText}
+                          onChangeText={setCustomText}
+                          keyboardType="number-pad"
+                          autoFocus
+                          maxLength={3}
+                          placeholder="detik"
+                          placeholderTextColor="rgba(255,255,255,.5)"
+                          style={styles.customInput}
+                          onSubmitEditing={terapkanCustom}
+                          returnKeyType="done"
+                        />
+                        <Pressable style={styles.customOk} onPress={terapkanCustom} hitSlop={6}>
+                          <StrokeIcon name="check" size={15} color="#fff" />
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <Pressable
+                        onPress={() => {
+                          setCustomText(String(durasiTake));
+                          setCustomOn(true);
+                        }}
+                        style={[styles.chip, bukanPreset && styles.chipOn]}
+                      >
+                        <Text style={[styles.chipText, bukanPreset && styles.chipTextOn]}>
+                          Custom
+                        </Text>
+                      </Pressable>
+                    )}
+                  </>
+                )}
+              </View>
             </View>
-          ) : (
+          ) : null}
+
+          <View style={styles.bar}>
             <Pressable
-              disabled={recording}
-              onPress={() => {
-                setCustomText(String(durasiTake));
-                setCustomOn(true);
-              }}
+              onPress={() => bukaPanel('durasi')}
+              style={[styles.chip, panel === 'durasi' && styles.chipBuka]}
+            >
+              <Text style={styles.chipText}>{durasiTake}s</Text>
+            </Pressable>
+
+            {/* Flash & cermin nggak punya panel: dua-duanya cuma nyala/mati,
+                dan keadaannya kebaca dari warna chip-nya sendiri. Bikin panel
+                isi dua pilihan cuma nambah satu ketukan tanpa nambah kejelasan. */}
+            <Pressable
+              // Lensa depan nggak punya lampu. Dimatiin, bukan diilangin — biar
+              // barisnya nggak gonjang-ganjing tiap kali flip dipencet.
+              disabled={facing === 'front'}
+              onPress={() => setTorch((v) => !v)}
               style={[
                 styles.chip,
-                !DURASI.includes(durasiTake as (typeof DURASI)[number]) && styles.chipOn,
-                recording && styles.chipOff,
+                styles.chipIkon,
+                lampu && styles.chipOn,
+                facing === 'front' && styles.chipMati,
               ]}
             >
-              <Text
-                style={[
-                  styles.chipText,
-                  !DURASI.includes(durasiTake as (typeof DURASI)[number]) && styles.chipTextOn,
-                ]}
-              >
-                {DURASI.includes(durasiTake as (typeof DURASI)[number]) ? 'Custom' : `${durasiTake}s`}
-              </Text>
+              <StrokeIcon name="bolt" size={15} color={lampu ? '#fff' : 'rgba(255,255,255,.85)'} />
             </Pressable>
-          )}
-        </View>
 
-        {/* Kecepatan gulung */}
-        <View style={styles.speedRow}>
-          {KECEPATAN.map((k) => (
             <Pressable
-              key={k.label}
-              disabled={recording}
-              onPress={() => setSpeed(k.v)}
-              style={[styles.speed, speed === k.v && styles.speedOn, recording && styles.speedOff]}
+              onPress={() => bukaPanel('kualitas')}
+              style={[styles.chip, panel === 'kualitas' && styles.chipBuka]}
             >
-              <Text style={[styles.speedText, speed === k.v && styles.speedTextOn]}>{k.label}</Text>
+              <Text style={styles.chipText}>{kualitas}</Text>
             </Pressable>
-          ))}
+
+          </View>
         </View>
 
         {/* Bar bawah: video terakhir · shutter · flip */}
@@ -845,13 +1345,15 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 bikin thumbnail video butuh dependensi sendiri; ini nunjukin
                 jumlah rekaman sesi ini dan bawa ke jadwalnya. */}
             {recording && bisaJeda ? (
-              <Pressable style={[styles.roundBtn, jeda && styles.jedaOn]} hitSlop={8} onPress={toggleJeda}>
+              <Pressable style={[styles.roundBtn, jeda && styles.roundBtnOn]} hitSlop={8} onPress={toggleJeda}>
                 <Text style={[styles.jedaText, jeda && styles.jedaTextOn]}>{jeda ? '▶' : 'II'}</Text>
               </Pressable>
             ) : jumlahRekaman ? (
               <Pressable
                 style={styles.thumb}
-                onPress={() => nav.select('calendar', { date: script.date, scriptId: script.id })}
+                onPress={() =>
+                  nav.select('calendar', script ? { date: script.date, scriptId: script.id } : {})
+                }
               >
                 <StrokeIcon name="check" size={18} color="#fff" />
                 <Text style={styles.thumbCount}>{jumlahRekaman}</Text>
@@ -859,29 +1361,65 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             ) : null}
           </View>
 
-          <Pressable style={styles.shutterRing} onPress={recording ? () => cameraRef.current?.stopRecording() : mulai}>
+          <Pressable
+            style={[styles.shutterRing, !script && styles.lenyap]}
+            disabled={!script}
+            onPress={recording ? () => cameraRef.current?.stopRecording() : mulai}
+          >
             <View style={recording ? styles.shutterStop : styles.shutter} />
           </Pressable>
 
+          {/* Cermin bersebelahan sama flip, bukan di baris setelan. Dua-duanya
+              soal kameranya sendiri — yang satu milih lensa, yang satu ngatur
+              gimana lensa itu kelihatan — sementara baris setelan isinya soal
+              take-nya (durasi, resolusi). Flip tetep paling pinggir biar posisi
+              yang udah biasa dipencet nggak pindah. */}
           <View style={styles.side}>
             <Pressable
-              style={styles.roundBtn}
+              // Diredupin di lensa belakang, bukan diilangin: kalau di-unmount,
+              // tinggi bar ini berubah tiap flip dan tombol rekam ikut geser.
+              style={[
+                styles.roundBtn,
+                cermin && styles.roundBtnOn,
+                (recording || facing === 'back') && styles.lenyap,
+              ]}
+              hitSlop={8}
+              disabled={recording || facing === 'back'}
+              onPress={() =>
+                setCermin((v) => {
+                  saveCermin(!v);
+                  return !v;
+                })
+              }
+            >
+              <StrokeIcon
+                name="mirror"
+                size={19}
+                color={cermin ? '#16181c' : '#fff'}
+                strokeWidth={1.8}
+              />
+            </Pressable>
+            <Pressable
+              style={[styles.roundBtn, recording && styles.lenyap]}
               hitSlop={8}
               disabled={recording}
               onPress={() => setFacing((f) => (f === 'front' ? 'back' : 'front'))}
             >
-              <StrokeIcon name="flip" size={20} color={recording ? '#8b8b8b' : '#fff'} strokeWidth={2} />
+              <StrokeIcon name="flip" size={20} color="#fff" strokeWidth={2} />
             </Pressable>
           </View>
         </View>
 
-        <Text style={styles.hint}>
+        {/* Pas ngerekam petunjuknya dikosongin — tapi barisnya TETAP dirender.
+            Semua di bawah panggung itu penahan tinggi: kalau ini di-unmount,
+            tombol rekam melorot ke tepi bawah tiap kali rekaman mulai. Yang
+            dikecualiin cuma status "dijeda", karena itu satu-satunya keadaan
+            yang nggak keliatan dari layarnya sendiri. */}
+        <Text style={styles.hint} numberOfLines={3}>
           {jeda
             ? 'Dijeda. Tekan ▶ buat lanjut — videonya nyambung jadi satu file.'
             : recording
-            ? `Otomatis berhenti di ${durasiTake} detik. Tekan lagi buat stop lebih awal.${
-                bisaJeda ? ' Tombol II buat jeda.' : ''
-              }`
+            ? ' '
             : ubah
             ? 'Lagi mode ubah: ketik langsung di teksnya, tersimpan otomatis. Tekan ✓ buat selesai.'
             : antrean.length > 1
@@ -959,34 +1497,13 @@ const styles = StyleSheet.create({
   hariSheet: {
     position: 'absolute',
     top: 92,
-    alignSelf: 'center',
-    minWidth: 220,
-    maxWidth: '86%',
-    backgroundColor: 'rgba(20,20,22,.94)',
-    borderRadius: RADIUS.panel,
-    paddingVertical: S.sm,
-    paddingHorizontal: S.sm,
-    gap: 2,
+    left: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    borderRadius: RADIUS.card,
+    padding: S.lg,
+    boxShadow: '0 24px 60px -20px rgba(0,0,0,.8)',
     zIndex: 5,
-  },
-  hariItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: S.lg,
-    minHeight: TAP,
-    paddingHorizontal: S.md,
-    borderRadius: RADIUS.chip,
-  },
-  hariItemOn: { backgroundColor: 'rgba(255,255,255,.16)' },
-  hariText: { fontFamily: FONT.bold, fontSize: 14.5, color: '#fff' },
-  hariCount: { fontFamily: FONT.medium, fontSize: 12.5, color: 'rgba(255,255,255,.6)' },
-  hariKosong: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    color: 'rgba(255,255,255,.7)',
-    paddingHorizontal: S.md,
-    paddingVertical: S.sm,
   },
 
   timer: {
@@ -1030,6 +1547,44 @@ const styles = StyleSheet.create({
     zIndex: 3,
   },
   ubahBtnOn: { backgroundColor: 'rgba(90,190,120,.85)' },
+  /** Pembungkus yang megang gestur tahan-geser. Posisi absolutnya pindah ke
+   *  sini biar tombolnya sendiri tetep polos. */
+  speedBtnWrap: { position: 'absolute', left: 6, top: 6, zIndex: 3 },
+  /** Kecepatan gulung: pojok kiri-atas panel, kembaran `ubahBtn` di kanan. */
+  speedBtn: {
+    height: 30,
+    paddingHorizontal: S.md,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,.16)',
+  },
+  speedBtnOn: { backgroundColor: 'rgba(255,255,255,.34)' },
+  speedBtnText: { fontFamily: FONT.bold, fontSize: 12, color: '#fff' },
+  /** Penggaris nempel di bawah tombolnya dan MELAYANG di atas teks: dia numpang
+   *  lewat sebentar, nggak boleh ngegeser satu baris pun. */
+  garisWrap: {
+    position: 'absolute',
+    top: 42,
+    left: 6,
+    right: 6,
+    height: 40,
+    borderRadius: RADIUS.chip - 4,
+    backgroundColor: 'rgba(0,0,0,.62)',
+    justifyContent: 'center',
+    zIndex: 4,
+  },
+  garisTengah: {
+    position: 'absolute',
+    alignSelf: 'center',
+    width: TAKIK - 10,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,.2)',
+  },
+  takik: { width: TAKIK, alignItems: 'center', justifyContent: 'center' },
+  takikText: { fontFamily: FONT.bold, fontSize: 13, color: 'rgba(255,255,255,.5)' },
+  takikTextOn: { fontSize: 15, color: '#fff' },
   /** Kotak isian pas mode ubah — tipis aja, teksnya tetap yang paling kebaca. */
   blokInput: {
     borderWidth: 1,
@@ -1039,7 +1594,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: S.sm,
     paddingVertical: S.xs,
   },
-  jedaOn: { backgroundColor: 'rgba(255,255,255,.9)' },
+  /** Tombol bulat yang lagi aktif — dipakai jeda dan cermin. */
+  roundBtnOn: { backgroundColor: 'rgba(255,255,255,.9)' },
   jedaText: { fontFamily: FONT.extrabold, fontSize: 14, letterSpacing: 1, color: '#fff' },
   jedaTextOn: { color: '#16181c', letterSpacing: 0 },
 
@@ -1089,7 +1645,36 @@ const styles = StyleSheet.create({
     gap: S.sm - 2,
   },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.35)' },
+  dotKelar: { backgroundColor: 'rgba(120,220,160,.55)' },
   dotOn: { backgroundColor: '#fff', width: 18 },
+  dotOnKelar: { backgroundColor: '#8ee5ae' },
+  panelKosong: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: S.xl },
+  panelKosongText: {
+    fontFamily: FONT.bold,
+    fontSize: 14.5,
+    color: 'rgba(255,255,255,.9)',
+    textAlign: 'center',
+  },
+  panelKosongSub: {
+    fontFamily: FONT.medium,
+    fontSize: 12.5,
+    color: 'rgba(255,255,255,.6)',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  /** Lencana "udah kerekam" di atas naskah. */
+  kelarChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    paddingHorizontal: S.sm,
+    paddingVertical: 3,
+    marginBottom: S.sm,
+    borderRadius: RADIUS.chip - 6,
+    backgroundColor: 'rgba(60,150,95,.4)',
+  },
+  kelarText: { fontFamily: FONT.bold, fontSize: 11, color: '#bff0d0' },
 
   error: {
     fontFamily: FONT.semibold,
@@ -1112,22 +1697,48 @@ const styles = StyleSheet.create({
     marginBottom: S.md,
   },
 
-  durasiRow: {
+  /** Pembungkus baris setelan: jadi jangkar buat panel yang melayang. */
+  setelan: { alignSelf: 'center', alignItems: 'center' },
+  /** Panel melayang tepat di atas baris. `bottom` DIPATOK, bukan '100%':
+   *  tingginya bar juga dipatok, jadi dua angka ini nggak bisa lepas satu sama
+   *  lain, dan nggak ada tebak-tebakan soal dukungan persen di posisi absolut. */
+  panelWrap: {
+    position: 'absolute',
+    bottom: BAR_H + S.sm,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  bar: {
     flexDirection: 'row',
-    alignSelf: 'center',
+    alignItems: 'center',
+    // Dipatok: tiap perubahan tinggi di bawah panggung ngegeser tombol rekam.
+    height: BAR_H,
     gap: S.sm - 2,
     backgroundColor: 'rgba(0,0,0,.4)',
     borderRadius: RADIUS.chip,
-    padding: S.xs,
+    paddingHorizontal: S.xs,
     marginBottom: S.sm,
   },
   // Pas lagi naik, barisnya nimpa preview kamera — bukan lagi di zona kontrol
   // yang udah gelap. Latarnya dipekatin biar angkanya tetep kebaca walau yang
   // di belakangnya muka user yang lagi kena lampu.
-  durasiAngkat: { backgroundColor: 'rgba(0,0,0,.72)', zIndex: 10 },
-  chip: { paddingHorizontal: S.md + 2, paddingVertical: S.sm, borderRadius: RADIUS.chip - 4 },
+  /** Pas keyboard kebuka panelnya dipekatin — di atas kamera yang terang,
+   *  latar tipis bikin angka yang lagi diketik nyaris nggak kebaca. */
+  barPekat: { backgroundColor: 'rgba(0,0,0,.78)' },
+  chip: {
+    paddingHorizontal: S.md + 2,
+    height: BAR_H - S.sm,
+    borderRadius: RADIUS.chip - 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  /** Chip yang isinya ikon doang — nggak perlu selebar chip berteks. */
+  chipIkon: { paddingHorizontal: S.md - 2 },
   chipOn: { backgroundColor: '#3b8ee0' },
-  chipOff: { opacity: 0.4 },
+  /** Panelnya lagi kebuka — beda dari `chipOn` yang artinya "nilai kepilih". */
+  chipBuka: { backgroundColor: 'rgba(255,255,255,.22)' },
+  chipMati: { opacity: 0.35 },
   chipText: { fontFamily: FONT.bold, fontSize: 13, color: 'rgba(255,255,255,.85)' },
   chipTextOn: { color: '#fff' },
   customBox: {
@@ -1156,19 +1767,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  speedRow: {
-    flexDirection: 'row',
-    alignSelf: 'center',
-    gap: S.sm,
-    backgroundColor: 'rgba(0,0,0,.4)',
-    borderRadius: RADIUS.chip,
-    padding: S.xs,
-  },
-  speed: { paddingHorizontal: S.lg, paddingVertical: S.sm, borderRadius: RADIUS.chip - 4 },
-  speedOn: { backgroundColor: 'rgba(255,255,255,.92)' },
-  speedOff: { opacity: 0.4 },
-  speedText: { fontFamily: FONT.bold, fontSize: 13.5, color: 'rgba(255,255,255,.85)' },
-  speedTextOn: { color: '#16181c' },
+  /** Ilang tapi TETAP makan ruang. Tiap elemen di bawah panggung itu penahan
+   *  tinggi: di-unmount = tombol rekam melorot ke tepi bawah. */
+  lenyap: { opacity: 0 },
 
   bottomBar: {
     flexDirection: 'row',
@@ -1176,7 +1777,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: S.lg,
   },
-  side: { width: 56, alignItems: 'center' },
+  /**
+   * Lebarnya dipatok SAMA di kiri & kanan, dan diukur dari sisi yang paling
+   * penuh (kanan: cermin + flip). Kalau tiap sisi dibiarin selebar isinya,
+   * tombol rekam di tengah ikut kegeser tiap kali salah satu sisi berubah isi
+   * — dan itu tombol yang paling nggak boleh pindah di layar ini.
+   */
+  side: {
+    width: 42 * 2 + S.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: S.sm,
+  },
   thumb: {
     width: 46,
     height: 46,
@@ -1203,6 +1816,10 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
     fontSize: 12.5,
     lineHeight: 18,
+    // Tinggi DIPATOK 3 baris. `stage` itu flex:1, jadi tiap kali teks di sini
+    // ganti jumlah baris, sisa ruangnya pindah ke panggung dan tombol rekam
+    // ikut naik-turun. Dipatok = tombolnya diem walau petunjuknya ganti-ganti.
+    height: 54,
     color: 'rgba(255,255,255,.75)',
     textAlign: 'center',
     marginTop: S.md,

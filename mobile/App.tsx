@@ -24,7 +24,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAuth, useAuth } from './lib/auth';
 import { syncReminders } from './lib/notify';
 import { openStore, useStore } from './lib/store';
-import { swipeBack, type Nav, type Params, type Screen } from './navigation';
+import { arahGeser, type Nav, type Params, type Screen } from './navigation';
 import { PALET } from './theme';
 import CalendarScreen from './screens/CalendarScreen';
 import CreateScriptScreen from './screens/CreateScriptScreen';
@@ -48,9 +48,13 @@ const HOME: Entry = { screen: 'home', params: {} };
  * Tumpukan layar + arah perpindahan terakhir. Arahnya ditaruh di state yang
  * sama, bukan ditebak dari panjang tumpukan: pindah tab dan swipe-balik dari
  * layar tab dua-duanya nggak ngubah panjangnya, tapi rasanya beda.
+ *
+ * `maju` = layar yang BARU AJA ditinggal pas back, disimpen biar bisa dibuka
+ * lagi lewat swipe dari tepi kanan. Persis tombol maju di browser: keisi cuma
+ * sama back, dan dibuang begitu user milih jalan lain (push / pindah tab).
  */
-type Tumpuk = { entries: Entry[]; arah: number };
-const AWAL: Tumpuk = { entries: [HOME], arah: 0 };
+type Tumpuk = { entries: Entry[]; arah: number; maju: Entry[] };
+const AWAL: Tumpuk = { entries: [HOME], arah: 0, maju: [] };
 
 /**
  * Identitas satu layar = POSISINYA di tumpukan, bukan nomor urut render.
@@ -84,6 +88,7 @@ const GELAP = 0.16;
 function Layar({
   arah,
   posisi,
+  diam,
   geser,
   geserAktif,
   lebar,
@@ -92,6 +97,12 @@ function Layar({
   /** 1 = maju, -1 = mundur, 0 = pindah tab (sejajar, nggak ada arah). */
   arah: number;
   posisi: 'atas' | 'bawah';
+  /**
+   * Lewatin animasi masuk: layar ini muncul karena JARI yang narik, posisinya
+   * udah diurus `geser`. Kalau animasi masuknya ikut jalan, dua-duanya
+   * dijumlah dan layarnya mulai dari dua kali lebar layar.
+   */
+  diam: boolean;
   /** Sejauh mana jari udah narik layar depan ke kanan, 0..lebar. */
   geser: Animated.Value;
   /** Lagi ada gesture jalan? Kalau nggak, layar depan nggak baca `geser`. */
@@ -100,10 +111,13 @@ function Layar({
   children: React.ReactNode;
 }) {
   const bawah = posisi === 'bawah';
-  const anim = useRef(new Animated.Value(bawah ? 1 : 0)).current;
+  // Mulai di 1 = udah "selesai masuk". `masuk` jadi 0 terus, jadi yang nentuin
+  // posisi cuma `geser`. Nilai ini nempel di instance-nya: pas geserannya kelar
+  // dan `diam` jadi false, animasinya nggak diputer ulang.
+  const anim = useRef(new Animated.Value(bawah || diam ? 1 : 0)).current;
 
   useEffect(() => {
-    if (bawah) return;
+    if (bawah || diam) return;
     Animated.timing(anim, {
       toValue: 1,
       // Geseran selebar layar butuh waktu lebih dari sekadar memudar di tempat;
@@ -213,12 +227,22 @@ export default function App() {
 
   const auth = useAuth();
   const { ready: storeReady, scripts } = useStore();
-  const [{ entries: stack, arah }, setStack] = useState<Tumpuk>(AWAL);
+  const [{ entries: stack, arah, maju: antre }, setStack] = useState<Tumpuk>(AWAL);
   const { width } = useWindowDimensions();
 
-  /** Posisi jari selama swipe balik. Dibaca layar depan DAN layar belakang. */
+  /**
+   * Posisi layar depan, 0..lebar. Dibaca layar depan DAN layar belakang.
+   *
+   * Satu nilai buat dua arah, dan itu bukan penghematan — dua arahnya emang
+   * cermin persis. Balik: mulai 0, ditarik ke lebar. Maju: mulai di lebar
+   * (layar tujuan masih di luar kanan), ditarik ke 0. Rumus di `Layar` nggak
+   * usah tau yang mana.
+   */
   const geser = useRef(new Animated.Value(0)).current;
-  const [menggeser, setMenggeser] = useState(false);
+  const [menggeser, setMenggeser] = useState<'balik' | 'maju' | null>(null);
+  /** Arah yang lagi jalan, versi sinkron — callback PanResponder nggak bisa
+   *  nunggu state ke-render. */
+  const sedang = useRef<'balik' | 'maju' | null>(null);
 
   useEffect(() => {
     loadAuth();
@@ -241,31 +265,77 @@ export default function App() {
   const actions = useMemo(
     () => ({
       push: (screen: Screen, params: Params = {}) =>
-        setStack((p) => ({ entries: [...p.entries, { screen, params }], arah: 1 })),
+        setStack((p) => ({ entries: [...p.entries, { screen, params }], arah: 1, maju: [] })),
       back: () =>
-        setStack((p) => (p.entries.length > 1 ? { entries: p.entries.slice(0, -1), arah: -1 } : p)),
+        setStack((p) =>
+          p.entries.length > 1
+            ? {
+                entries: p.entries.slice(0, -1),
+                arah: -1,
+                maju: [...p.maju, p.entries[p.entries.length - 1]],
+              }
+            : p,
+        ),
       select: (screen: Screen, params: Params = {}) =>
-        setStack({ entries: [{ screen, params }], arah: 0 }),
+        setStack({ entries: [{ screen, params }], arah: 0, maju: [] }),
     }),
     [],
   );
 
   /** Balik ke Home dari layar tab: tumpukannya nggak berubah panjang, tapi ini
    *  MUNDUR — makanya nggak lewat `select` yang arahnya nol. */
-  const keHome = useMemo(() => () => setStack({ entries: [HOME], arah: -1 }), []);
+  const keHome = useMemo(
+    () => () =>
+      setStack((p) => ({
+        entries: [HOME],
+        arah: -1,
+        maju: [...p.maju, p.entries[p.entries.length - 1]],
+      })),
+    [],
+  );
 
-  // Tombol back Android harus mundur di stack, bukan nutup app.
+  /** Buka lagi layar yang tadi ditinggal. Ditumpuk DI ATAS yang sekarang, jadi
+   *  swipe-balik dari situ balik lagi ke sini — bolak-balik nyambung. */
+  const majuLagi = useMemo(
+    () => () =>
+      setStack((p) =>
+        p.maju.length
+          ? {
+              entries: [...p.entries, p.maju[p.maju.length - 1]],
+              arah: 1,
+              maju: p.maju.slice(0, -1),
+            }
+          : p,
+      ),
+    [],
+  );
+
+  const top = stack[stack.length - 1];
+
+  /**
+   * Tombol back Android = swipe-balik, aturannya HARUS sama.
+   *
+   * Dulu di sini cuma `stack.length === 1 -> return false`, jadi back dari layar
+   * tab (Calendar/Quest/Create yang dibuka lewat tab bar) langsung nutup app —
+   * padahal swipe-balik dari layar yang sama persis balik ke Home. Dua gestur
+   * "mundur", dua hasil beda, dan yang satu keluar dari app tanpa peringatan.
+   *
+   * `false` cuma dibalikin dari Home paling dasar, tempat keluar app emang
+   * jawaban yang bener.
+   */
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (stack.length === 1) return false;
-      actions.back();
+      if (stack.length > 1) {
+        actions.back();
+        return true;
+      }
+      if (top.screen === 'home') return false;
+      keHome();
       return true;
     });
     return () => sub.remove();
-  }, [stack.length, actions]);
-
-  const top = stack[stack.length - 1];
+  }, [stack.length, actions, top.screen, keHome]);
 
   /**
    * Arti swipe balik di layar ini — aturannya sama persis sama tombol back di
@@ -283,55 +353,80 @@ export default function App() {
         ? actions.back
         : keHome;
 
+  /** Swipe dari tepi kanan cuma hidup kalau emang ada yang tadi ditinggal. */
+  const bisaMaju = antre.length > 0 && top.screen !== 'record';
+
   // PanResponder dibikin sekali; yang berubah tiap render dibaca lewat ref biar
   // dia nggak megang nilai dari render pertama.
-  const kini = useRef({ geserBalik, width });
-  kini.current = { geserBalik, width };
+  const kini = useRef({ geserBalik, bisaMaju, width });
+  kini.current = { geserBalik, bisaMaju, width };
 
-  const balik = useMemo(
-    () =>
-      PanResponder.create({
-        // CAPTURE, bukan yang biasa: tiap layar isinya ScrollView, dan begitu
-        // ScrollView jadi responder induknya nggak pernah ditanya lagi. Fase
-        // capture ditanya DULUAN, jadi cuma di sini gesture-nya kebagian.
-        onMoveShouldSetPanResponderCapture: (_e, g) => !!kini.current.geserBalik && swipeBack(g),
-        // Udah kepegang jangan dilepas ke ScrollView di tengah geseran.
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => {
-          // DIRESET DI SINI, bukan pas geseran kelar. Pas kelar, `geser` masih
-          // nyangkut di angka lebar layar — dan yang baca dia (layar belakang)
-          // udah nggak ada, jadi nggak ada ruginya. Kalau direset di situ, ada
-          // satu frame di mana layar belakang balik ke posisi mundurnya dulu.
-          geser.setValue(0);
-          setMenggeser(true);
-        },
-        onPanResponderMove: (_e, g) => geser.setValue(Math.max(0, g.dx)),
-        onPanResponderRelease: (_e, g) => {
-          const { width: w, geserBalik: back } = kini.current;
-          // Lempar cepat juga ngitung — nunggu jarak penuh bikin gesture kerasa
-          // berat, dan itu persis keluhan "mobilitasnya kureng".
-          const jadi = g.dx > w * 0.3 || g.vx > 0.5;
-          Animated.timing(geser, {
-            toValue: jadi ? w : 0,
-            duration: jadi ? 220 : 180,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }).start(() => {
-            if (jadi) back?.();
-            setMenggeser(false);
-          });
-        },
-        // Gesture direbut sistem (notif, panggilan) — jangan ditinggal separo jalan.
-        onPanResponderTerminate: () =>
-          Animated.timing(geser, {
-            toValue: 0,
-            duration: 180,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }).start(() => setMenggeser(false)),
-      }),
-    [geser],
-  );
+  const navGeser = useMemo(() => {
+    /** Balikin `geser` ke titik awal arah yang lagi jalan, lalu lepas. */
+    const batal = (ke: 'balik' | 'maju' | null) =>
+      Animated.timing(geser, {
+        toValue: ke === 'maju' ? kini.current.width : 0,
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        sedang.current = null;
+        setMenggeser(null);
+      });
+
+    return PanResponder.create({
+      // CAPTURE, bukan yang biasa: tiap layar isinya ScrollView, dan begitu
+      // ScrollView jadi responder induknya nggak pernah ditanya lagi. Fase
+      // capture ditanya DULUAN, jadi cuma di sini gesture-nya kebagian.
+      onMoveShouldSetPanResponderCapture: (_e, g) => {
+        const { geserBalik: b, bisaMaju: m, width: w } = kini.current;
+        const ke = arahGeser(g, w, !!b, m);
+        // Arahnya DICATAT DI SINI, bukan di grant: di grant `dx` udah di-nol-in
+        // RN, jadi tandanya nggak bisa dipercaya lagi. Return true = view ini
+        // yang jadi responder, jadi yang kecatat pasti geseran yang kepakai.
+        if (ke) sedang.current = ke;
+        return !!ke;
+      },
+      // Udah kepegang jangan dilepas ke ScrollView di tengah geseran.
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        const ke = sedang.current;
+        // DISETEL DI SINI, bukan pas geseran kelar. Pas kelar, `geser` masih
+        // nyangkut di ujung — dan yang baca dia (layar belakang) udah nggak
+        // ada, jadi nggak ada ruginya. Kalau disetel di situ, ada satu frame di
+        // mana layar belakang balik ke posisi mundurnya dulu.
+        geser.setValue(ke === 'balik' ? 0 : kini.current.width);
+        setMenggeser(ke);
+      },
+      onPanResponderMove: (_e, g) => {
+        const w = kini.current.width;
+        const x = sedang.current === 'balik' ? g.dx : w + g.dx;
+        geser.setValue(Math.min(w, Math.max(0, x)));
+      },
+      onPanResponderRelease: (_e, g) => {
+        const { width: w, geserBalik: back } = kini.current;
+        const ke = sedang.current;
+        // Lempar cepat juga ngitung — nunggu jarak penuh bikin gesture kerasa
+        // berat, dan itu persis keluhan "mobilitasnya kureng".
+        const jadi =
+          ke === 'balik' ? g.dx > w * 0.3 || g.vx > 0.5 : -g.dx > w * 0.3 || g.vx < -0.5;
+        if (!jadi) return batal(ke);
+        Animated.timing(geser, {
+          toValue: ke === 'balik' ? w : 0,
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start(() => {
+          if (ke === 'balik') back?.();
+          else majuLagi();
+          sedang.current = null;
+          setMenggeser(null);
+        });
+      },
+      // Gesture direbut sistem (notif, panggilan) — jangan ditinggal separo jalan.
+      onPanResponderTerminate: () => batal(sedang.current),
+    });
+  }, [geser, majuLagi]);
 
   if (!loaded || !auth.ready) {
     return (
@@ -361,36 +456,53 @@ export default function App() {
   }
 
   /**
-   * Layar tujuan swipe, di-mount di BELAKANG selama jari masih nempel — biar
-   * yang kelihatan waktu digeser itu halaman tujuannya, bukan latar kosong.
-   * Dari layar tab tujuannya Home, dan Home selalu duduk di posisi 0.
+   * Dua lapis selama jari nempel — biar yang kelihatan waktu digeser itu
+   * halaman tujuannya, bukan latar kosong. Siapa yang di depan tergantung arah:
+   *
+   *   balik -> yang di belakang TUJUANNYA (layar bawahnya, atau Home dari tab),
+   *            yang di depan layar sekarang, dan dia yang digeser ke kanan.
+   *   maju  -> yang di belakang layar SEKARANG, yang di depan layar yang tadi
+   *            ditinggal, masuk lagi dari luar kanan.
    */
-  const bawah = menggeser && geserBalik ? (stack.length > 1 ? stack[stack.length - 2] : HOME) : null;
-  const bawahIdx = stack.length > 1 ? stack.length - 2 : 0;
+  const majuKe = menggeser === 'maju' ? antre[antre.length - 1] : null;
+  const bawah = majuKe
+    ? top
+    : menggeser === 'balik' && geserBalik
+      ? stack.length > 1
+        ? stack[stack.length - 2]
+        : HOME
+      : null;
+  // Home selalu duduk di posisi 0, jadi tujuan dari layar tab indeksnya 0.
+  const bawahIdx = majuKe ? stack.length - 1 : stack.length > 1 ? stack.length - 2 : 0;
+  // Layar maju di-key di posisi yang bakal DIA TEMPATI habis geserannya kelar,
+  // jadi kuncinya nggak berubah pas dia resmi masuk tumpukan.
+  const depan = majuKe ?? top;
+  const depanIdx = majuKe ? stack.length : stack.length - 1;
 
   // SATU array ber-key: itu syarat React makai lagi instance layar belakang pas
   // dia naik jadi layar depan. Ditulis sebagai dua slot JSX terpisah, instance
   // itu bakal dibuang dan di-mount ulang di detik terakhir.
   const lapisan = [
     ...(bawah ? [{ key: kunci(bawahIdx, bawah.screen), entry: bawah, posisi: 'bawah' as const }] : []),
-    { key: kunci(stack.length - 1, top.screen), entry: top, posisi: 'atas' as const },
+    { key: kunci(depanIdx, depan.screen), entry: depan, posisi: 'atas' as const },
   ];
 
   return (
     // Latar dikasih warna biar sela sepiksel pun nggak kebaca sebagai lubang.
     <SafeAreaProvider style={{ backgroundColor: PALET.bg }}>
       <StatusBar style={top.screen === 'record' ? 'light' : 'dark'} />
-      <View style={{ flex: 1 }} {...balik.panHandlers}>
+      <View style={{ flex: 1 }} {...navGeser.panHandlers}>
         {lapisan.map(({ key, entry, posisi }) => {
           const Comp = SCREENS[entry.screen];
-          const dalam = posisi === 'bawah' ? bawahIdx > 0 : stack.length > 1;
+          const dalam = posisi === 'bawah' ? bawahIdx > 0 : depanIdx > 0;
           return (
             <Layar
               key={key}
               arah={arah}
               posisi={posisi}
+              diam={posisi === 'atas' && !!majuKe}
               geser={geser}
-              geserAktif={menggeser}
+              geserAktif={!!menggeser}
               lebar={width}
             >
               <Comp nav={{ ...actions, canBack: dalam, params: entry.params }} />

@@ -107,7 +107,11 @@ export default function Preview({
         });
       },
       onPanResponderRelease: () => {
-        trimRef.current = { start: trim.start, end: trim.end || dur };
+        // `trimRef.current` udah disegerin tiap render — JANGAN ditimpa dari
+        // `trim` di sini. Responder ini dibikin lewat useMemo([perSec, dur]),
+        // jadi `trim` yang keliatan dari dalam sini itu nilai waktu memo dibikin
+        // (biasanya {0,0}), bukan yang barusan digeser. Nimpa dari situ bikin
+        // pemutarnya lompat ke titik awal yang lama.
         seekTo(trimRef.current.start);
       },
     });
