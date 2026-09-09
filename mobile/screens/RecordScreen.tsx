@@ -78,6 +78,9 @@ const TEPI = 22;
  *  angka ini, dan karena tinggi apa pun di bawah panggung ngegeser tombol rekam. */
 const BAR_H = 42;
 
+/** Tebal garis progres di tepi atas layar. */
+const GARIS = 7;
+
 /** Resolusi yang ditawarin, urut naik. Diputer, bukan dropdown: tiga pilihan
  *  nggak butuh menu, dan di depan kamera menu itu satu ketukan kebanyakan. */
 const KUALITAS: VideoQuality[] = ['720p', '1080p', '2160p'];
@@ -399,6 +402,20 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const [viewH, setViewH] = useState(0);
   const contentH = script ? (tinggi[script.id] ?? 0) : 0;
   const scroll = useRef(new Animated.Value(0)).current;
+  /**
+   * Isi garis progres, 0..1. Nilai SENDIRI, bukan diturunin dari `elapsed`:
+   * `elapsed` cuma di-update tiap 250ms — cukup buat angka, patah-patah buat
+   * busur yang muter.
+   */
+  const garis = useRef(new Animated.Value(0)).current;
+  /** Posisi progres waktu dijeda, biar lanjutnya nerusin bukan ngulang. */
+  const garisPos = useRef(0);
+  /**
+   * Detik-detik tempat rekaman pernah dijeda. Ini yang digambar jadi sekat di
+   * garis progres — kayak TikTok, biar keliatan take-nya kepotong berapa bagian
+   * dan panjang masing-masing. Filenya sendiri tetep SATU, jeda cuma nyambung.
+   */
+  const [potong, setPotong] = useState<number[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // --- Panel prompter: posisi & ukuran yang bisa diatur user ----------------
@@ -534,6 +551,25 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const posisi = useRef(0);
   const awal = useRef(0);
 
+  /**
+   * Terusin garis dari `dari` (0..1) sampai penuh.
+   *
+   * Driver NATIVE: yang dianimasiin `scaleX`, dan transform itu satu-satunya
+   * yang boleh lewat driver native. Artinya garisnya jalan di luar thread JS —
+   * tetep mulus walau layarnya lagi sibuk nge-render timer tiap 250ms.
+   */
+  const jalanGaris = (dari: number) => {
+    garisPos.current = dari;
+    const sisa = (1 - dari) * kini.current.durasi * 1000;
+    if (sisa <= 0) return;
+    Animated.timing(garis, {
+      toValue: 1,
+      duration: sisa,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
+  };
+
   /** Terusin gulungan otomatis dari posisi sekarang sampai habis. */
   const lanjutGulung = () => {
     const { jarak, durasi, speed } = kini.current;
@@ -576,18 +612,13 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * Gulung teks pakai tangan. CAPTURE + syarat "geraknya dominan tegak" biar
    * nggak rebutan sama swipe kiri-kanan ganti script yang ada di area yang sama.
    *
-   * Jalan juga waktu MODE UBAH. Dulu dimatiin di situ dengan alasan nggak mau
-   * ganggu kotak isian — hasilnya teks yang lebih panjang dari panel nggak bisa
-   * dijangkau sama sekali: swipe mendatar FlatList-nya juga dimatiin pas ngedit,
-   * jadi nggak ada satu pun yang bisa mindahin teksnya. Yang kekorbanin cuma
-   * tarik-buat-blok-teks; naruh kursor (ketukan) dan pilih kata (ketuk dua kali)
-   * tetap jalan, karena responder ini baru ngambil alih setelah jarinya GERAK
-   * 8pt.
+   * MATI waktu mode ubah — di situ halamannya dibungkus ScrollView beneran
+   * (lihat renderItem), dan dua mesin gulung di area yang sama cuma rebutan.
    */
   const gulungPan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_e, g) =>
-        Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 2,
+        !kini.current.ubah && Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 2,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         // stopAnimation ngasih posisi terakhir yang beneran kepasang di layar —
@@ -692,10 +723,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     if (!recording) {
       scroll.stopAnimation();
       scroll.setValue(0);
+      garis.stopAnimation();
+      garis.setValue(0);
+      garisPos.current = 0;
+      setPotong([]);
       setElapsed(0);
       setSaved(false);
     }
-  }, [index, recording, scroll]);
+  }, [index, recording, scroll, garis]);
 
   /**
    * Keluar dari layar CUMA kalau app-nya emang belum punya script sama sekali.
@@ -775,6 +810,11 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     setJeda(false);
     mulaiTimer();
 
+    garis.setValue(0);
+    garisPos.current = 0;
+    setPotong([]);
+    jalanGaris(0);
+
     posisi.current = 0;
     scroll.setValue(0);
     if (jarak > 0) {
@@ -796,9 +836,25 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     } finally {
       stopTimer();
       scroll.stopAnimation();
+      garis.stopAnimation();
       setRecording(false);
       setJeda(false);
     }
+  };
+
+  /**
+   * Tutup rekaman & lanjut ke Preview.
+   *
+   * Kalau lagi dijeda, dilanjutin sepersekian detik dulu sebelum ditutup.
+   * Nutup file yang lagi berhenti itu jalur yang jarang dilewatin AVFoundation,
+   * dan yang dipertaruhkan take yang udah jadi — dua baris ini ongkos murah
+   * buat mastiin filenya kelar dengan rapi.
+   */
+  const selesaiRekam = async () => {
+    if (kini.current.jeda) {
+      await cameraRef.current?.toggleRecordingAsync().catch(() => {});
+    }
+    cameraRef.current?.stopRecording();
   };
 
   /**
@@ -818,9 +874,16 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     if (jeda) {
       mulaiTimer();
       lanjutGulung();
+      jalanGaris(garisPos.current);
       setJeda(false);
     } else {
       jedaTimer();
+      // Dicatat di sini, bukan pas dilanjutin: kalau user berhenti total dari
+      // keadaan jeda, sekat terakhirnya tetep kegambar.
+      setPotong((p) => [...p, terkumpul.current]);
+      garis.stopAnimation((v) => {
+        garisPos.current = v;
+      });
       // Gulungan ikut berhenti di tempat, dan posisinya dicatat biar pas
       // dilanjutin dia nerusin dari situ, bukan ngulang dari atas.
       scroll.stopAnimation((v) => {
@@ -933,6 +996,38 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           setBisaJeda(!!cameraRef.current?.getSupportedFeatures().toggleRecordingAsyncAvailable)
         }
       />
+
+      {/*
+        Garis progres, nempel di tepi ATAS layar dan selebar layar penuh.
+
+        Ditaruh di luar `overlay` biar nggak kena padding-nya — garis yang
+        berhenti 20pt sebelum tepi kebaca sebagai elemen borang, bukan sebagai
+        ukuran sisa waktu.
+
+        Sekat putih tiap kali dijeda: itu yang bikin jeda ada BEKASNYA. Tanpa
+        itu, take yang dijeda tiga kali keliatan sama persis kayak yang direkam
+        sekali jalan, dan nggak ada cara tau udah kepotong di mana aja.
+      */}
+      {recording ? (
+        <View style={[styles.garisTrek, { top: insets.top }]} pointerEvents="none">
+          <Animated.View
+            style={[
+              styles.garisIsi,
+              // Kuning = lagi ditahan. Garis yang berhenti nggak bisa dibedain
+              // dari garis yang jalan pelan — warnanya yang bikin keadaan
+              // "dijeda" kebaca sekali lihat.
+              jeda && styles.garisJeda,
+              { transform: [{ scaleX: garis }] },
+            ]}
+          />
+          {potong.map((t) => (
+            <View
+              key={t}
+              style={[styles.garisSekat, { left: `${Math.min(100, (t / durasiTake) * 100)}%` }]}
+            />
+          ))}
+        </View>
+      ) : null}
 
       <View style={[styles.overlay, { paddingTop: insets.top + S.sm, paddingBottom: insets.bottom + S.md }]}>
         {/* Bar atas: back · sumber script · timer */}
@@ -1128,16 +1223,9 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                     const i = Math.round(e.nativeEvent.contentOffset.x / box.w);
                     if (Number.isFinite(i)) setIndex(Math.min(Math.max(i, 0), antrean.length - 1));
                   }}
-                  renderItem={({ item, index: i }) => (
-                    <View style={[styles.page, { width: box.w }]}>
-                      {/* Cuma halaman aktif yang digulung; sisanya diam nunggu giliran */}
-                      <Animated.View
-                        style={i === index ? { transform: [{ translateY: scroll }] } : undefined}
-                        onLayout={(e) => {
-                          const h = e.nativeEvent.layout.height;
-                          setTinggi((p) => (p[item.id] === h ? p : { ...p, [item.id]: h }));
-                        }}
-                      >
+                  renderItem={({ item, index: i }) => {
+                    const isi = (
+                      <>
                         {/* Penanda "udah kerekam". Cuma lencana — teksnya
                             SENGAJA nggak diredupin: yang lagi dilihat di sini
                             justru naskah yang mau dibaca ulang, dan bikin dia
@@ -1166,9 +1254,53 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                           gap={S.xl}
                         />
                         <View style={{ height: 90 }} />
-                      </Animated.View>
-                    </View>
-                  )}
+                      </>
+                    );
+
+                    /**
+                     * MODE UBAH pakai ScrollView beneran; mode baca pakai
+                     * translateY yang dianimasiin.
+                     *
+                     * Dua-duanya perlu, dan nggak bisa ditukar. Gulungan
+                     * prompter waktu rekam itu ANIMASI berdurasi — ScrollView
+                     * nggak bisa disuruh jalan pelan-pelan selama 30 detik.
+                     * Sebaliknya, waktu ngetik yang dibutuhin gulungan yang
+                     * ngerti kotak isian: kotak teks di iOS nyaut tarikan jari
+                     * yang mulai di atasnya, dan cuma UIScrollView beneran yang
+                     * bisa ngambil alih dari dia. Itu sebabnya sebelum ini
+                     * teksnya cuma bisa digeser dari sela-sela kosong.
+                     *
+                     * Nggak pernah barengan: ngedit dikunci selama ngerekam.
+                     */
+                    if (ubah && i === index) {
+                      return (
+                        <View style={[styles.page, { width: box.w }]}>
+                          <ScrollView
+                            showsVerticalScrollIndicator={false}
+                            keyboardShouldPersistTaps="handled"
+                            keyboardDismissMode="none"
+                          >
+                            {isi}
+                          </ScrollView>
+                        </View>
+                      );
+                    }
+
+                    return (
+                      <View style={[styles.page, { width: box.w }]}>
+                        {/* Cuma halaman aktif yang digulung; sisanya diam nunggu giliran */}
+                        <Animated.View
+                          style={i === index ? { transform: [{ translateY: scroll }] } : undefined}
+                          onLayout={(e) => {
+                            const h = e.nativeEvent.layout.height;
+                            setTinggi((p) => (p[item.id] === h ? p : { ...p, [item.id]: h }));
+                          }}
+                        >
+                          {isi}
+                        </Animated.View>
+                      </View>
+                    );
+                  }}
                 />
               </View>
 
@@ -1344,9 +1476,21 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             {/* Slot "saved video" dari board. Nggak nampilin thumbnail asli —
                 bikin thumbnail video butuh dependensi sendiri; ini nunjukin
                 jumlah rekaman sesi ini dan bawa ke jadwalnya. */}
+            {/* Jalan  -> jeda. Dijeda -> selesai.
+                Nggak pernah dua tombol yang artinya sama: begitu "lanjut"
+                pindah ke tombol besar, slot ini kebagian "selesai". */}
             {recording && bisaJeda ? (
-              <Pressable style={[styles.roundBtn, jeda && styles.roundBtnOn]} hitSlop={8} onPress={toggleJeda}>
-                <Text style={[styles.jedaText, jeda && styles.jedaTextOn]}>{jeda ? '▶' : 'II'}</Text>
+              <Pressable
+                style={[styles.roundBtn, jeda && styles.roundBtnOn]}
+                hitSlop={8}
+                onPress={jeda ? selesaiRekam : toggleJeda}
+              >
+                <StrokeIcon
+                  name={jeda ? 'check' : 'pause'}
+                  size={17}
+                  color={jeda ? '#16181c' : '#fff'}
+                  strokeWidth={2.6}
+                />
               </Pressable>
             ) : jumlahRekaman ? (
               <Pressable
@@ -1364,9 +1508,19 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           <Pressable
             style={[styles.shutterRing, !script && styles.lenyap]}
             disabled={!script}
-            onPress={recording ? () => cameraRef.current?.stopRecording() : mulai}
+            /*
+              Tiga arti, satu tombol — dan tiap saat cuma ada satu yang masuk
+              akal di bawah jempol:
+                diam    -> mulai
+                jalan   -> stop (kotak)
+                dijeda  -> LANJUT (bunder lagi)
+              Waktu dijeda, "selesai" pindah ke tombol samping. Dulu tombol ini
+              tetep stop pas dijeda, jadi yang paling gampang kepencet justru
+              yang nutup take — padahal yang dimau hampir selalu nerusin.
+            */
+            onPress={!recording ? mulai : jeda ? toggleJeda : selesaiRekam}
           >
-            <View style={recording ? styles.shutterStop : styles.shutter} />
+            <View style={recording && !jeda ? styles.shutterStop : styles.shutter} />
           </Pressable>
 
           {/* Cermin bersebelahan sama flip, bukan di baris setelan. Dua-duanya
@@ -1417,9 +1571,15 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             yang nggak keliatan dari layarnya sendiri. */}
         <Text style={styles.hint} numberOfLines={3}>
           {jeda
-            ? 'Dijeda. Tekan ▶ buat lanjut — videonya nyambung jadi satu file.'
+            ? 'Dijeda. Tombol merah buat lanjut, ✓ buat selesai. Videonya nyambung jadi satu file.'
             : recording
-            ? ' '
+            ? // Satu baris, dan cuma kalau tombolnya emang ada. Sebelum ini
+              // barisnya dikosongin total demi layar bersih — akibatnya tombol
+              // jeda nongol tanpa ada yang ngasih tau dia buat apa, dan di HP
+              // yang nggak sanggup jeda malah nggak ada apa-apa buat dibilang.
+              bisaJeda
+              ? 'Tekan ⏸ buat jeda.'
+              : ' '
             : ubah
             ? 'Lagi mode ubah: ketik langsung di teksnya, tersimpan otomatis. Tekan ✓ buat selesai.'
             : antrean.length > 1
@@ -1479,6 +1639,41 @@ function Kosong({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#101215' },
   overlay: { flex: 1, paddingHorizontal: GUTTER },
+
+  garisTrek: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: GARIS,
+    backgroundColor: 'rgba(255,255,255,.22)',
+    zIndex: 10,
+  },
+  /**
+   * `scaleX` + `transformOrigin: 'left'`, BUKAN width yang dianimasiin.
+   *
+   * Transform itu satu-satunya yang bisa dijalanin driver native — lebar nggak
+   * bisa. Bedanya kerasa: yang ini jalan di luar thread JS, jadi garisnya tetep
+   * mulus walau layarnya lagi sibuk nge-render timer sama teks prompter.
+   */
+  garisIsi: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    transformOrigin: 'left',
+    backgroundColor: '#ff4d4d',
+  },
+  garisJeda: { backgroundColor: '#ffc63f' },
+  /** Sekat jeda. Digambar DI ATAS isi, jadi tetep kelihatan waktu kelewatan. */
+  garisSekat: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 3,
+    marginLeft: -1.5,
+    backgroundColor: 'rgba(0,0,0,.6)',
+  },
 
   topBar: { flexDirection: 'row', alignItems: 'center', gap: S.md },
   roundBtn: {
@@ -1596,8 +1791,6 @@ const styles = StyleSheet.create({
   },
   /** Tombol bulat yang lagi aktif — dipakai jeda dan cermin. */
   roundBtnOn: { backgroundColor: 'rgba(255,255,255,.9)' },
-  jedaText: { fontFamily: FONT.extrabold, fontSize: 14, letterSpacing: 1, color: '#fff' },
-  jedaTextOn: { color: '#16181c', letterSpacing: 0 },
 
   resize: {
     position: 'absolute',

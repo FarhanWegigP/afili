@@ -318,7 +318,7 @@ export async function generateScripts({
         content:
           `Draftmu barusan pakai kata tulisan: ${kena.join(', ')}. Itu bunyi orang ` +
           `NGETIK, bukan orang NGOMONG depan kamera. Tulis ulang script yang sama ` +
-          `tanpa kata-kata itu. Jangan diganti sinonim yang sama kakunya — ganti ` +
+          `tanpa kata-kata itu. Jangan diganti sinonim yang sama kakunya, ganti ` +
           `kalimatnya jadi kejadian yang bisa dilihat. Balas JSON dengan bentuk yang sama.`,
       });
     }

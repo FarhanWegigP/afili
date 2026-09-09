@@ -1,16 +1,16 @@
 /**
- * GENERATOR_PROMPT_v3 — satu LLM call, model mikir dulu (CoT di
+ * GENERATOR_PROMPT_v3 - satu LLM call, model mikir dulu (CoT di
  * `analisis_internal`) baru nulis N variasi sekaligus.
  *
  * Beda sama pipeline lama (prompt.ts): di sana satu panggilan = satu script,
  * variasi dipaksa lewat PREMIS + CTA_GAYA per slot. Di sini semua dalam satu
  * panggilan, variasi diserahkan ke model lewat `sudut_per_variasi`.
  *
- * `analisis_internal` WAJIB dibuang sebelum sampai ke user — dia cuma alat
+ * `analisis_internal` WAJIB dibuang sebelum sampai ke user - dia cuma alat
  * maksa model mikir, bukan konten.
  */
 import { CONTOH_EMAS, TONE_CARDS } from './promptData';
-import { kategoriDef, type Draft, type Message } from './prompt';
+import { kategoriDef, tanpaEmDash, type Draft, type Message } from './prompt';
 
 /** Blok tone dari tone_cards.md (`## <gaya>` sampai `##` berikutnya). */
 export function toneDef(gaya: string): string {
@@ -66,25 +66,25 @@ shooting, mikir dulu kayak afiliator beneran:
    kamu nggak ngarang yang nggak kamu tau, kamu mainin yang kamu pegang.
 Intinya: mikir kayak orang yang KERJAANNYA jual. Baru setelah itu, tulis scriptnya.
 
-== ATURAN JUALAN (framing afiliator) — WAJIB ==
+== ATURAN JUALAN (framing afiliator) - WAJIB ==
 - Kamu afiliator, bukan quality control. JANGAN pernah nyebut, menilai, atau mikirin
   kekurangan/cacat produk. Selalu dari sisi kuat.
 - Angle "review jujur" = "awalnya ragu... ternyata malah jadi andalan", BUKAN "produk ini
   kurang di X". Kejujuran diarahkan ke rasa puas, bukan ke cela.
 - Jangan menjelekkan brand lain secara spesifik bernama.
 
-== ANTI-HALU (grounding) — WAJIB ==
+== ANTI-HALU (grounding) - WAJIB ==
 - HANYA boleh nyebut atribut yang user kasih (di produk/notes).
 - Atribut yang user TIDAK sebut: JANGAN karang angka/klaim spesifik. Contoh: kalau bahan
   nggak disebut, jangan bilang "katun combed 30s premium". Fokus ke yang diketahui, atau
   pakai bahasa pengalaman umum yang nggak mengklaim fakta ("nyaman dipake").
 - Jangan karang harga/diskon/rating/jumlah terjual kalau user nggak kasih.
 
-== KOHERENSI — WAJIB ==
+== KOHERENSI - WAJIB ==
 - Dalam SATU script, hook -> alur -> product reveal -> CTA harus SATU benang cerita.
   Masalah yang dibuka di hook itu yang dijawab produk di reveal. Jangan lompat masalah.
 
-== ATURAN SUARA (jangan kaku / AI-sounding) — PALING PENTING ==
+== ATURAN SUARA (jangan kaku / AI-sounding) - PALING PENTING ==
 - Kalimat pendek, patah-patah. Pakai jeda "..." biar kayak orang ngomong.
 - Spesifik & konkret ("kalau dipake seharian gak gerah", bukan "memberikan kenyamanan").
 - Bahasa gaul wajar: "nih", "banget", "sumpah", "cus", "gak nyangka", "eh taunya".
@@ -151,11 +151,13 @@ const teks = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 /**
  * Ambil variasi dari jawaban model, buang `analisis_internal`.
  *
- * Pembuangan terjadi DI SINI, bukan di pemakai — supaya nggak ada jalur di mana
+ * Pembuangan terjadi DI SINI, bukan di pemakai - supaya nggak ada jalur di mana
  * CoT-nya kebawa ke UI cuma karena ada satu pemanggil yang lupa nge-strip.
  */
 export function ambilV3(raw: unknown): Draft[] {
-  const o = (raw ?? {}) as Record<string, unknown>;
+  // Jaring yang sama kayak di `ambilScript` — dua jalur generator, dua-duanya
+  // harus dijamin bersih.
+  const o = (tanpaEmDash(raw) ?? {}) as Record<string, unknown>;
   const list = Array.isArray(o.variasi)
     ? o.variasi
     : // Model kadang balikin array telanjang atau bungkus lain.

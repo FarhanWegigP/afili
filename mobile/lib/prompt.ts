@@ -269,7 +269,7 @@ ya sebut harganya. Premis soal ukuran ya sebut sizenya. Jangan diborong semua ke
 satu script, tapi jangan juga nol fakta, nanti script-nya jadi kosong dan cuma
 muter di kata sifat. Fakta yang udah kepake script sebelumnya, cari yang lain.
 Kalau catatannya nyebut KEKURANGAN atau hal yang bikin dia sempat ragu, itu bahan
-paling mahal — TAPI wajib dibalik jadi puas: keberatan dulu, terus keberatan itu
+paling mahal, TAPI wajib dibalik jadi puas: keberatan dulu, terus keberatan itu
 kealahan. "Awalnya gue ragu karena X... eh dipake malah Y." Kamu afiliator, bukan
 quality control; nyebut cela terus ditinggal gitu aja bikin orang batal beli.
 `;
@@ -278,7 +278,7 @@ quality control; nyebut cela terus ditinggal gitu aja bikin orang batal beli.
   const user = `Tulis SATU script afiliasi TikTok Shop. Cuma satu, jangan lebih.
 
 PRODUK   : ${produk}
-KATEGORI : ${kategori || '-'} — ${kategoriDef(kategori)}
+KATEGORI : ${kategori || '-'} | ${kategoriDef(kategori)}
 GAYA     : ${gaya}
 
 PREMIS       : ${nama}
@@ -332,7 +332,7 @@ YANG BIKIN GAGAL:
 - Body ngulang kalimat hook.
 
 CAPTION + HASHTAG (ditulis SETELAH scriptnya jadi, buat kolom upload):
-- Caption maksimal 2 kalimat pendek. HARAM ngulang kalimat hook — videonya udah
+- Caption maksimal 2 kalimat pendek. HARAM ngulang kalimat hook, videonya udah
   ngomong itu. Caption itu lapisan kedua: nambah konteks, nanya balik ke
   penonton, atau ngaku sesuatu. Nol emoji.
 - Jangan nulis "link di bio". Di TikTok Shop barangnya nempel di keranjang kuning.
@@ -353,8 +353,31 @@ Balas HANYA JSON satu objek:
 }
 
 /** JSON dari model bisa objek tunggal atau kebungkus list/dict. Ambil satu. */
+/**
+ * Buang em dash dari apa pun yang balik dari model.
+ *
+ * Prompt-nya udah nggak pakai em dash dan `kataRobot` juga nolak dia, TAPI dua
+ * lapis itu bocor: gaya `formal` & `edukatif` dilewatin `kataRobot` sama sekali
+ * (lihat LONGGAR), dan percobaan terakhir emang sengaja nerima apa adanya biar
+ * satu karakter nggak bikin generate gagal. Jadi ini jaring terakhir, dan dia
+ * yang bikin jaminannya mutlak: nggak ada em dash yang bisa nyampe ke layar.
+ *
+ * Diganti koma, bukan dihapus: em dash di tengah kalimat itu jeda, dan kalau
+ * cuma dibuang dua klausanya nempel jadi satu tanpa napas.
+ */
+export const tanpaEmDash = <T,>(v: T): T =>
+  typeof v === 'string'
+    ? (v.replace(/\s*—\s*/g, ', ') as T)
+    : Array.isArray(v)
+      ? (v.map(tanpaEmDash) as T)
+      : v && typeof v === 'object'
+        ? (Object.fromEntries(
+            Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, tanpaEmDash(x)]),
+          ) as T)
+        : v;
+
 export function ambilScript(teks: string): Partial<Draft> {
-  const data: unknown = JSON.parse(teks);
+  const data: unknown = tanpaEmDash(JSON.parse(teks));
   if (Array.isArray(data)) return (data[0] as Partial<Draft>) ?? {};
   if (data && typeof data === 'object') {
     for (const v of Object.values(data as Record<string, unknown>)) {

@@ -68,6 +68,8 @@ export const ICON_PATHS = {
   clock: ['M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8z', 'M12 7.5V12l3 2'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   check: ['M5 12.5 10 17.5 19 7'],
+  /** Dua batang tegak — jeda rekaman. */
+  pause: ['M9.5 5.5v13', 'M14.5 5.5v13'],
   /** Petir — lampu kamera (torch). */
   bolt: ['M13 2.5 5.5 13.4h5.2L11 21.5 18.5 10.6h-5.2z'],
   /**

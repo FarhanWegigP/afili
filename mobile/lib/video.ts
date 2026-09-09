@@ -48,7 +48,7 @@ export async function cariVideo(s: Script): Promise<HasilVideo> {
     // kolom di database Foto, nggak ngebongkar filenya.
     await new MediaLibrary.Asset(s.assetId).getFilename();
   } catch {
-    return { ok: false, alasan: 'Videonya udah nggak ada di galeri — kayaknya kehapus.' };
+    return { ok: false, alasan: 'Videonya udah nggak ada di galeri, kayaknya kehapus.' };
   }
 
   /**

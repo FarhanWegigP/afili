@@ -32,9 +32,22 @@ export const weekOf = (d: Date) => {
 };
 
 /** 6 baris x 7 kolom mulai Senin, termasuk ekor bulan sebelah biar grid rata. */
+/**
+ * Kotak tanggal sebulan, mulai Senin, PANJANGNYA NGIKUT ISI — 35 atau 42.
+ *
+ * Dulu selalu 42 (6 baris), dan itu bikin baris terakhirnya sering isinya bulan
+ * berikutnya SEMUA. Baris campuran nggak apa-apa: `29 30` Juni yang nemenin
+ * `1..5` Juli itu sisa baris, dibuang pun kotaknya tetep harus kosong. Tapi
+ * baris yang nol tanggal bulan berjalan cuma makan ~40pt tanpa ngasih apa pun.
+ *
+ * Dan itu bukan kasus langka — di 2026 kejadian di 9 dari 12 bulan.
+ */
 export const monthGrid = (year: number, month: number) => {
   const first = startOfWeek(new Date(year, month, 1));
-  return Array.from({ length: 42 }, (_, i) => addDays(first, i));
+  const semua = Array.from({ length: 42 }, (_, i) => addDays(first, i));
+  // Baris terakhir dibuang kalau nggak nyimpen satu pun tanggal bulan ini.
+  const pakaiBaris6 = semua.slice(35).some((d) => d.getMonth() === month);
+  return pakaiBaris6 ? semua : semua.slice(0, 35);
 };
 
 export const monthLabel = (year: number, month: number) => `${MONTHS[month]} ${year}`;

@@ -41,6 +41,13 @@ function AutoInput({
       value={value}
       onChangeText={onChangeText}
       multiline
+      // Gulungan DALAM kotak dimatiin. Kotaknya emang udah tumbuh ngikutin
+      // isinya (lihat onContentSizeChange), jadi dia nggak pernah butuh
+      // gulungan sendiri — dan selama gulungan itu nyala, kotak teks di iOS
+      // nyaut semua tarikan jari yang mulai di atasnya. Akibatnya di prompter
+      // kamera: teksnya cuma bisa digulung dari sela-sela KOSONG, nggak bisa
+      // dari atas tulisannya. Dimatiin = tarikan diterusin ke induknya.
+      scrollEnabled={false}
       placeholder={placeholder}
       placeholderTextColor={placeholderTextColor}
       // Tinggi = tinggi isi + tebal garis tepi, nggak lebih. Di web ukuran yang

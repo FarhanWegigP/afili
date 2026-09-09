@@ -15,10 +15,12 @@ import {
   PREMIS,
   premisBuat,
   premisKolam,
+  tanpaEmDash,
 } from './prompt';
 import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
+import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
 import { arahGeser, EDGE, swipeBack, swipeMaju } from '../navigation';
 import {
@@ -85,12 +87,33 @@ assert.deepEqual(
   ['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08', '2026-05-09', '2026-05-10'],
 );
 
-// Grid selalu 42 sel, mulai Senin, dan memuat tanggal 1.
+// Grid mulai Senin, memuat semua tanggal bulan itu, dan panjangnya NGIKUT ISI.
 const grid = monthGrid(2026, 4);
-assert.equal(grid.length, 42);
 assert.equal(grid[0].getDay(), 1);
 assert.ok(grid.some((d) => toISO(d) === '2026-05-01'));
 assert.ok(grid.filter((d) => d.getMonth() === 4).length === 31);
+
+// Baris terakhir nggak boleh kosong dari bulan berjalan — itu ~40pt yang nggak
+// ngasih apa-apa. Yang dijaga di sini dua-duanya sekaligus: baris ekstra dibuang
+// KALAU mubazir, dan TETAP ADA kalau emang kepakai.
+for (let b = 0; b < 12; b++) {
+  const g = monthGrid(2026, b);
+  assert.ok(g.length === 35 || g.length === 42, `bulan ${b}: ${g.length} sel`);
+  // Tiap tanggal bulan itu wajib kebagian kotak — ini yang bakal jebol duluan
+  // kalau pemangkasannya kelewat rajin.
+  const hari = new Date(2026, b + 1, 0).getDate();
+  assert.equal(g.filter((d) => d.getMonth() === b).length, hari, `bulan ${b} kurang tanggal`);
+  // Baris terakhir wajib nyimpen minimal satu tanggal bulan ini.
+  assert.ok(
+    g.slice(-7).some((d) => d.getMonth() === b),
+    `bulan ${b}: baris terakhir isinya bulan lain semua`,
+  );
+}
+// Juli 2026 itu contoh yang dilaporin: 5 baris cukup, baris ke-6 dulu isinya
+// 3-9 Agustus doang.
+assert.equal(monthGrid(2026, 6).length, 35);
+// Maret 2026 beneran butuh 6 baris — pemangkasannya nggak boleh nyamperin dia.
+assert.equal(monthGrid(2026, 2).length, 42);
 
 // Lewat batas bulan & tahun.
 assert.equal(toISO(addDays(fromISO('2026-12-31'), 1)), '2027-01-01');
@@ -206,6 +229,32 @@ const pesanKustom = buildMessages({
 assert.ok(String(pesanKustom[1].content).includes(KUSTOM), 'kategori ketikan hilang di prompt generator');
 const pesanAnalisa = buildAnalyzeMessages('Stik golf iron', KUSTOM, '');
 assert.ok(String(pesanAnalisa[1].content).includes(KUSTOM), 'kategori ketikan hilang di prompt analisa');
+
+// --- tone ketikan sendiri --------------------------------------------------
+// Pil "Lainnya" di Tone ngirim apa pun yang diketik user sebagai nama gaya.
+// Yang dijaga: (a) kata itu nyampe ke prompt, dan (b) tone yang nggak dikenal
+// nggak bikin jalur prompt-nya mati — tone card-nya emang kosong, dan itu
+// nggak apa-apa.
+const TONE_KUSTOM = 'santai kayak ngobrol sama adik';
+assert.equal(loadToneCard(TONE_KUSTOM), '', 'tone tak dikenal nggak punya kartu, dan itu wajar');
+const pesanTone = buildMessages({
+  produk: 'Kaos oversized',
+  kategori: 'Fashion',
+  notes: '',
+  durasi: 30,
+  gaya: TONE_KUSTOM,
+  slot: premisBuat('Fashion', 1)[0],
+  sebelumnya: [],
+  ctaGaya: 'ajakan langsung dan pendek, maksimal 6 kata',
+});
+assert.ok(
+  String(pesanTone[0].content).includes(TONE_KUSTOM),
+  'tone ketikan hilang di system prompt',
+);
+// Penyaring "kata robot" baca gaya sebagai string bebas — tone ngawur nggak
+// boleh bikin dia ngelempar, cuma nggak dilonggarin.
+assert.deepEqual(kataRobot({ hook: 'Ini merupakan produk' }, TONE_KUSTOM), ['merupakan']);
+assert.deepEqual(kataRobot({ hook: 'Ini merupakan produk' }, 'formal'), []);
 
 // --- store -----------------------------------------------------------------
 const mk = (over: Partial<Script>): Script => ({
@@ -410,7 +459,7 @@ for (const k of KATEGORI) {
   const kolam = PREMIS.filter((p) => p[0] === 'umum' || k.label.toLowerCase().includes(p[0]));
   assert.ok(
     kolam.length >= 6 + 8,
-    `kategori '${k.label}' cuma punya ${kolam.length} premis — tambahin di PREMIS`,
+    `kategori '${k.label}' cuma punya ${kolam.length} premis, tambahin di PREMIS`,
   );
   assert.equal(premisBuat(k.label, Math.max(...VARIASI)).length, Math.max(...VARIASI), `premis '${k.label}' kurang`);
 }
@@ -681,5 +730,33 @@ assert.equal(hijau('2026-09-02'), false);
 // Tanggal tanpa script nggak boleh kebaca "kelar" (0 >= 0 itu true kalau lupa
 // jaga sisi kirinya).
 assert.equal(hijau('2026-09-03'), false);
+
+// --- em dash haram nyampe layar --------------------------------------------
+// Prompt-nya udah nggak pakai em dash dan `kataRobot` juga nolak dia, tapi dua
+// lapis itu bocor: gaya 'formal'/'edukatif' dilewatin kataRobot sama sekali, dan
+// percobaan terakhir emang nerima apa adanya. `tanpaEmDash` jaring terakhirnya.
+assert.equal(tanpaEmDash('Ini bagus — banget'), 'Ini bagus, banget');
+// Spasi di sekitarnya ikut kemakan, jadi nggak nyisain spasi dobel.
+assert.equal(tanpaEmDash('a—b'), 'a, b');
+assert.equal(tanpaEmDash('a  —  b'), 'a, b');
+// Kalimat tanpa em dash nggak boleh keganggu sama sekali.
+assert.equal(tanpaEmDash('Harga 89rb, murah - banget'), 'Harga 89rb, murah - banget');
+// Masuk sampai ke dalam objek & array bersarang, karena itu bentuk jawaban model.
+assert.deepEqual(
+  tanpaEmDash({ hook: 'a — b', tags: ['c — d'], n: 3, kosong: null }),
+  { hook: 'a, b', tags: ['c, d'], n: 3, kosong: null },
+);
+// Jalur generator: apa pun yang model kirim, yang keluar bersih.
+assert.equal(ambilScript('{"hook":"Lo pernah nggak — kayak gini?"}').hook, 'Lo pernah nggak, kayak gini?');
+
+// Dan yang paling gampang kelewat: bahan prompt yang dikirim ke model sendiri
+// harus bersih. Kalau contoh di prompt pakai em dash, modelnya niru.
+for (const [nama, isi] of [
+  ['playbook', PLAYBOOK],
+  ['contoh emas', CONTOH_EMAS],
+  ['tone cards', TONE_CARDS],
+] as const) {
+  assert.ok(!isi.includes('—'), `${nama} masih punya em dash`);
+}
 
 console.log('selftest OK');

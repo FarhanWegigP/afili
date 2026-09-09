@@ -197,6 +197,13 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
    * Sebulan/Perkecil — satu-satunya tempat user emang minta itu.
    */
   const openDay = (iso: string) => {
+    // Tanggal dari bulan sebelah: gridnya ikut pindah ke bulan itu. Tanpa ini
+    // kamu mencet "2" di baris terakhir Juli, yang kepilih 2 Agustus, tapi
+    // judulnya masih "July 2026" — dan nggak ada petunjuk kamu lagi lihat apa.
+    const d = fromISO(iso);
+    if (d.getMonth() !== cursor.month || d.getFullYear() !== cursor.year) {
+      setCursor({ year: d.getFullYear(), month: d.getMonth() });
+    }
     setSelected(iso);
     setActiveId(null);
     setEdit(false);
@@ -711,7 +718,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 />
                 {!edit && !active.caption?.trim() && !active.hashtag?.length ? (
                   <Text style={styles.captionKosong}>
-                    Script ini belum punya caption — pencet Edit di atas buat nulis sendiri.
+                    Script ini belum punya caption. Pencet Edit di atas buat nulis sendiri.
                   </Text>
                 ) : null}
               </View>

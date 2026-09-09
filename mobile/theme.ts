@@ -74,6 +74,15 @@ export const VERT = { start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } } as const;
 export const PALET = {
   bg: '#f5f2ec',
   biru: '#689adf',
+  /**
+   * Biru muda buat kartu Master Class. Sekeluarga sama `ijo` & `oren` —
+   * pastel yang teksnya gelap — bukan sama `biru` yang teksnya putih.
+   *
+   * Dipisah karena `biru` udah kepakai kartu sapaan paling atas, dan dua kartu
+   * warnanya kembar persis bikin yang bawah kebaca kayak pengulangan, bukan
+   * bagian baru.
+   */
+  biruMuda: '#bcd9f6',
   oren: '#f6e0ba',
   ijo: '#b5e8dd',
   pro: '#eba562',

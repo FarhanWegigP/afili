@@ -106,7 +106,7 @@ async function sabar<T>(fn: () => Promise<T>, coba = 4): Promise<T> {
     } catch (e) {
       const pesan = e instanceof Error ? e.message : '';
       if (i >= coba || !/rate-limit|limit/i.test(pesan)) throw e;
-      console.log(`    (kena limit, tunggu 65s — percobaan ${i + 2}/${coba + 1})`);
+      console.log(`    (kena limit, tunggu 65s, percobaan ${i + 2}/${coba + 1})`);
       await tidur(65_000);
     }
   }
@@ -133,7 +133,7 @@ async function main() {
   const kasus = filter ? KASUS.filter((k) => k.nama === filter) : KASUS;
 
   for (const k of kasus) {
-    console.log(`\n${'='.repeat(70)}\nKASUS: ${k.nama} — "${k.produk}" | notes: "${k.notes || '-'}"`);
+    console.log(`\n${'='.repeat(70)}\nKASUS: ${k.nama}, "${k.produk}" | notes: "${k.notes || '-'}"`);
 
     const paham = await sabar(() => analyzeProduct(k.produk, k.kategori, k.notes));
     console.log(`\n[TAHAP 1]`);

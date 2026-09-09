@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,15 +14,40 @@ import {
   weeklyQuest,
 } from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, INK, RADIUS, S, TAP, VERT } from '../theme';
+import { FONT, GUTTER, INK, RADIUS, S, TAP } from '../theme';
 
 const PURPLE = '#5a63e8';
+/** Krem bukit — dan dasar layar, karena bukitnya nerusin ke situ. Satu tempat. */
+const KREM = '#f9e1b5';
 const GREEN = '#2f9e6b';
 
 /** Tinggi panggung maskot. */
 const HEADER = 290;
-/** Ruang cadangan buat ditarik-mentok di atas — isinya gradien yang sama. */
+/** Ruang cadangan buat ditarik-mentok di atas — isinya warna langit yang sama. */
 const ATAS = 260;
+
+/**
+ * Bukit krem tempat maskotnya berdiri — kubah, bukan bidang rata.
+ *
+ * `RADIUS` disetel PAS setengah lebar bentuknya (390 + 2x152 = 694), jadi dua
+ * sudut atasnya ketemu di tengah dan jadi satu busur utuh — nggak ada bagian
+ * datar nyempil yang bikin kubahnya kelihatan gepeng.
+ *
+ * Yang nentuin TUMPUL atau BUNDER itu radiusnya, bukan tingginya: makin gede
+ * radius, makin landai busurnya. 240 kerasa kelewat bunder — tepinya nyemplung
+ * 100pt dari puncak. 347 nurunin itu ke 60pt, dan sekalian bikin bentuknya jauh
+ * lebih seragam antar ukuran HP (dulu 6-63pt, sekarang 25-56pt).
+ *
+ * `PUNCAK` = tinggi titik tengahnya di atas board; tepinya mendarat ~40pt di
+ * atas board.
+ *
+ * `LEBIH_BAWAH` manjangin kotaknya ke bawah lewat batas header. Ini keharusan,
+ * bukan hiasan: radius sudut dipangkas sistem kalau kotaknya lebih pendek dari
+ * radiusnya sendiri — kotak setinggi 100 nggak akan pernah ngasih lengkung
+ * beradius 347. Sisanya kepotong `overflow: hidden`, dan di bawah situ warnanya
+ * sama persis, jadi nggak ada yang keliatan.
+ */
+const BUKIT = { PUNCAK: 100, LEBIH_BAWAH: 260, LEBAR_LEBIH: 152, RADIUS: 347 };
 
 export default function QuestScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
@@ -45,23 +69,29 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
       {/* Bounce bawah: board putih diterusin ke bawah layar. */}
       <View style={styles.bounceBottom} />
 
-      {/* Panggung maskot.
-          Gradiennya nutup SELURUH header, bukan cuma 120px bawahnya, dan
-          warna dasar layar dipindah ke ujung gradien yang sama (#e9d29a).
-          Sebelumnya dasar layar itu krem pucat sementara tepat di atas board
-          udah oren — jadi pita 14px di kiri-kanan board keliatan pindah warna
-          mendadak. Sekarang satu tangga warna dari atas sampai bawah.
-          Headernya juga diterusin ATAS px ke atas biar ditarik mentok nggak
-          nongol pita warna lain. */}
+      {/* Panggung maskot: langit polos + bukit krem berpunggung bulat.
+          Dulu ini satu gradien vertikal dari krem pucat ke krem tua. Kelemahan
+          gradien di sini bukan warnanya, tapi nggak adanya BENTUK — maskotnya
+          kelihatan ngambang di kabut, bukan berdiri di atas sesuatu. Dua bidang
+          rata plus satu lengkung ngasih pijakan yang jelas, dan warna bukitnya
+          sama persis sama dasar layar, jadi pita 14px di kiri-kanan board
+          nyambung tanpa batas.
+          Headernya diterusin ATAS px ke atas biar ditarik mentok nggak nongol
+          pita warna lain. */}
       <View style={[styles.header, { height: ATAS + HEADER, marginTop: -ATAS }]}>
-        {/* ponytail: gradient vertikal jadi pengganti glow radial di desain —
-            expo-linear-gradient nggak punya mode radial, dan di ukuran segini
-            jatuhnya kebaca sama. */}
-        <LinearGradient
-          {...VERT}
-          colors={['#f6ecda', '#f6ecda', '#eddaad', '#e9d29a']}
-          locations={[0, (ATAS + HEADER - 120) / (ATAS + HEADER), (ATAS + HEADER - 54) / (ATAS + HEADER), 1]}
-          style={StyleSheet.absoluteFill}
+        <View style={styles.langit} />
+        <View
+          style={[
+            styles.bukit,
+            {
+              top: ATAS + HEADER - BUKIT.PUNCAK,
+              bottom: -BUKIT.LEBIH_BAWAH,
+              left: -BUKIT.LEBAR_LEBIH,
+              right: -BUKIT.LEBAR_LEBIH,
+              borderTopLeftRadius: BUKIT.RADIUS,
+              borderTopRightRadius: BUKIT.RADIUS,
+            },
+          ]}
         />
         <BackButton
           variant="warm"
@@ -123,7 +153,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           })}
           <Text style={styles.dailyNote}>
             {daily.done
-              ? `Aman. Streak jalan terus — ${reward.sisa === STREAK_MILESTONE ? STREAK_MILESTONE : reward.sisa} hari lagi ke hadiah.`
+              ? `Aman. Streak jalan terus, ${reward.sisa === STREAK_MILESTONE ? STREAK_MILESTONE : reward.sisa} hari lagi ke hadiah.`
               : 'Beresin dua-duanya hari ini biar streak nambah 1.'}
           </Text>
         </View>
@@ -205,7 +235,7 @@ const styles = StyleSheet.create({
   // Ini yang keliatan di pita 14px kiri-kanan board sepanjang halaman; kalau
   // diisi krem pucat, dia beda sama oren tepat di atasnya dan sambungannya
   // kebaca sebagai garis.
-  screen: { flex: 1, backgroundColor: '#e9d29a' },
+  screen: { flex: 1, backgroundColor: KREM },
   scroll: { flexGrow: 1 },
   bounceBottom: {
     position: 'absolute',
@@ -217,6 +247,11 @@ const styles = StyleSheet.create({
   },
 
   header: { overflow: 'hidden' },
+  /** Warna di atas bukit. Ini juga yang nongol waktu ditarik-mentok ke atas. */
+  langit: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#fdf6e7' },
+  /** Warnanya WAJIB sama persis sama `screen` — bukitnya nerusin ke dasar layar
+   *  yang ngapit board putih, dan beda setipis apa pun kebaca sebagai garis. */
+  bukit: { position: 'absolute', backgroundColor: KREM },
   mascot: { position: 'absolute', alignSelf: 'center', width: 265, height: 285, zIndex: 2 },
   streakBadge: {
     position: 'absolute',

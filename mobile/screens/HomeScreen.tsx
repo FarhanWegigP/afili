@@ -210,7 +210,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
         <View style={styles.master}>
           <Text style={styles.masterTitle}>Master Class</Text>
           <Text style={styles.masterSub}>Belajar bikin konten yang laku, dari nol</Text>
-          <Text style={[styles.soon, styles.soonTerang, styles.soonKiri]}>COMING SOON</Text>
+          <Text style={[styles.soon, styles.soonBiru, styles.soonKiri]}>COMING SOON</Text>
           <Image
             source={require('../assets/mascots/master-char.webp')}
             style={styles.masterChar}
@@ -490,11 +490,11 @@ const styles = StyleSheet.create({
     paddingTop: S.xl + 2,
     paddingBottom: S.xl,
     paddingHorizontal: S.xl + 6,
-    backgroundColor: PALET.biru,
+    backgroundColor: PALET.biruMuda,
     borderRadius: CARD_RADIUS,
     // overflow hidden = ilustrasinya kepotong rapi ngikutin sudut membulatnya.
     overflow: 'hidden',
-    boxShadow: '0 12px 24px -12px rgba(58,110,175,.5)',
+    boxShadow: '0 12px 24px -12px rgba(78,130,190,.42)',
   },
   masterTitle: {
     fontFamily: 'PlusJakartaSans_800ExtraBold',
@@ -502,7 +502,10 @@ const styles = StyleSheet.create({
     // "Quest" & "News" di bento atasnya.
     fontSize: 30,
     lineHeight: 36,
-    color: '#ffffff',
+    // Teks GELAP, bukan putih. Latar pastel bikin putih cuma 2:1 kontrasnya —
+    // kebaca di Figma, ilang di HP di bawah matahari. Angka biru tua ini
+    // perlakuan yang sama persis kayak kartu News di bento atasnya.
+    color: '#1c5893',
     letterSpacing: -0.6,
     textAlign: 'center',
   },
@@ -510,7 +513,7 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans_600SemiBold',
     fontSize: 13,
     lineHeight: 18,
-    color: 'rgba(255,255,255,.85)',
+    color: '#2c6497',
     marginTop: 4,
     textAlign: 'center',
   },
@@ -554,10 +557,11 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     overflow: 'hidden',
   },
-  soonTerang: { backgroundColor: 'rgba(255,255,255,.22)', color: '#ffffff' },
   /** Di kartu Master Class pil-nya cuma butuh jarak ke subjudul di atasnya. */
   soonKiri: { marginTop: S.sm },
   soonGelap: { backgroundColor: 'rgba(255,255,255,.65)', color: '#2b7a80' },
+  /** Versi biru dari `soonGelap` — buat kartu Master Class yang latarnya pastel. */
+  soonBiru: { backgroundColor: 'rgba(255,255,255,.7)', color: '#1c5893' },
 
   rightCol: { flex: 1, gap: S.md },
   news: {

@@ -113,7 +113,7 @@ async function syncSekarang(scripts: Script[]) {
         title: 'Sejam lagi jadwal shooting 🎬',
         body:
           list.length === 1
-            ? `${produk[0]} — ${list[0].durasi} detik. Script udah siap di app.`
+            ? `${produk[0]}, ${list[0].durasi} detik. Script udah siap di app.`
             : `${list.length} script nunggu: ${produk.join(', ')}.`,
         data: { date: list[0].date },
       },

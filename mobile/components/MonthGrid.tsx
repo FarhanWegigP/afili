@@ -47,6 +47,22 @@ export default function MonthGrid({
     setCursor({ year: d.getFullYear(), month: d.getMonth() });
   };
 
+  /**
+   * Milih tanggal yang bukan bulan ini = gridnya ikut geser ke bulan itu.
+   *
+   * Alternatifnya matiin tanggal luar-bulan, tapi itu bikin sesuatu yang
+   * KELIHATAN JELAS sebagai tanggal jadi diem pas dipencet — dan itu selalu
+   * kebaca sebagai rusak, bukan sebagai aturan. Yang tersisa di baris campuran
+   * justru tanggal yang paling masuk akal dipilih: lagi nyusun akhir Juli terus
+   * mau naruh satu di 1 Agustus.
+   */
+  const pilih = (iso: string, d: Date) => {
+    if (d.getMonth() !== cursor.month || d.getFullYear() !== cursor.year) {
+      setCursor({ year: d.getFullYear(), month: d.getMonth() });
+    }
+    onPick(iso);
+  };
+
   return (
     <View>
       <View style={styles.nav}>
@@ -84,7 +100,7 @@ export default function MonthGrid({
               key={iso}
               style={styles.sel}
               disabled={mati}
-              onPress={() => onPick(iso)}
+              onPress={() => pilih(iso, d)}
             >
               <View
                 style={[

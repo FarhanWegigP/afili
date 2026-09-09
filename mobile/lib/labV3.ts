@@ -86,7 +86,7 @@ async function sabar<T>(fn: () => Promise<T>, coba = 4): Promise<T> {
     } catch (e) {
       const pesan = e instanceof Error ? e.message : '';
       if (i >= coba || !/rate-limit|limit/i.test(pesan)) throw e;
-      console.log(`    (kena limit, tunggu 65s — percobaan ${i + 2}/${coba + 1})`);
+      console.log(`    (kena limit, tunggu 65s, percobaan ${i + 2}/${coba + 1})`);
       await tidur(65_000);
     }
   }
@@ -111,7 +111,7 @@ async function main() {
   const ringkas: string[] = [];
 
   for (const k of KASUS) {
-    console.log(`\n${'='.repeat(74)}\nKASUS: ${k.nama} — "${k.produk}"`);
+    console.log(`\n${'='.repeat(74)}\nKASUS: ${k.nama}, "${k.produk}"`);
 
     const varian: [string, () => Promise<Draft[]>][] = [
       ['v3 (contoh KOSONG, sesuai spek)', () =>
@@ -128,7 +128,7 @@ async function main() {
         const scripts = await sabar(jalan);
         const s = skor(scripts, k.boleh);
         run.push(s);
-        console.log(`\n[${label}] run ${i + 1}/${ULANG} — ${scripts.length} variasi`);
+        console.log(`\n[${label}] run ${i + 1}/${ULANG}, ${scripts.length} variasi`);
         console.log(
           `  seragam ${s.seragam.toFixed(3)} | halu ${s.halu} (${s.haluDetail.join(', ') || '-'})` +
             ` | robot ${s.robot} (${s.robotDetail.join(', ') || '-'})`,
@@ -154,7 +154,7 @@ async function main() {
   }
 
   console.log(
-    `\n${'='.repeat(74)}\nRINGKASAN — median dari ${ULANG} run (kecil = bagus).\n` +
+    `\n${'='.repeat(74)}\nRINGKASAN, median dari ${ULANG} run (kecil = bagus).\n` +
       `Rentang min-max di kurung: kalau bedanya antar-arm lebih kecil dari rentang\n` +
       `sendiri, itu NOISE, bukan temuan.\n${ringkas.join('\n')}`,
   );

@@ -149,6 +149,15 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
    */
   const [kustom, setKustom] = useState(false);
   const [tone, setTone] = useState(DEFAULT_TONE);
+  /** Pil "Lainnya" di Tone lagi jadi kotak isian? Kembaran `kustom` buat kategori. */
+  const [toneKustom, setToneKustom] = useState(false);
+  /**
+   * Gaya yang BENERAN dipakai — prompt dan kartu yang kesimpen baca ini, bukan
+   * `tone` mentah. Pil "Lainnya" yang dibuka tapi nggak diketik ninggalin string
+   * kosong; tanpa jaring ini prompt-nya dapet "GAYA: " kosong dan kartunya
+   * kesimpen tanpa tone. Jatuh ke bawaan, dan yang dipakai sama di dua tempat.
+   */
+  const tonePakai = tone.trim() || DEFAULT_TONE;
   const [durasi, setDurasi] = useState<number>(DEFAULT_DURASI);
   const [variasi, setVariasi] = useState<number>(DEFAULT_VARIASI);
   const [tanggal, setTanggal] = useState(nav.params.date ?? todayISO());
@@ -230,7 +239,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const generate = async () => {
     if (busy) return;
     if (!produk.trim()) {
-      setError('Isi dulu produknya — itu bahan utama scriptnya.');
+      setError('Isi dulu produknya. Itu bahan utama scriptnya.');
       return;
     }
     // Kategori nyetir dua hal di prompt: arahan sisi mana yang layak dijual, dan
@@ -261,7 +270,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         kategori,
         notes: notes.trim(),
         durasi,
-        gaya: tone,
+        gaya: tonePakai,
         variasi,
         signal: ctrl.signal,
         onProgress: (done, total) => {
@@ -277,7 +286,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             ...d,
             produk: produk.trim(),
             kategori,
-            tone,
+            tone: tonePakai,
             durasi,
             date: tanggal,
             jam: fmtJam(jam) || undefined,
@@ -325,7 +334,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         cta: '',
         produk: produk.trim(),
         kategori,
-        tone,
+        tone: tonePakai,
         durasi,
         date: tanggal,
         jam: fmtJam(jam) || undefined,
@@ -483,11 +492,23 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             NUANGIN, bukan ngisi label. Sisa borangnya jadi pelengkap — dan
             emang cuma buat nyari lagi di kalender nanti.
 
+            Judul dulu, baru isinya — urutan yang sama kayak nulis di mana pun.
+
             Nggak ada logika posisi di sini: bloknya cuma ada di mode manual,
             jadi mindahin JSX-nya ke atas udah cukup. Mode AI nggak keganggu.
           */}
           {mode === 'manual' ? (
             <>
+              <Text style={[styles.label, styles.labelSpaced]}>Judul script</Text>
+              <TextInput
+                value={draft.premis}
+                onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
+                placeholder="Contoh: Bagus Di Kamera. Dikosongin juga boleh."
+                placeholderTextColor="#8b98a6"
+                style={[styles.input, styles.textfield]}
+                editable={!busy}
+              />
+
               <Text style={[styles.label, styles.labelSpaced]}>Isi script</Text>
               {/* Satu kotak bebas, BUKAN empat bagian berlabel. Struktur
                   hook/alur/reveal/cta itu punya script AI — prompt, validator,
@@ -500,17 +521,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 multiline
                 placeholder="Tulis scriptmu di sini. Bebas formatnya."
                 placeholderTextColor="#8b98a6"
-                style={[styles.input, styles.manualTeks]}
-                editable={!busy}
-              />
-
-              <Text style={[styles.label, styles.labelSpaced]}>Judul script</Text>
-              <TextInput
-                value={draft.premis}
-                onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
-                placeholder="Contoh: Bagus Di Kamera. Dikosongin juga boleh."
-                placeholderTextColor="#8b98a6"
-                style={[styles.input, styles.textfield]}
+                style={[styles.input, styles.textarea, styles.manualTeks]}
                 editable={!busy}
               />
             </>
@@ -538,7 +549,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               <View style={styles.fotoSide}>
                 <Text style={styles.fotoNote}>
                   Fotonya nempel di script biar gampang pas mau syuting. Nggak
-                  dikirim ke AI — biar biayanya nggak naik.
+                  dikirim ke AI biar biayanya nggak naik.
                 </Text>
                 <View style={styles.fotoAksi}>
                   <Tap onPress={() => pakaiFoto('galeri')} disabled={ambilFoto}>
@@ -619,10 +630,48 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 key={t.id}
                 label={t.label}
                 icon={t.icon}
-                active={tone === t.id}
-                onPress={() => setTone(t.id)}
+                active={!toneKustom && tone === t.id}
+                onPress={() => {
+                  setToneKustom(false);
+                  setTone(t.id);
+                }}
               />
             ))}
+            {/* Pola yang sama persis kayak "Lainnya" di Kategori: pilnya BERUBAH
+                jadi kotak isian, bukan munculin kotak baru di bawah barisan.
+                Lima tone bawaan nggak nutup semua cara orang ngomong — dan yang
+                diketik di sini nyampe ke prompt apa adanya sebagai nama gaya. */}
+            {toneKustom ? (
+              <LinearGradient
+                {...DIAG135}
+                colors={GRAD}
+                style={[styles.pill, styles.pillOn, styles.pillKustom]}
+              >
+                <StrokeIcon name="pencil" size={18} color="#fff" />
+                <TextInput
+                  value={tone}
+                  onChangeText={setTone}
+                  placeholder="Tulis tone-nya"
+                  placeholderTextColor="rgba(255,255,255,.75)"
+                  style={styles.pillInput}
+                  editable={!busy}
+                  autoFocus
+                  returnKeyType="done"
+                />
+              </LinearGradient>
+            ) : (
+              <Pill
+                label="Lainnya"
+                icon="pencil"
+                active={false}
+                onPress={() => {
+                  setToneKustom(true);
+                  // Dikosongin, bukan mewarisi tone lama: pilnya kebuka dalam
+                  // keadaan siap diketik.
+                  setTone('');
+                }}
+              />
+            )}
           </View>
 
           {mode === 'ai' ? (
@@ -942,7 +991,15 @@ const styles = StyleSheet.create({
   pillKustom: { flexGrow: 1, minWidth: 190 },
 
   /** Lebih tinggi dari textarea biasa: ini seluruh script, bukan catatan. */
-  manualTeks: { minHeight: 260, textAlignVertical: 'top', paddingTop: S.md },
+  /**
+   * Numpang `textarea` — yang beda cuma tingginya.
+   *
+   * Dulu gaya ini berdiri sendiri dan cuma punya `paddingTop`, jadi teksnya
+   * nempel ke tepi kiri kotaknya sementara kotak isian lain di borang yang sama
+   * punya sisipan 16 di semua sisi. Sekarang sisipan kotak isian cuma ditulis
+   * di SATU tempat, dan yang di sini nggak bisa lagi ketinggalan sendirian.
+   */
+  manualTeks: { minHeight: 260 },
 
   /** Panel jadwal: kalender + rentang jam, satu kotak biar kebaca satu urusan. */
   jadwal: {

@@ -226,7 +226,7 @@ export default function Preview({
 
         <Text style={styles.hint}>
           {dipotong
-            ? `Kebuang ${buangDepan.toFixed(1)}s di depan, ${buangBelakang.toFixed(1)}s di belakang. Preview cuma muterin bagian yang dipilih — filenya sendiri belum dipotong.`
+            ? `Kebuang ${buangDepan.toFixed(1)}s di depan, ${buangBelakang.toFixed(1)}s di belakang. Preview cuma muterin bagian yang dipilih, filenya sendiri belum dipotong.`
             : 'Tarik pegangan di garis waktu, atau pakai tombol −/+ buat geser 0,1 detik.'}
         </Text>
 

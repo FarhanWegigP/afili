@@ -1,5 +1,5 @@
 /**
- * TAHAP 1 — bedah input produk sebelum script ditulis.
+ * TAHAP 1 - bedah input produk sebelum script ditulis.
  *
  * Alur: input user -> analyze() -> JSON pemahaman -> disuntik ke prompt
  * generator sebagai GROUNDING -> script.
@@ -8,7 +8,7 @@
  * cuma dilarang ngarang lewat kalimat larangan di prompt panjang; setelah ini
  * dia dikasih DAFTAR atribut yang diketahui dan daftar yang TIDAK diketahui.
  *
- * Dipanggil SEKALI per batch, bukan per variasi — hasilnya sama buat semua
+ * Dipanggil SEKALI per batch, bukan per variasi - hasilnya sama buat semua
  * variasi produk yang sama, jadi rugi kalau diulang N kali.
  */
 import type { Message } from './prompt';
@@ -159,7 +159,7 @@ const LABEL: Record<keyof Atribut, string> = {
  * Blok grounding yang disuntik ke prompt generator.
  *
  * Sengaja TIDAK ngirim `asumsi` dan `interpretasi_catatan`: asumsi itu tebakan
- * model tahap 1, dan kalau diteruskan dia balik jadi sumber halusinasi — persis
+ * model tahap 1, dan kalau diteruskan dia balik jadi sumber halusinasi - persis
  * yang mau dicegah. Yang diteruskan cuma fakta dan daftar-yang-nggak-diketahui.
  */
 export function groundingBlock(p: Paham): string {
@@ -183,21 +183,21 @@ YANG KITA TAU TENTANG PRODUK INI (hasil analisa input user):
 ${p.jenis_produk ? `Produknya: ${p.jenis_produk}${p.sub_kategori ? ` (${p.sub_kategori})` : ''}` : ''}
 ${tahu.length ? tahu.join('\n') : '- NOL. User nggak nyebut satu pun atribut.'}
 
-YANG KITA NGGAK TAU — HARAM DISEBUT:
+YANG KITA NGGAK TAU - HARAM DISEBUT:
 ${
   p.atribut_tidak_diketahui.length
     ? p.atribut_tidak_diketahui.map((x) => `- ${x}`).join('\n')
     : '- (nggak ada)'
 }
 
-ATURAN GROUNDING — INI NGALAHIN SEMUA ATURAN LAIN DI ATAS:
+ATURAN GROUNDING - INI NGALAHIN SEMUA ATURAN LAIN DI ATAS:
 1. Fakta yang boleh kamu ucapkan CUMA yang ada di daftar "YANG KITA TAU".
 2. HASIL PEMAKAIAN itu klaim, bukan basa-basi. Kalau "klaim manfaat" ada di
    daftar NGGAK TAU, kamu DILARANG bilang produknya bikin sesuatu terjadi.
    Yang dilarang persis kayak gini:
    "jerawat ilang", "pori-pori mengecil", "kulit jadi cerah", "gak berminyak
    lagi", "bikin halus", "keliatan lebih muda", "badan jadi keliatan kurus".
-   Nggak peduli sehalus apa kalimatnya — begitu ada SEBAB-AKIBAT dari produk
+   Nggak peduli sehalus apa kalimatnya - begitu ada SEBAB-AKIBAT dari produk
    ke hasil, itu ngarang.
 3. Jangan nyebut angka apa pun yang nggak ada di daftar "YANG KITA TAU":
    harga, diskon, persen, ukuran, rating, lama pemakaian ("seminggu", "3 hari").
@@ -209,15 +209,15 @@ ${
   kosong
     ? `5. NOL atribut diketahui. Ini BUKAN alasan buat nulis script kosong.
    Artinya: bebannya pindah dari PRODUK ke ADEGAN. Yang harus padat justru
-   situasinya — di mana kamu, lagi ngapain, apa yang bikin kesel, apa yang
+   situasinya - di mana kamu, lagi ngapain, apa yang bikin kesel, apa yang
    udah kamu coba sebelumnya dan kenapa gagal. Detail kecil yang cuma orang
    itu yang tau. Reveal isinya MOMEN kamu mutusin ambil ini, bukan efeknya.
    Yang HARAM: kalimat kosong tipe "aku nemu ini, kayaknya bakal cocok".
    Itu bukan script, itu ngisi tempat.
-   Jangan sebut nama produknya lengkap — cukup "ini" atau satu kata.`
+   Jangan sebut nama produknya lengkap - cukup "ini" atau satu kata.`
     : `5. Pilih SATU-DUA fakta yang paling nyambung sama premis script ini.
    Nyebut semua yang diketahui sekaligus bikin bunyi katalog.
-   Jangan sebut nama produknya lengkap — cukup satu-dua kata.`
+   Jangan sebut nama produknya lengkap - cukup satu-dua kata.`
 }
 `;
 }
