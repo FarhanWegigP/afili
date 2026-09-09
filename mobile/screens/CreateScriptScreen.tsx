@@ -473,6 +473,49 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             })}
           </View>
 
+          {/*
+            Mode TULIS SENDIRI naruh scriptnya PALING ATAS, di atas Produk dkk.
+
+            Urutan borang itu urutan mikir. Di mode AI, produk & kategori emang
+            bahan yang harus ada duluan — AI-nya nggak bisa nulis tanpa itu. Di
+            mode tulis sendiri kebalikannya: scriptnya udah ada di kepala (atau
+            udah kesalin dari tempat lain), dan yang mau dilakuin pertama itu
+            NUANGIN, bukan ngisi label. Sisa borangnya jadi pelengkap — dan
+            emang cuma buat nyari lagi di kalender nanti.
+
+            Nggak ada logika posisi di sini: bloknya cuma ada di mode manual,
+            jadi mindahin JSX-nya ke atas udah cukup. Mode AI nggak keganggu.
+          */}
+          {mode === 'manual' ? (
+            <>
+              <Text style={[styles.label, styles.labelSpaced]}>Isi script</Text>
+              {/* Satu kotak bebas, BUKAN empat bagian berlabel. Struktur
+                  hook/alur/reveal/cta itu punya script AI — prompt, validator,
+                  dan aturan rasanya semua nyantol ke situ. Buat yang ngetik
+                  sendiri, struktur yang sama cuma jadi kotak yang harus diisi
+                  walau cara mikirnya beda. */}
+              <TextInput
+                value={draft.teks}
+                onChangeText={(v) => setDraft((p) => ({ ...p, teks: v }))}
+                multiline
+                placeholder="Tulis scriptmu di sini. Bebas formatnya."
+                placeholderTextColor="#8b98a6"
+                style={[styles.input, styles.manualTeks]}
+                editable={!busy}
+              />
+
+              <Text style={[styles.label, styles.labelSpaced]}>Judul script</Text>
+              <TextInput
+                value={draft.premis}
+                onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
+                placeholder="Contoh: Bagus Di Kamera. Dikosongin juga boleh."
+                placeholderTextColor="#8b98a6"
+                style={[styles.input, styles.textfield]}
+                editable={!busy}
+              />
+            </>
+          ) : null}
+
           <Text style={[styles.label, styles.labelSpaced]}>Produk</Text>
           <TextInput
             value={produk}
@@ -651,36 +694,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               </View>
             </Tap>
           </View>
-
-          {mode === 'manual' ? (
-            <>
-              <Text style={[styles.label, styles.labelSpaced]}>Judul script</Text>
-              <TextInput
-                value={draft.premis}
-                onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
-                placeholder="Contoh: Bagus Di Kamera. Dikosongin juga boleh."
-                placeholderTextColor="#8b98a6"
-                style={[styles.input, styles.textfield]}
-                editable={!busy}
-              />
-
-              {/* Satu kotak bebas, BUKAN empat bagian berlabel. Struktur
-                  hook/alur/reveal/cta itu punya script AI — prompt, validator,
-                  dan aturan rasanya semua nyantol ke situ. Buat yang ngetik
-                  sendiri, struktur yang sama cuma jadi kotak yang harus diisi
-                  walau cara mikirnya beda. */}
-              <Text style={[styles.label, styles.labelSpaced]}>Isi script</Text>
-              <TextInput
-                value={draft.teks}
-                onChangeText={(v) => setDraft((p) => ({ ...p, teks: v }))}
-                multiline
-                placeholder="Tulis scriptmu di sini. Bebas formatnya."
-                placeholderTextColor="#8b98a6"
-                style={[styles.input, styles.manualTeks]}
-                editable={!busy}
-              />
-            </>
-          ) : null}
 
           {mode === 'ai' && !hasApiKey ? (
             <Text style={styles.warn}>
