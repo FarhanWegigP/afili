@@ -59,6 +59,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
   const weekly = weeklyQuest(scripts);
 
   return (
+    <View style={styles.screen}>
     <ScrollView
       style={styles.screen}
       // flexGrow: board putih ngisi sisa layar, biar nggak ada pita krem
@@ -92,11 +93,6 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
               borderTopRightRadius: BUKIT.RADIUS,
             },
           ]}
-        />
-        <BackButton
-          variant="warm"
-          top={ATAS + S.sm}
-          onPress={nav.canBack ? nav.back : () => nav.select('home')}
         />
         <Image
           source={require('../assets/mascots/quest-mascot.webp')}
@@ -227,6 +223,15 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
         </View>
       </View>
     </ScrollView>
+
+    {/* Di luar ScrollView biar nggak ikut ketarik pas halaman di-bounce.
+        Lihat catatan kembarannya di CalendarScreen. */}
+    <BackButton
+      variant="warm"
+      top={insets.top + S.sm}
+      onPress={nav.canBack ? nav.back : () => nav.select('home')}
+    />
+    </View>
   );
 }
 

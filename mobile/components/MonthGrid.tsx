@@ -6,12 +6,13 @@
  * begitu layar Buat Script butuh yang sama, nyalinnya bakal bikin dua tempat
  * yang harus diubah barengan tiap kali gaya tanggalnya disetel.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tap from './Tap';
 import { StrokeIcon } from './icons';
 import { monthGrid, monthLabel, todayISO, toISO, WEEKDAYS } from '../lib/date';
+import { geserSamping } from '../lib/swipe';
 import { BLUE, FONT, S } from '../theme';
 
 export default function MonthGrid({
@@ -20,6 +21,7 @@ export default function MonthGrid({
   counts,
   selesai,
   minIso,
+  gelap,
 }: {
   /** 'YYYY-MM-DD' yang lagi kepilih. */
   selected: string;
@@ -33,8 +35,15 @@ export default function MonthGrid({
   selesai?: Record<string, number>;
   /** Tanggal paling awal yang boleh dipilih. Sebelum itu dimatiin. */
   minIso?: string;
+  /**
+   * Buat kartu tembus pandang di atas layar kamera. Yang ditukar cuma warna
+   * TEKS — gelembung biru, lencana biru & lencana hijau tetep sama, karena
+   * ketiganya emang chip terang yang udah kontras di dua latar.
+   */
+  gelap?: boolean;
 }) {
   const today = todayISO();
+  const g = gelap ? gelapStyles : null;
   // Bulan yang lagi dilihat ikut tanggal terpilih waktu pertama dibuka; habis
   // itu jalan sendiri, biar bisa ngintip bulan lain tanpa mindahin pilihan.
   const [cursor, setCursor] = useState(() => {
@@ -46,6 +55,17 @@ export default function MonthGrid({
     const d = new Date(cursor.year, cursor.month + n, 1);
     setCursor({ year: d.getFullYear(), month: d.getMonth() });
   };
+
+  /**
+   * Geser kiri-kanan buat ganti bulan, kayak baris tanggal di Home & Kalender.
+   * `geserSamping` yang ngurus fase capture-nya — lihat catatan di lib/swipe.
+   *
+   * Lewat ref karena `geser` bikin ulang tiap render, sedangkan panResponder-nya
+   * cuma dibikin sekali.
+   */
+  const geserRef = useRef(geser);
+  geserRef.current = geser;
+  const pan = useRef(geserSamping((arah) => geserRef.current(arah))).current;
 
   /**
    * Milih tanggal yang bukan bulan ini = gridnya ikut geser ke bulan itu.
@@ -63,28 +83,38 @@ export default function MonthGrid({
     onPick(iso);
   };
 
+  const hari = monthGrid(cursor.year, cursor.month);
+  /**
+   * Slot lencana cuma dipesen kalau bulan yang KELIHATAN emang punya lencana.
+   *
+   * Slotnya 13pt dan nempel di bawah tiap tanggal, jadi di bulan yang kosong
+   * dia jadi 5 baris ruang mati — yang paling kentara di bawah baris terakhir,
+   * kebaca kayak ada baris kosong nyangkut di dasar kartu.
+   */
+  const adaLencana = !!counts && hari.some((d) => counts[toISO(d)]);
+
   return (
-    <View>
+    <View {...pan.panHandlers}>
       <View style={styles.nav}>
         <Tap hitSlop={12} onPress={() => geser(-1)} style={styles.panah}>
-          <StrokeIcon name="back" size={17} color="#5a6b7a" />
+          <StrokeIcon name="back" size={17} color={gelap ? 'rgba(255,255,255,.7)' : '#5a6b7a'} />
         </Tap>
-        <Text style={styles.bulan}>{monthLabel(cursor.year, cursor.month)}</Text>
+        <Text style={[styles.bulan, g?.bulan]}>{monthLabel(cursor.year, cursor.month)}</Text>
         <Tap hitSlop={12} onPress={() => geser(1)} style={styles.panahBalik}>
-          <StrokeIcon name="back" size={17} color="#5a6b7a" />
+          <StrokeIcon name="back" size={17} color={gelap ? 'rgba(255,255,255,.7)' : '#5a6b7a'} />
         </Tap>
       </View>
 
       <View style={styles.weekdayRow}>
         {WEEKDAYS.map((w) => (
-          <Text key={w} style={styles.weekday}>
+          <Text key={w} style={[styles.weekday, g?.weekday]}>
             {w}
           </Text>
         ))}
       </View>
 
       <View style={styles.grid}>
-        {monthGrid(cursor.year, cursor.month).map((d) => {
+        {hari.map((d) => {
           const iso = toISO(d);
           const luar = d.getMonth() !== cursor.month;
           const isToday = iso === today;
@@ -98,7 +128,7 @@ export default function MonthGrid({
           return (
             <Tap
               key={iso}
-              style={styles.sel}
+              style={[styles.sel, adaLencana && styles.selLencana]}
               disabled={mati}
               onPress={() => pilih(iso, d)}
             >
@@ -112,9 +142,10 @@ export default function MonthGrid({
                 <Text
                   style={[
                     styles.angka,
+                    g?.angka,
                     sel && styles.angkaOn,
                     !sel && isToday && styles.angkaToday,
-                    !sel && (luar || mati) && styles.angkaRedup,
+                    !sel && (luar || mati) && [styles.angkaRedup, g?.angkaRedup],
                   ]}
                 >
                   {d.getDate()}
@@ -124,9 +155,9 @@ export default function MonthGrid({
                 <View style={[styles.pill, kelar && styles.pillKelar]}>
                   <Text style={[styles.pillText, kelar && styles.pillTextKelar]}>{n}</Text>
                 </View>
-              ) : (
+              ) : adaLencana ? (
                 <View style={styles.titik} />
-              )}
+              ) : null}
             </Tap>
           );
         })}
@@ -147,8 +178,13 @@ const styles = StyleSheet.create({
 
   weekdayRow: { flexDirection: 'row', marginBottom: 4 },
   weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11.5, color: '#79828d' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 },
-  sel: { width: `${100 / 7}%`, height: 36, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  // rowGap 8, bukan 2: lencana angka nempel di BAWAH gelembung, jadi jarak
+  // antarbaris yang terlalu rapat bikin lencana baris atas keliatan nabrak
+  // tanggal baris bawahnya.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  sel: { width: `${100 / 7}%`, height: 38, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  /** Cukup buat gelembung (27) + jarak (3) + lencana (13) tanpa kepotong. */
+  selLencana: { height: 43 },
 
   bubble: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   bubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
@@ -167,4 +203,12 @@ const styles = StyleSheet.create({
   pillTextKelar: { color: '#2b9257' },
   /** Penjaga tinggi baris: tanpa ini sel tanpa lencana jadi lebih pendek. */
   titik: { height: 13 },
+});
+
+/** Tumpukan warna buat `gelap`. Cuma yang gagal kebaca di latar gelap. */
+const gelapStyles = StyleSheet.create({
+  bulan: { color: '#fff' },
+  weekday: { color: 'rgba(255,255,255,.55)' },
+  angka: { color: 'rgba(255,255,255,.92)' },
+  angkaRedup: { color: 'rgba(255,255,255,.3)' },
 });

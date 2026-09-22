@@ -96,19 +96,31 @@ assert.ok(grid.filter((d) => d.getMonth() === 4).length === 31);
 // Baris terakhir nggak boleh kosong dari bulan berjalan — itu ~40pt yang nggak
 // ngasih apa-apa. Yang dijaga di sini dua-duanya sekaligus: baris ekstra dibuang
 // KALAU mubazir, dan TETAP ADA kalau emang kepakai.
-for (let b = 0; b < 12; b++) {
-  const g = monthGrid(2026, b);
-  assert.ok(g.length === 35 || g.length === 42, `bulan ${b}: ${g.length} sel`);
-  // Tiap tanggal bulan itu wajib kebagian kotak — ini yang bakal jebol duluan
-  // kalau pemangkasannya kelewat rajin.
-  const hari = new Date(2026, b + 1, 0).getDate();
-  assert.equal(g.filter((d) => d.getMonth() === b).length, hari, `bulan ${b} kurang tanggal`);
-  // Baris terakhir wajib nyimpen minimal satu tanggal bulan ini.
-  assert.ok(
-    g.slice(-7).some((d) => d.getMonth() === b),
-    `bulan ${b}: baris terakhir isinya bulan lain semua`,
-  );
+// Rentangnya beberapa tahun, bukan 2026 doang: kasus paling sempit itu Februari
+// 28 hari yang mulai Senin (2027) — pas 4 baris, dan cuma muncul sekali per
+// beberapa tahun.
+for (let y = 2025; y <= 2032; y++) {
+  for (let b = 0; b < 12; b++) {
+    const g = monthGrid(y, b);
+    const nama = `${y}-${b}`;
+    // 35 = lantai 5 baris. Tinggi kartunya nggak boleh loncat-loncat tiap ganti
+    // bulan, dan 4 baris bikin dasar kartu ngangkat sendirian.
+    assert.ok(g.length === 35 || g.length === 42, `${nama}: ${g.length} sel`);
+    // Tiap tanggal bulan itu wajib kebagian kotak — ini yang bakal jebol duluan
+    // kalau pemangkasannya kelewat rajin.
+    const hari = new Date(y, b + 1, 0).getDate();
+    assert.equal(g.filter((d) => d.getMonth() === b).length, hari, `${nama} kurang tanggal`);
+    // Baris terakhir boleh isinya bulan lain semua CUMA kalau dibuang bakal
+    // nyisain 4 baris. Di luar itu dia mubazir dan wajib udah kepangkas.
+    assert.ok(
+      g.slice(-7).some((d) => d.getMonth() === b) || g.length === 35,
+      `${nama}: baris ke-6 isinya bulan lain semua`,
+    );
+  }
 }
+// Februari 2027 persis di lantainya: 28 hari mulai Senin = 4 baris tanggal,
+// dipanjangin jadi 5 sama baris Maret.
+assert.equal(monthGrid(2027, 1).length, 35);
 // Juli 2026 itu contoh yang dilaporin: 5 baris cukup, baris ke-6 dulu isinya
 // 3-9 Agustus doang.
 assert.equal(monthGrid(2026, 6).length, 35);

@@ -1,0 +1,402 @@
+/**
+ * Onboarding: enam slide yang digeser, dari desain "Affili Onboarding".
+ *
+ * Slide terakhir nggak punya tombol Next, gantinya pil Login / Register yang
+ * nganter ke layar masuk. Skip lompat ke slide terakhir, BUKAN langsung ke
+ * layar masuk, persis kayak desainnya: yang nge-skip tetep lihat ajakannya.
+ *
+ * Geser pakai ScrollView horizontal ber-paging, bukan PanResponder bikinan
+ * sendiri. Kecepatan lempar dan berhenti pas di tengah halaman itu udah
+ * dikerjain iOS, dan versi bikinan sendiri selalu kerasa sedikit beda dari app
+ * lain di HP yang sama.
+ */
+import { Image } from 'expo-image';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  LayoutAnimation,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import Tap from '../components/Tap';
+import { useGerakPelan } from '../lib/gerakPelan';
+import { DURASI } from '../lib/motion';
+import { FONT } from '../theme';
+
+const BIRU = '#6f9edb';
+const OREN = '#e8983f';
+const KREM = '#fbf8f3';
+
+type Slide = {
+  bg: number;
+  teks: number;
+  /** Rasio lebar:tinggi gambar teks, biar tingginya kepesen sebelum gambarnya kebuka. */
+  rasioTeks: number;
+  /** Lebar teks dalam pt dari desain (lebar layar acuan 390). */
+  lebarTeks: number;
+  /**
+   * Batas lebar teks & karakter, dalam PERSEN KOTAK ISI (bukan persen layar).
+   * Ini yang kelewat waktu pertama: `max-width:92%` di desain itu 92% dari lebar
+   * sesudah dipotong padding, jadi 314pt, bukan 358pt. Salah acuan bikin semua
+   * gambar 4 sampai 6 persen kegedean, dan di layar kelihatannya cuma "kok agak
+   * beda ya".
+   */
+  maksTeks: number;
+  padX: number;
+  char?: {
+    src: number;
+    rasio: number;
+    lebar: number;
+    maks: number;
+    durasi: number;
+    /**
+     * Geser karakter ke bawah, tanpa mindahin teksnya.
+     *
+     * Beberapa gambar punya ruang kosong di bawah badan karakternya, jadi walau
+     * kotaknya udah ketengah, yang KELIHATAN tetap ngambang ke atas. Ini nutup
+     * selisih itu, dan angkanya beda per gambar karena ruang kosongnya juga beda.
+     */
+    turun?: number;
+  };
+  /** Jarak karakter ke teks. */
+  jarak?: number;
+  /** Jarak isi ke tepi atas & bawah, angkanya langsung dari desain. */
+  pad: [number, number];
+  /**
+   * Turunin SELURUH isi (karakter + teks) bareng-bareng, tanpa ngubah jarak
+   * antar keduanya. Beda sama `char.turun` yang cuma mindahin karakternya.
+   */
+  turunIsi?: number;
+};
+
+// Rasio diambil dari file webp hasil potong di assets/onboarding. Ganti
+// gambarnya = ganti angkanya juga, kalau nggak gambarnya gepeng atau kepotong.
+const SLIDES: Slide[] = [
+  { bg: require('../assets/onboarding/bg1.webp'), teks: require('../assets/onboarding/text1.webp'), rasioTeks: 960 / 86, lebarTeks: 302, maksTeks: 0.86, padX: 26, pad: [84, 210] },
+  {
+    bg: require('../assets/onboarding/bg2.webp'),
+    teks: require('../assets/onboarding/text2.webp'),
+    rasioTeks: 960 / 253,
+    maksTeks: 0.84,
+    padX: 24,
+    lebarTeks: 292,
+    char: { src: require('../assets/onboarding/char2.webp'), rasio: 1050 / 780, maks: 0.92, lebar: 334, durasi: 6500 },
+    jarak: 30,
+    pad: [80, 206],
+  },
+  {
+    bg: require('../assets/onboarding/bg3.webp'),
+    teks: require('../assets/onboarding/text3.webp'),
+    rasioTeks: 960 / 329,
+    maksTeks: 0.84,
+    padX: 24,
+    lebarTeks: 292,
+    char: { src: require('../assets/onboarding/char3.webp'), rasio: 1050 / 904, maks: 0.9, lebar: 322, durasi: 7000 },
+    jarak: 26,
+    pad: [80, 206],
+  },
+  {
+    bg: require('../assets/onboarding/bg4.webp'),
+    teks: require('../assets/onboarding/text4.webp'),
+    rasioTeks: 960 / 330,
+    maksTeks: 0.84,
+    padX: 24,
+    lebarTeks: 292,
+    char: { src: require('../assets/onboarding/char4.webp'), rasio: 1050 / 1109, maks: 0.78, lebar: 276, durasi: 6200, turun: 22 },
+    jarak: 24,
+    pad: [80, 206],
+    turunIsi: 30,
+  },
+  { bg: require('../assets/onboarding/bg5.webp'), teks: require('../assets/onboarding/text5.webp'), rasioTeks: 960 / 203, lebarTeks: 264, maksTeks: 0.76, padX: 26, pad: [84, 210] },
+  {
+    bg: require('../assets/onboarding/bg6.webp'),
+    teks: require('../assets/onboarding/text6.webp'),
+    rasioTeks: 960 / 72,
+    maksTeks: 0.7,
+    padX: 24,
+    lebarTeks: 236,
+    char: { src: require('../assets/onboarding/char6.webp'), rasio: 1050 / 1114, maks: 0.78, lebar: 272, durasi: 6800, turun: 22 },
+    jarak: 34,
+    pad: [80, 218],
+  },
+];
+
+/** Slide terakhir. Dipakai App.tsx buat balik dari layar masuk. */
+export const AKHIR = SLIDES.length - 1;
+
+export default function OnboardingScreen({
+  mulai = 0,
+  onMasuk,
+}: {
+  /** Slide pembuka. Balik dari layar masuk = langsung ke slide terakhir. */
+  mulai?: number;
+  onMasuk: (mode: 'masuk' | 'daftar') => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const pelan = useGerakPelan();
+  const [ke, setKe] = useState(mulai);
+  const gulung = useRef<ScrollView>(null);
+
+  // Layar acuan desain 390pt. Di HP yang lebih sempit semuanya ikut mengecil,
+  // di HP lebih lebar dibatasi biar karakternya nggak raksasa.
+  const skala = Math.min(1, width / 390);
+
+  // `contentOffset` sendirian nggak selalu dipatuhi (di web diabaikan, dan di
+  // native bisa kalah sama layout pertama). Tanpa ini, balik dari layar masuk
+  // nampilin slide 1 padahal titiknya nunjuk slide terakhir.
+  useEffect(() => {
+    if (!mulai) return;
+    const t = setTimeout(() => gulung.current?.scrollTo({ x: mulai * width, animated: false }), 0);
+    return () => clearTimeout(t);
+    // Sengaja cuma sekali pas kebuka. Lebar yang berubah belakangan (rotasi)
+    // udah diurus paging-nya sendiri.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const pindah = (n: number) => {
+    const i = Math.max(0, Math.min(AKHIR, n));
+    gulung.current?.scrollTo({ x: i * width, animated: true });
+    ganti(i);
+  };
+
+  const ganti = (i: number) => {
+    if (i === ke) return;
+    // Titik lebar-mengecil itu sekeluarga sama tab geser: satu gerakan
+    // bolak-balik, bukan pasangan buka-tutup, jadi dua arahnya sama cepat.
+    if (!pelan) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(DURASI.sedang, 'easeInEaseOut', 'opacity'),
+      );
+    }
+    setKe(i);
+  };
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        ref={gulung}
+        horizontal
+        pagingEnabled
+        /**
+         * Pantulan di ujung DIMATIIN, dan ini bukan soal selera.
+         *
+         * Enam background itu satu gambar panjang yang dipotong enam, jadi garis
+         * gelombangnya nyambung antarhalaman. Waktu slide pertama ditarik ke
+         * kanan (atau slide terakhir ke kiri), yang kebuka di sebelahnya bukan
+         * lanjutan gambarnya, tapi ruang kosong. Garis yang tadinya mulus jadi
+         * kelihatan putus tepat di ujung.
+         *
+         * `overScrollMode` itu kembarannya di Android; iOS baca `bounces`.
+         */
+        bounces={false}
+        overScrollMode="never"
+        showsHorizontalScrollIndicator={false}
+        contentOffset={{ x: mulai * width, y: 0 }}
+        // Diupdate pas lemparannya BERHENTI, bukan tiap geser: titik & tombol
+        // yang ganti-ganti di tengah jari masih nahan kerasa kayak kedip.
+        onMomentumScrollEnd={(e) => ganti(Math.round(e.nativeEvent.contentOffset.x / width))}
+      >
+        {SLIDES.map((s, i) => (
+          <View key={i} style={{ width, height }}>
+            {/* "fill", BUKAN "cover".
+                Enam background ini satu gambar panjang yang dipotong enam: tepi
+                kanan bg1 sama persis sama tepi kiri bg2, dan seterusnya. `cover`
+                gedein gambarnya sampai nutup tinggi layar terus BUANG sekitar 42pt
+                di kiri-kanan, dan yang kebuang itu justru sambungannya, jadi garis
+                gelombangnya patah tiap pindah halaman. `fill` maksa gambarnya pas
+                selebar halaman, jadi tepinya ketemu lagi. Harganya gambarnya
+                kemampetan sekitar 18% mendatar, dan di gelombang selembut ini
+                nggak kelihatan. */}
+            <Image source={s.bg} style={StyleSheet.absoluteFill} contentFit="fill" />
+            <View
+              style={[
+                styles.isi,
+                {
+                  // Angka desain dipakai apa adanya. Safe area cuma DITAMBAHIN,
+                  // bukan diganti: di HP tanpa poni hasilnya persis desain, di
+                  // HP berponi isinya mundur secukupnya biar nggak ketiban.
+                  paddingTop: Math.max(s.pad[0], insets.top + 24),
+                  paddingBottom: s.pad[1] + insets.bottom,
+                  paddingHorizontal: s.padX,
+                  gap: (s.jarak ?? 0) * skala,
+                  transform: [{ translateY: s.turunIsi ?? 0 }],
+                },
+              ]}
+            >
+              {s.char ? (
+                <Melayang durasi={s.char.durasi} aktif={i === ke && !pelan} turun={s.char.turun}>
+                  <Image
+                    source={s.char.src}
+                    style={{
+                      width: Math.min(s.char.lebar * skala, (width - s.padX * 2) * s.char.maks),
+                      aspectRatio: s.char.rasio,
+                      // Di HP pendek karakternya yang ngalah, bukan teksnya.
+                      maxHeight: height * 0.42,
+                    }}
+                    contentFit="contain"
+                  />
+                </Melayang>
+              ) : null}
+              <Image
+                source={s.teks}
+                style={{
+                  width: Math.min(s.lebarTeks * skala, (width - s.padX * 2) * s.maksTeks),
+                  aspectRatio: s.rasioTeks,
+                }}
+                contentFit="contain"
+              />
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      {ke < AKHIR ? (
+        <Tap
+          style={[styles.skip, { top: insets.top + 28 }]}
+          onPress={() => pindah(AKHIR)}
+          hitSlop={12}
+        >
+          <Text style={styles.skipText}>Skip</Text>
+          <View style={styles.skipGaris} />
+        </Tap>
+      ) : null}
+
+      <View style={[styles.bawah, { paddingBottom: insets.bottom + 42 }]}>
+        <View style={styles.titikBaris}>
+          {SLIDES.map((_, i) => (
+            <Tap
+              key={i}
+              onPress={() => pindah(i)}
+              hitSlop={8}
+              style={[styles.titik, i === ke && styles.titikOn]}
+            />
+          ))}
+        </View>
+
+        {ke < AKHIR ? (
+          <View style={[styles.barisTombol, styles.nextWrap]}>
+            <Tap style={styles.next} onPress={() => pindah(ke + 1)}>
+              <Text style={styles.nextText}>Next</Text>
+            </Tap>
+          </View>
+        ) : (
+          <View style={[styles.barisTombol, styles.pilWrap]}>
+            <View style={styles.pil}>
+              <Tap style={styles.pilLogin} onPress={() => onMasuk('masuk')}>
+                <Text style={styles.pilText}>Login</Text>
+              </Tap>
+              <Tap style={styles.pilRegister} onPress={() => onMasuk('daftar')}>
+                <Text style={styles.pilText}>Register</Text>
+              </Tap>
+            </View>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Karakter naik-turun pelan. Cuma jalan di slide yang lagi kelihatan: enam
+ * animasi loop yang jalan bareng di balik layar itu kerja sia-sia buat GPU.
+ */
+function Melayang({
+  durasi,
+  aktif,
+  turun = 0,
+  children,
+}: {
+  durasi: number;
+  aktif: boolean;
+  turun?: number;
+  children: React.ReactNode;
+}) {
+  const y = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!aktif) return;
+    const naik = (v: number) =>
+      Animated.timing(y, {
+        toValue: v,
+        duration: durasi / 2,
+        // Sengaja TETAP sin, bukan token. Ini gerakan ambient yang muter
+        // terus, bukan buka-tutup, dan skill-nya sendiri bilang: nilai yang
+        // kegunaannya nggak ada di daftar token, jangan dipaksa diganti.
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: true,
+      });
+    const loop = Animated.loop(Animated.sequence([naik(-13), naik(0)]));
+    loop.start();
+    return () => loop.stop();
+  }, [aktif, durasi, y]);
+
+  // `turun` ditumpuk ke transform, BUKAN ke margin: margin bakal ngubah tinggi
+  // kotaknya, dan karena isinya ketengah, teksnya ikut kegeser.
+  return (
+    <Animated.View style={{ transform: [{ translateY: y }, { translateY: turun }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: KREM },
+  isi: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+
+  skip: { position: 'absolute', right: 26, paddingVertical: 6, paddingHorizontal: 2 },
+  skipText: {
+    fontFamily: FONT.medium,
+    fontSize: 13,
+    letterSpacing: 1.4,
+    color: '#a79c8c',
+    textTransform: 'uppercase',
+  },
+  skipGaris: { height: 1, marginTop: 4, backgroundColor: '#a79c8c', opacity: 0.4 },
+
+  bawah: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 24 },
+  titikBaris: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 8 },
+  titik: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(120,110,95,.28)' },
+  titikOn: { width: 24, backgroundColor: OREN },
+
+  /**
+   * Tinggi dikunci 62, sama kayak pil Login/Register di halaman terakhir.
+   * Tombol Next cuma 56, dan tanpa ini halaman terakhir jadi 6pt lebih tinggi,
+   * jadi titik dan tombolnya keliatan loncat pas pindah ke halaman itu.
+   */
+  barisTombol: { width: '100%', maxWidth: 390, height: 62, justifyContent: 'center' },
+  nextWrap: { paddingHorizontal: 62 },
+  next: {
+    height: 56,
+    borderRadius: 999,
+    backgroundColor: BIRU,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 12px 26px -12px rgba(111,158,219,.95)',
+  },
+  nextText: { fontFamily: FONT.semibold, fontSize: 17, letterSpacing: 0.3, color: '#f7f3ef' },
+
+  pilWrap: { paddingHorizontal: 28 },
+  pil: {
+    height: 62,
+    borderRadius: 999,
+    backgroundColor: BIRU,
+    flexDirection: 'row',
+    boxShadow: '0 12px 22px -6px rgba(120,90,40,.32)',
+  },
+  pilLogin: { width: '44%', alignItems: 'center', justifyContent: 'center' },
+  pilRegister: {
+    width: '56%',
+    borderRadius: 999,
+    backgroundColor: '#ec9a4b',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pilText: { fontFamily: FONT.semibold, fontSize: 19, letterSpacing: 0.2, color: '#f7f3ef' },
+});

@@ -1078,9 +1078,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             cuma bisa nunjukin hari yang PUNYA script — nggak ada gambaran
             posisinya di bulan, nggak ada tanda hari yang udah kelar.
 
-            Kartunya putih, bukan gelap kayak overlay lain: gridnya emang
-            dirancang buat latar terang, dan bikin dia sadar-tema cuma nambah
-            satu cabang di komponen yang dipakai empat tempat. */}
+            Kartunya hitam tembus pandang, sama persis kayak panel prompter di
+            bawahnya — satu bahasa buat semua yang ngambang di atas kamera.
+            Sebelumnya putih pekat, dan itu nyilaukan sekaligus kelihatan
+            ketempel dari app lain. */}
         {pilihHari ? (
           <>
             {/* Ketuk di luar kartu = tutup. Tanpa ini satu-satunya jalan keluar
@@ -1099,6 +1100,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                 }}
                 counts={counts}
                 selesai={selesai}
+                gelap
               />
             </View>
           </>
@@ -1692,9 +1694,14 @@ const styles = StyleSheet.create({
   hariSheet: {
     position: 'absolute',
     top: 92,
-    left: 0,
-    right: 0,
-    backgroundColor: '#fff',
+    left: GUTTER,
+    right: GUTTER,
+    // Jauh lebih pekat dari `panel` (.45). Prompter cuma beberapa baris teks
+    // gede, kalendernya 42 sel kecil — di .62 gambar kamera masih nembus dan
+    // gridnya kebaca kayak ngambang, bukan kayak kartu.
+    backgroundColor: 'rgba(0,0,0,.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,.14)',
     borderRadius: RADIUS.card,
     padding: S.lg,
     boxShadow: '0 24px 60px -20px rgba(0,0,0,.8)',

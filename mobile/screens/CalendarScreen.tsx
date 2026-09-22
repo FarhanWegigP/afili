@@ -287,6 +287,19 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     setCursor({ year: d.getFullYear(), month: d.getMonth() });
   };
 
+  /** Grid sebulan digeser = ganti bulan. Kembaran `geserStrip` yang di atas,
+   *  cuma langkahnya sebulan bukan seminggu. */
+  const geserGrid = useMemo(
+    () =>
+      geserSamping((arah) =>
+        setCursor((c) => {
+          const d = new Date(c.year, c.month + arah, 1);
+          return { year: d.getFullYear(), month: d.getMonth() };
+        }),
+      ),
+    [],
+  );
+
   const hapus = (s: Script) =>
     Alert.alert('Hapus script?', `"${s.premis}" bakal ilang dari jadwal.`, [
       { text: 'Batal', style: 'cancel' },
@@ -335,7 +348,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
             style={styles.mascot}
             contentFit="contain"
           />
-          <BackButton onPress={goBack} top={ATAS + insets.top + S.sm} />
         </LinearGradient>
 
         {/* Sheet */}
@@ -398,7 +410,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                       </Text>
                     ))}
                   </View>
-                  <View style={styles.grid}>
+                  <View style={styles.grid} {...geserGrid.panHandlers}>
                     {monthGrid(cursor.year, cursor.month).map((d) => {
                       const iso = toISO(d);
                       const luar = d.getMonth() !== cursor.month;
@@ -778,6 +790,11 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
           ) : null}
         </View>
       </ScrollView>
+
+      {/* Back DI LUAR ScrollView, bukan nempel di banner. Waktu masih di dalem
+          dia ikut ketarik turun pas halaman di-bounce, dan tombol keluar yang
+          posisinya pindah-pindah itu yang paling bikin ragu. */}
+      <BackButton onPress={goBack} top={insets.top + S.sm} />
 
       {/* Popup jadwal: kalender + jam mulai/selesai, sekali beres. Isinya
           disalin ke `jadwalDraf` dulu — Batal harus bener-bener nggak ninggalin

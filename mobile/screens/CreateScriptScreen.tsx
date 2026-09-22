@@ -447,10 +447,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             contentFit="contain"
             contentPosition="top"
           />
-          <BackButton
-            onPress={nav.canBack ? nav.back : () => nav.select('home')}
-            top={ATAS + insets.top + S.sm}
-          />
         </LinearGradient>
 
         <View
@@ -887,6 +883,13 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           ) : null}
         </View>
       </ScrollView>
+
+      {/* Di luar ScrollView biar nggak ikut ketarik pas halaman di-bounce.
+          Lihat catatan kembarannya di CalendarScreen. */}
+      <BackButton
+        onPress={nav.canBack ? nav.back : () => nav.select('home')}
+        top={insets.top + S.sm}
+      />
     </KeyboardAvoidingView>
   );
 }

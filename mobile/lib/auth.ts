@@ -114,6 +114,9 @@ export async function signIn(email: string, password: string) {
 export async function signUp(email: string, password: string, name: string) {
   validate(email, password);
   if (!name.trim()) throw new AuthError('Namanya diisi dulu ya.');
+  // 8 cuma buat akun BARU. Login tetap 6, karena akun yang udah terlanjur
+  // dibikin pakai 6-7 karakter nggak boleh tiba-tiba kekunci di luar.
+  if (password.length < 8) throw new AuthError('Password minimal 8 karakter.');
   if (isRemote && supabase) {
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail(email),
@@ -135,6 +138,24 @@ export async function signUp(email: string, password: string, name: string) {
     return u;
   }
   return localSession(cleanEmail(email), name.trim());
+}
+
+/**
+ * Kirim link reset password ke email.
+ *
+ * Akun lokal nggak punya server buat ngirim email, jadi di situ yang jujur
+ * cuma bilang nggak bisa, bukan pura-pura udah kekirim.
+ */
+export async function lupaPassword(email: string) {
+  const bersih = cleanEmail(email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bersih)) {
+    throw new AuthError('Isi emailnya dulu, biar tau link-nya dikirim ke mana.');
+  }
+  if (!isRemote || !supabase) {
+    throw new AuthError('Reset password butuh akun online. Server belum disetel.');
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(bersih);
+  if (error) throw new AuthError(translate(error.message));
 }
 
 /** Masuk tanpa backend — buat demo dan buat kerja offline. */

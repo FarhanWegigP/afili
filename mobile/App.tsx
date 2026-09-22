@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   Animated,
   BackHandler,
-  Easing,
   PanResponder,
   Platform,
   StyleSheet,
@@ -22,6 +21,9 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadAuth, useAuth } from './lib/auth';
+import { useGerakPelan, durasiGerak } from './lib/gerakPelan';
+import { DURASI, GERAK } from './lib/motion';
+import { sudahOnboarding, tandaiOnboarding } from './lib/onboarding';
 import { syncReminders } from './lib/notify';
 import { openStore, useStore } from './lib/store';
 import { arahGeser, type Nav, type Params, type Screen } from './navigation';
@@ -29,7 +31,8 @@ import { PALET } from './theme';
 import CalendarScreen from './screens/CalendarScreen';
 import CreateScriptScreen from './screens/CreateScriptScreen';
 import HomeScreen from './screens/HomeScreen';
-import LoginScreen from './screens/LoginScreen';
+import LoginScreen, { type Mode as ModeMasuk } from './screens/LoginScreen';
+import OnboardingScreen, { AKHIR as SLIDE_AKHIR } from './screens/OnboardingScreen';
 import QuestScreen from './screens/QuestScreen';
 import RecordScreen from './screens/RecordScreen';
 
@@ -115,15 +118,16 @@ function Layar({
   // posisi cuma `geser`. Nilai ini nempel di instance-nya: pas geserannya kelar
   // dan `diam` jadi false, animasinya nggak diputer ulang.
   const anim = useRef(new Animated.Value(bawah || diam ? 1 : 0)).current;
+  const pelan = useGerakPelan();
 
   useEffect(() => {
     if (bawah || diam) return;
     Animated.timing(anim, {
       toValue: 1,
-      // Geseran selebar layar butuh waktu lebih dari sekadar memudar di tempat;
-      // 190 bikin kayak kedip, lebih dari 260 mulai kerasa lelet.
-      duration: arah ? 260 : 190,
-      easing: Easing.out(Easing.cubic),
+      // Pindah halaman, geser maupun pudar di tempat, pakai satu angka. Dulu
+      // 260 vs 190 tergantung arah, dan bedanya kerasa kayak dua app.
+      duration: durasiGerak(pelan, DURASI.sedang),
+      easing: GERAK.halus,
       useNativeDriver: true,
     }).start();
     // Sekali pas mount doang. Layar lain = key lain = instance lain, jadi efek
@@ -226,6 +230,21 @@ export default function App() {
   });
 
   const auth = useAuth();
+  const pelan = useGerakPelan();
+  /**
+   * Pintu sebelum masuk: onboarding atau layar masuk. `null` = tanda
+   * onboarding-nya belum kebaca dari disk, dan selama itu layar tetap splash.
+   * Tanpa nunggu, user lama bakal lihat onboarding kedip sekejap sebelum
+   * dilempar ke layar masuk.
+   */
+  const [pintu, setPintu] = useState<
+    { layar: 'onboarding'; slide: number } | { layar: 'masuk'; mode: ModeMasuk } | null
+  >(null);
+  useEffect(() => {
+    sudahOnboarding().then((udah) =>
+      setPintu(udah ? { layar: 'masuk', mode: 'masuk' } : { layar: 'onboarding', slide: 0 }),
+    );
+  }, []);
   const { ready: storeReady, scripts } = useStore();
   const [{ entries: stack, arah, maju: antre }, setStack] = useState<Tumpuk>(AWAL);
   const { width } = useWindowDimensions();
@@ -358,16 +377,18 @@ export default function App() {
 
   // PanResponder dibikin sekali; yang berubah tiap render dibaca lewat ref biar
   // dia nggak megang nilai dari render pertama.
-  const kini = useRef({ geserBalik, bisaMaju, width });
-  kini.current = { geserBalik, bisaMaju, width };
+  const kini = useRef({ geserBalik, bisaMaju, width, pelan: false });
+  kini.current = { geserBalik, bisaMaju, width, pelan };
 
   const navGeser = useMemo(() => {
     /** Balikin `geser` ke titik awal arah yang lagi jalan, lalu lepas. */
     const batal = (ke: 'balik' | 'maju' | null) =>
       Animated.timing(geser, {
         toValue: ke === 'maju' ? kini.current.width : 0,
-        duration: 180,
-        easing: Easing.out(Easing.cubic),
+        // Batal itu "tutup": harus lebih cepat dari yang jadi, biar jari yang
+        // ragu nggak dihukum nunggu.
+        duration: durasiGerak(kini.current.pelan, DURASI.cepat),
+        easing: GERAK.halus,
         useNativeDriver: true,
       }).start(() => {
         sedang.current = null;
@@ -413,8 +434,11 @@ export default function App() {
         if (!jadi) return batal(ke);
         Animated.timing(geser, {
           toValue: ke === 'balik' ? w : 0,
-          duration: 220,
-          easing: Easing.out(Easing.cubic),
+          // Angka yang sama persis kayak layar yang masuk sendiri. Dulu 220 vs
+          // 260, jadi halaman yang sama pindahnya beda cepat tergantung dia
+          // dipanggil tombol atau ditarik jari.
+          duration: durasiGerak(kini.current.pelan, DURASI.sedang),
+          easing: GERAK.halus,
           useNativeDriver: true,
         }).start(() => {
           if (ke === 'balik') back?.();
@@ -428,7 +452,7 @@ export default function App() {
     });
   }, [geser, majuLagi]);
 
-  if (!loaded || !auth.ready) {
+  if (!loaded || !auth.ready || (!auth.user && !pintu)) {
     return (
       <SafeAreaProvider>
         <StatusBar style="dark" />
@@ -441,7 +465,24 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <LoginScreen />
+        {pintu?.layar === 'onboarding' ? (
+          <OnboardingScreen
+            // key: balik dari layar masuk harus mulai lagi di slide yang diminta,
+            // bukan nyambung posisi gulungan instance lama.
+            key={`onb-${pintu.slide}`}
+            mulai={pintu.slide}
+            onMasuk={(mode) => {
+              tandaiOnboarding();
+              setPintu({ layar: 'masuk', mode });
+            }}
+          />
+        ) : (
+          <LoginScreen
+            key={`masuk-${pintu?.layar === 'masuk' ? pintu.mode : 'masuk'}`}
+            mode={pintu?.layar === 'masuk' ? pintu.mode : 'masuk'}
+            onKembali={() => setPintu({ layar: 'onboarding', slide: SLIDE_AKHIR })}
+          />
+        )}
       </SafeAreaProvider>
     );
   }

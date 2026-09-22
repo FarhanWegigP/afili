@@ -1,20 +1,28 @@
 # Lanjut di Mac
 
-Catatan buat kamu-yang-nanti, pas udah pegang MacBook.
+Catatan buat kamu-yang-nanti.
 
-Ada tiga fitur video yang mentok di Windows/Expo Go, dan **ketiganya mentok di
-hal yang sama**. Semuanya kebuka begitu kamu bisa build sendiri di Mac.
+> **Judulnya agak nipu, dan sengaja nggak diganti biar nggak ilang dari ingatan.**
+> Yang nge-blok itu **akun Apple Developer**, BUKAN MacBook. `eas build` bisa
+> ngompilasi di cloud dari Windows. Lihat "Langkahnya: dua jalur" di bawah.
 
-Ditulis lengkap sampai ke tempat nyantolnya di kode, biar nggak usah ngulang
-riset dari nol — tinggal buka file ini, ikutin dari atas.
+Ada lima hal yang mentok di Expo Go, dan **semuanya mentok di satu hal yang
+sama**: nggak ada tempat buat naruh modul native. Semuanya kebuka sekali kamu
+punya development build.
 
 | # | Fitur | Yang dibutuhin |
 |---|---|---|
 | 1 | ⌫ hapus bagian setelah jeda (kayak TikTok) | nyambung klip |
 | 2 | Trim beneran motong file (sekarang cuma kesimpen sebagai angka) | motong klip |
 | 3 | Cut tengah / pisah video | motong + nyambung |
+| 4 | Sign in with Apple | `expo-apple-authentication` |
+| 5 | Login Google | `@react-native-google-signin` |
 
-Satu modul native, tiga-tiganya kebuka.
+Nomor 1 sampai 3 kebuka sama satu modul native bikinan sendiri. Nomor 4 dan 5
+cuma butuh dev build-nya, paketnya udah ada yang bikin.
+
+Ditulis lengkap sampai ke tempat nyantolnya di kode, biar nggak usah ngulang
+riset dari nol. Tinggal buka file ini, ikutin dari atas.
 
 ---
 
@@ -55,7 +63,31 @@ Sekali dibuild, kerjanya sehari-hari sama kayak sekarang.
 
 ---
 
-## Langkahnya di MacBook
+## Langkahnya: dua jalur, pilih satu
+
+Yang nge-blok itu **akun Apple Developer**, bukan MacBook. Selama akunnya belum
+ada, pegang Mac pun nggak bisa masang app ke HP lebih dari 7 hari.
+
+### Jalur A: dari Windows, sekarang juga
+
+`eas build` ngirim projek ke mesin macOS punya Expo, dibangun di sana, hasilnya
+dikirim balik. Kamu nggak nyentuh Mac sama sekali.
+
+```bash
+npm i -g eas-cli
+eas login
+eas device:create                 # daftarin UDID iPhone kamu, sekali aja
+eas build --profile development --platform ios
+```
+
+Kelar build, ada QR buat masang ke iPhone. Sesudah kepasang, harian tetep
+`npm start` dari Windows kayak biasa.
+
+**Kekurangannya:** ngantre (10 sampai 30 menit di paket gratis), dan nggak ada
+simulator. Tapi buat kerjaan kamu itu justru nggak rugi, karena kamera, galeri,
+sama Face ID emang nggak bisa dites bener di simulator.
+
+### Jalur B: di MacBook
 
 ```bash
 cd mobile
@@ -63,22 +95,78 @@ npx expo prebuild --platform ios   # bikin folder ios/ dari app.json
 npx expo run:ios                   # kompilasi + pasang ke HP/simulator
 ```
 
-Sesudah itu, harian tetep `npm start` seperti biasa.
+Lebih cepet kalau lagi sering bolak-balik ngubah kode native, dan bisa buka
+Xcode kalau ada error di lapisan Swift-nya.
 
 **Soal sertifikat Apple:**
 
-- **Apple ID gratis + Xcode** — bisa install ke HP sendiri, tapi sertifikatnya
-  mati tiap **7 hari** dan harus di-install ulang. Cukup buat ngembangin.
-- **Apple Developer berbayar ($99/tahun)** — sertifikat setahun, plus TestFlight.
-  Toh ini wajib juga buat naik ke App Store nanti.
-
-**Alternatif tanpa Mac:** EAS Build (`eas build --profile development --platform
-ios`) ngompilasi di cloud, bisa dijalankan dari Windows. Tetep butuh akun Apple
-Developer berbayar buat nandatanganinnya.
+- **Apple ID gratis + Xcode** (cuma jalur B): bisa install ke HP sendiri, tapi
+  sertifikatnya mati tiap **7 hari** dan harus di-install ulang.
+- **Apple Developer berbayar ($99/tahun)**: sertifikat setahun, plus TestFlight.
+  **Wajib** buat jalur A, dan wajib juga buat naik ke App Store nanti.
 
 ⚠️ **Sekali pindah ke development build, Expo Go nggak kepakai lagi** buat projek
-ini. Bukan masalah — cuma perlu tau biar nggak bingung pas QR-nya nggak mau
+ini. Bukan masalah, cuma perlu tau biar nggak bingung pas QR-nya nggak mau
 kebuka di Expo Go.
+
+---
+
+## Login Google & Apple
+
+Tombolnya **udah ada** di layar masuk, dan sekarang jujur bilang belum tersedia.
+Begitu dev build jadi, tinggal nyambungin fungsinya.
+
+### Kenapa dua-duanya, bukan Google doang
+
+Pedoman App Store **4.8**: begitu app nawarin login sosial pihak ketiga, Apple
+wajib ada juga sebagai pilihan setara. Jadi hitungannya bukan "pasang Google",
+tapi "pasang Google plus Apple".
+
+Kalau cuma mau satu, **Apple aja lebih hemat**: nggak ada kewajiban tambahan,
+dan di iPhone konversinya lebih bagus karena sekali ketuk pakai Face ID.
+
+### Yang perlu disiapin
+
+| Di mana | Ngapain |
+|---|---|
+| Apple Developer | Bikin Bundle ID, nyalain capability **Sign in with Apple** |
+| Google Cloud Console | Bikin project, bikin **OAuth Client ID tipe iOS** pakai Bundle ID yang sama |
+| Google Consent Screen | Nama app, logo, email dukungan, **link kebijakan privasi** |
+| Supabase | Authentication → Providers → nyalain Google, tempel Client ID & secret |
+| `app.json` | Tempel URL scheme dari Google, plus paket `expo-apple-authentication` |
+
+Jalur Google ke Supabase udah didukung penuh, jadi **nggak perlu nulis penukaran
+token sendiri**. Tinggal `supabase.auth.signInWithIdToken`.
+
+Kalau nanti bikin versi Android, itu **Client ID terpisah** lagi dan butuh sidik
+jari SHA-1.
+
+### Yang bisa dicicil dari Windows sekarang
+
+- Bikin project di Google Cloud Console
+- Nulis halaman kebijakan privasi (dibutuhin dua kali: sama Google, sama Apple)
+
+---
+
+## PR wajib sebelum submit App Store
+
+Ini kepisah dari urusan native, dan **dua-duanya bisa dikerjain dari Windows
+sekarang**. Dua-duanya juga alasan penolakan yang paling sering kejadian.
+
+**1. Hapus akun dari dalam app** (pedoman 5.1.1(v)). App yang bisa bikin akun
+wajib bisa hapus akun, di dalam app, tanpa disuruh email-emailan ke CS. Sekarang
+`signUp` ada, `deleteAccount` nggak ada. Kerjaannya: satu tombol di setelan, satu
+Edge Function yang manggil `auth.admin.deleteUser` (nggak bisa dari client, butuh
+service key), plus hapus data lokal. Setengah hari.
+
+**2. Kebijakan privasi.** Belum ada. Dibutuhin Apple maupun Google.
+
+**3. "Pakai tanpa akun" jangan disembunyiin** (pedoman 5.1.1(i)). Fitur yang
+nggak butuh akun nggak boleh dikunci di balik registrasi, dan app ini semua
+script-nya emang disimpan di HP. Ini **udah beres**: tombol "Lewati" di pojok
+kanan atas layar masuk.
+
+**4. Kurangi Gerakan.** Udah beres juga, lihat `lib/gerakPelan.ts`.
 
 ---
 
