@@ -20,6 +20,7 @@ import {
 import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
+import { dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
 import { arahGeser, EDGE, swipeBack, swipeMaju } from '../navigation';
@@ -769,6 +770,63 @@ for (const [nama, isi] of [
   ['tone cards', TONE_CARDS],
 ] as const) {
   assert.ok(!isi.includes('—'), `${nama} masih punya em dash`);
+}
+
+// --- sinkron: Script <-> baris tabel ----------------------------------------
+// Salah petakan di sini nggak bikin error: kolomnya cuma diem-diem kosong di
+// HP lain. Jadi bolak-balik harus balik PERSIS, kecuali field yang emang
+// sengaja nggak naik.
+{
+  const asli = {
+    id: 'abc', premis: 'p', sasaran: 'mahasiswa', hook: 'h', body: 'b', reveal: 'r',
+    visual: 'v', cta: 'c', caption: 'cap', hashtag: ['#a'], produk: 'Tas', kategori: 'Fashion',
+    tone: 'fun', durasi: 30, date: '2026-10-04', jam: '19:00', jamSelesai: '20:00',
+    shot: true, shotAt: Date.parse('2026-10-04T12:00:00.000Z'), trimStart: 1.5, trimEnd: 20,
+    createdAt: Date.parse('2026-10-01T00:00:00.000Z'),
+    // lokal saja
+    eventId: 'ev1', assetId: 'as1', videoUri: 'file://x', fotoId: 'f1',
+  };
+  const baris = keBaris(asli, 'u1');
+  assert.equal(baris.user_id, 'u1');
+  assert.equal(baris.tanggal, '2026-10-04');
+  assert.equal(baris.deleted_at, null);
+  for (const k of ['eventId', 'assetId', 'videoUri', 'fotoId']) {
+    assert.ok(!(k in baris), `${k} cuma berlaku di HP ini, nggak boleh naik`);
+  }
+  // Postgres balikin jam sebagai HH:MM:SS.
+  const dariServer: BarisScript = { ...baris, jam: '19:00:00', jam_selesai: '20:00:00', updated_at: '2026-10-04T12:00:01+00:00' };
+  const { eventId, assetId, videoUri, fotoId, ...tanpaLokal } = asli;
+  assert.deepEqual(dariBaris(dariServer), tanpaLokal);
+  // Field lokal dipertahankan dari versi HP waktu data server turun.
+  assert.deepEqual(dariBaris(dariServer, asli), asli);
+  // Durasi pecahan dibulatin: kolomnya int, pecahan bikin seluruh upsert ditolak.
+  assert.equal(keBaris({ ...asli, durasi: 29.6 }, 'u1').durasi, 30);
+  // Belum direkam = shot_at kosong, walau shotAt nyangkut.
+  assert.equal(keBaris({ ...asli, shot: false }, 'u1').shot_at, null);
+  // String kosong jadi null, bukan '' — biar balik ke HP jadi "nggak ada".
+  assert.equal(keBaris({ ...asli, teks: '' }, 'u1').teks, null);
+
+  // gabung: hapus dari server dibuang, baru ditambah, yang kotor nggak disentuh.
+  const lokal = [
+    { ...tanpaLokal, id: 'a', hook: 'lokal-a', createdAt: 3 },
+    { ...tanpaLokal, id: 'b', hook: 'lokal-b', createdAt: 2 },
+    { ...tanpaLokal, id: 'c', hook: 'lokal-c', createdAt: 1 },
+  ];
+  const r = (id: string, hook: string, hapus = false): BarisScript => ({
+    ...keBaris({ ...tanpaLokal, id, hook, createdAt: 10 }, 'u1'),
+    deleted_at: hapus ? '2026-10-04T00:00:00+00:00' : null,
+  });
+  const hasil = gabung(lokal, [r('a', 'server-a'), r('b', 'server-b', true), r('c', 'server-c'), r('d', 'server-d')], new Set(['c']));
+  assert.deepEqual(hasil.map((s) => [s.id, s.hook]), [
+    ['a', 'server-a'], ['d', 'server-d'], ['c', 'lokal-c'],
+  ]);
+
+  // terbaru: ambil cap paling baru, tetap pegang yang lama kalau tarikan kosong.
+  assert.equal(terbaru([], '2026-01-01T00:00:00+00:00'), '2026-01-01T00:00:00+00:00');
+  assert.equal(
+    terbaru([{ ...r('x', 'x'), updated_at: '2026-10-04T08:00:48.1+00:00' }, { ...r('y', 'y'), updated_at: '2026-10-04T08:00:48.11309+00:00' }], null),
+    '2026-10-04T08:00:48.11309+00:00',
+  );
 }
 
 console.log('selftest OK');

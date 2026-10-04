@@ -26,6 +26,7 @@ import { DURASI, GERAK } from './lib/motion';
 import { sudahOnboarding, tandaiOnboarding } from './lib/onboarding';
 import { syncReminders } from './lib/notify';
 import { openStore, useStore } from './lib/store';
+import { hentikanSync, mulaiSync } from './lib/sync';
 import { arahGeser, type Nav, type Params, type Screen } from './navigation';
 import { PALET } from './theme';
 import CalendarScreen from './screens/CalendarScreen';
@@ -268,10 +269,20 @@ export default function App() {
   }, []);
 
   // Store selalu ngikut siapa yang login; logout ngosongin tanpa hapus disk.
+  // Sinkron baru nyala SETELAH store kebuka — dia butuh script yang udah ada
+  // di HP buat tau apa yang perlu dinaikin.
   useEffect(() => {
     if (!auth.ready) return;
-    openStore(auth.user?.id ?? null);
+    let batal = false;
+    openStore(auth.user?.id ?? null).then(() => {
+      if (!batal) mulaiSync(auth.user);
+    });
     setStack(AWAL);
+    return () => {
+      batal = true;
+      hentikanSync();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ganti user = ganti id
   }, [auth.ready, auth.user?.id]);
 
   // Pengingat dipasang ulang tiap jadwal berubah. Sengaja nggak nunggu:

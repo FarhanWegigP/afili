@@ -72,6 +72,18 @@ AppState.addEventListener('change', (s) => {
   if (s !== 'active') tulisSekarang();
 });
 
+/**
+ * Yang dikabari tiap script diubah/dihapus LEWAT APP (bukan lewat data server
+ * yang turun). sync.ts yang daftar di sini; store nggak import sync biar nggak
+ * muter (sync butuh store, store nggak butuh sync).
+ */
+type Pengamat = (id: string, jenis: 'ubah' | 'hapus') => void;
+let pengamat: Pengamat | null = null;
+export function amatiPerubahan(fn: Pengamat | null) {
+  pengamat = fn;
+}
+const kabari = (id: string, jenis: 'ubah' | 'hapus') => pengamat?.(id, jenis);
+
 function set(scripts: Script[], persist = true) {
   // State di memori tetap seketika — ini yang dilihat user.
   state = { ready: true, scripts };
@@ -122,6 +134,7 @@ const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slic
 export function addScript(s: NewScript): Script {
   const script: Script = { ...s, id: newId(), shot: false, createdAt: Date.now() };
   set([script, ...state.scripts]);
+  kabari(script.id, 'ubah');
   return script;
 }
 
@@ -137,15 +150,34 @@ export function updateScript(id: string, patch: Partial<Script>) {
       return next;
     }),
   );
+  kabari(id, 'ubah');
 }
 
 export function removeScript(id: string) {
   const buang = state.scripts.find((s) => s.id === id);
   const sisa = state.scripts.filter((s) => s.id !== id);
   set(sisa);
+  kabari(id, 'hapus');
   // Foto dipakai bareng satu batch, jadi baru boleh dihapus kalau nggak ada
   // script lain yang megang. Tanpa ini foto numpuk di AsyncStorage selamanya.
   if (buang?.fotoId && !sisa.some((s) => s.fotoId === buang.fotoId)) {
     hapusFoto(buang.fotoId).catch(() => {});
   }
+}
+
+/** Daftar script user yang lagi kebuka sekarang. Dipakai sync.ts. */
+export const scriptSekarang = () => state.scripts;
+export const pemilikSekarang = () => owner;
+
+/**
+ * Pasang hasil gabungan dari server. Tetap disimpan ke disk, tapi NGGAK
+ * ngabarin pengamat — ini data yang baru turun dari server, bukan editan user,
+ * jadi nggak boleh ditandai buat dinaikin lagi.
+ *
+ * `untuk` dicek biar tarikan punya akun lama yang telat selesai nggak nimpa
+ * daftar akun yang baru login.
+ */
+export function pasangDariServer(untuk: string, scripts: Script[]) {
+  if (owner !== untuk) return;
+  set(scripts);
 }
