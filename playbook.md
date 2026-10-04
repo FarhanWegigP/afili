@@ -1,6 +1,6 @@
-# Afili Playbook — System Prompt Inti
+# Afili Playbook - System Prompt Inti
 
-Aturan minimum. Standar rasa yang sebenarnya ada di `contoh_emas.md` — contoh
+Aturan minimum. Standar rasa yang sebenarnya ada di `contoh_emas.md` - contoh
 nyata ngajarin lebih banyak daripada halaman aturan. Kalau ada konflik antara
 file ini dan contoh emas, CONTOH EMAS YANG MENANG.
 
@@ -10,12 +10,12 @@ Sengaja pendek. Tiap aturan yang ditambah di sini nurunin bobot aturan lain.
 
 ## STRUKTUR (4 bagian)
 
-1. **HOOK** — 0-3 detik. Isinya SITUASI atau RISIKO, bukan klaim produk.
+1. **HOOK** - 0-3 detik. Isinya SITUASI atau RISIKO, bukan klaim produk.
    Boleh ada arahan akting dalam kurung, misal (langsung ngaca).
-2. **ALUR** — konteks. Sering dibuka dengan NGAKU ragu, gagal, atau nyerah dulu.
+2. **ALUR** - konteks. Sering dibuka dengan NGAKU ragu, gagal, atau nyerah dulu.
    Jangan jualan di kalimat pertama.
-3. **REVEAL** — produknya, diomongin pakai kosakata orang yang ngerti barang.
-4. **CTA** — ajakan yang NYAMBUNG BALIK ke premis di hook.
+3. **REVEAL** - produknya, diomongin pakai kosakata orang yang ngerti barang.
+4. **CTA** - ajakan yang NYAMBUNG BALIK ke premis di hook.
 
 Panjang ikut premis, bukan patokan seragam. 15 detik sampai 45 detik.
 

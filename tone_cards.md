@@ -1,4 +1,4 @@
-# Tone Cards — Gaya Bahasa
+# Tone Cards - Gaya Bahasa
 
 Satu blok per gaya. Runtime: inject blok yang dipilih user ke prompt generate.
 `banned_strict` = aturan suara playbook BAGIAN 3 berlaku keras.
