@@ -3,6 +3,9 @@
  * tetap jalan penuh pakai akun lokal (lihat auth.ts). Jadi demo nggak pernah
  * mati cuma gara-gara backend belum disiapin.
  */
+// Paling atas: tambalan crypto harus kepasang sebelum klien Supabase dipakai.
+import './cryptoPolyfill';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
@@ -21,6 +24,11 @@ export const supabase: SupabaseClient | null = isRemote
         autoRefreshToken: true,
         // Wajib false di RN: nggak ada URL bar buat baca token dari redirect.
         detectSessionInUrl: false,
+        // Login Google balik ke app bawa `?code=`, bukan token mentah. Kode itu
+        // cuma bisa ditukar sama yang megang pasangan rahasianya (disimpan di
+        // AsyncStorage pas login dimulai) — app lain yang nyegat redirect-nya
+        // dapet kode doang, nggak bisa dipakai.
+        flowType: 'pkce',
       },
     })
   : null;

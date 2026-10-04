@@ -5,6 +5,8 @@
  * Layar nggak perlu tau yang mana yang lagi jalan.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 
 import { isRemote, supabase } from './supabase';
@@ -156,6 +158,53 @@ export async function lupaPassword(email: string) {
   }
   const { error } = await supabase.auth.resetPasswordForEmail(bersih);
   if (error) throw new AuthError(translate(error.message));
+}
+
+/**
+ * Masuk pakai Google lewat browser in-app.
+ *
+ * Sengaja lewat browser, bukan tombol native: ini jalan di Expo Go tanpa dev
+ * build. Alamat baliknya beda per lingkungan — `exp://<ip>:8081/--/auth` di
+ * Expo Go, `afili://auth` di build sendiri — dan dua-duanya harus ada di
+ * Redirect URLs Supabase, kalau nggak Supabase nolak balikin user ke app.
+ *
+ * Balikin null kalau user nutup browsernya sendiri: itu batal, bukan error.
+ */
+export async function signInWithGoogle(): Promise<User | null> {
+  if (!isRemote || !supabase) {
+    throw new AuthError('Login Google butuh akun online. Server belum disetel.');
+  }
+  const balik = Linking.createURL('auth');
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: balik, skipBrowserRedirect: true },
+  });
+  if (error) throw new AuthError(translate(error.message));
+
+  const hasil = await WebBrowser.openAuthSessionAsync(data.url, balik);
+  if (hasil.type !== 'success') return null;
+
+  const { queryParams } = Linking.parse(hasil.url);
+  const code = typeof queryParams?.code === 'string' ? queryParams.code : '';
+  if (!code) {
+    const alasan = queryParams?.error_description ?? queryParams?.error;
+    throw new AuthError(typeof alasan === 'string' ? alasan : 'Login Google gagal. Coba lagi.');
+  }
+
+  const tukar = await supabase.auth.exchangeCodeForSession(code);
+  if (tukar.error) throw new AuthError(translate(tukar.error.message));
+  const su = tukar.data.user;
+  const email = su.email ?? '';
+  const u: User = {
+    id: su.id,
+    email,
+    // Google ngisi `name` (nama lengkap) di metadata — displayName udah baca itu.
+    name: displayName(email, su.user_metadata),
+    local: false,
+  };
+  set({ ready: true, user: u });
+  await persist(u);
+  return u;
 }
 
 /** Masuk tanpa backend — buat demo dan buat kerja offline. */

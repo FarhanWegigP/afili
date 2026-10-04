@@ -25,7 +25,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Tap from '../components/Tap';
-import { AuthError, lupaPassword, signIn, signInLocal, signUp } from '../lib/auth';
+import { AuthError, lupaPassword, signIn, signInLocal, signInWithGoogle, signUp } from '../lib/auth';
 import { durasiGerak, useGerakPelan } from '../lib/gerakPelan';
 import { BUKA_TUTUP, GERAK } from '../lib/motion';
 import { FONT } from '../theme';
@@ -109,6 +109,18 @@ export default function LoginScreen({
     try {
       await signInLocal(nama.trim() || 'Kreator');
     } catch {
+      setBusy(false);
+    }
+  };
+
+  const google = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      // null = user nutup browsernya sendiri. Bukan error, nggak usah dikabari.
+      if (!(await signInWithGoogle())) setBusy(false);
+    } catch (e) {
+      kabari(e instanceof AuthError ? e.message : 'Gagal masuk pakai Google. Coba lagi.');
       setBusy(false);
     }
   };
@@ -253,10 +265,10 @@ export default function LoginScreen({
               <View style={styles.garis} />
             </View>
 
-            {/* Apple & Google belum disambung. Sign in with Apple butuh modul
-                native (dev build, bukan Expo Go), dan Google WAJIB ditemenin
-                Apple kalau mau lolos review App Store. Tombolnya tetap ada
-                sesuai desain, tapi jujur bilang belum bisa, bukan diem. */}
+            {/* Google lewat browser in-app, jalan di Expo Go. Apple belum:
+                Sign in with Apple butuh modul native (dev build), dan WAJIB
+                ada sebelum submit App Store begitu Google udah nyala
+                (pedoman 4.8). Tombolnya tetap ada, jujur bilang belum bisa. */}
             <View style={styles.sosial}>
               <Tap
                 style={styles.apple}
@@ -267,7 +279,7 @@ export default function LoginScreen({
               </Tap>
               <Tap
                 style={styles.google}
-                onPress={() => kabari(`${daftar ? 'Daftar' : 'Masuk'} dengan Google belum tersedia.`)}
+                onPress={google}
               >
                 <LogoGoogle />
                 <Text style={styles.googleText}>{daftar ? 'Daftar' : 'Masuk'} dengan Google</Text>
