@@ -1,4 +1,4 @@
-export type Screen = 'home' | 'calendar' | 'create' | 'quest' | 'record';
+export type Screen = 'home' | 'calendar' | 'create' | 'quest' | 'record' | 'akun';
 
 export type Params = {
   /** 'YYYY-MM-DD' — kalender buka di tanggal ini, Create pakai ini jadi jadwal. */

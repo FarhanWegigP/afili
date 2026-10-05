@@ -19,6 +19,9 @@ export default function Tap({
 }) {
   return (
     <Pressable
+      // Semua Tap itu tombol. Default di sini biar VoiceOver bilang "tombol" di
+      // mana pun, tanpa tiap pemanggil inget nulisnya; yang beda boleh nimpa.
+      accessibilityRole="button"
       {...rest}
       style={({ pressed }) => [style, pressed && !rest.disabled && { opacity: dim }]}
     />

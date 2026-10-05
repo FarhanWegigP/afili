@@ -3,10 +3,15 @@
  * toISOString(): itu konversi ke UTC, dan di WIB (UTC+7) tanggal bisa mundur
  * sehari buat jam-jam pagi.
  */
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/**
+ * Bahasa Indonesia, sama kayak sisa app. Dulu Mon/Tue dan "July 2026" nongol
+ * di tengah teks Indonesia — satu layar dua bahasa. Singkatan 3 huruf bulan
+ * (fmtLong) juga baku: Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des.
+ */
+export const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -59,7 +64,7 @@ export const fmtLong = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice
 export const fmtShort = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 
 /** "Monday" */
-export const dayName = (d: Date) => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()];
+export const dayName = (d: Date) => ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()];
 
 /**
  * 'HH:MM' -> menit sejak tengah malam. null = formatnya nggak kebaca.

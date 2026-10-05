@@ -10,8 +10,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   BackHandler,
+  Linking,
   PanResponder,
   Platform,
   StyleSheet,
@@ -20,15 +22,18 @@ import {
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { loadAuth, useAuth } from './lib/auth';
+import PasswordBaru from './components/PasswordBaru';
+import { AuthError, bukaLinkReset, loadAuth, useAuth } from './lib/auth';
 import { useGerakPelan, durasiGerak } from './lib/gerakPelan';
 import { DURASI, GERAK } from './lib/motion';
 import { sudahOnboarding, tandaiOnboarding } from './lib/onboarding';
 import { syncReminders } from './lib/notify';
+import { loadSetelan, useSetelan } from './lib/setelan';
 import { openStore, useStore } from './lib/store';
 import { hentikanSync, mulaiSync } from './lib/sync';
 import { arahGeser, type Nav, type Params, type Screen } from './navigation';
 import { PALET } from './theme';
+import AkunScreen from './screens/AkunScreen';
 import CalendarScreen from './screens/CalendarScreen';
 import CreateScriptScreen from './screens/CreateScriptScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -43,6 +48,7 @@ const SCREENS: Record<Screen, (p: { nav: Nav }) => React.ReactNode> = {
   create: CreateScriptScreen,
   quest: QuestScreen,
   record: RecordScreen,
+  akun: AkunScreen,
 };
 
 type Entry = { screen: Screen; params: Params };
@@ -231,6 +237,7 @@ export default function App() {
   });
 
   const auth = useAuth();
+  const setelan = useSetelan();
   const pelan = useGerakPelan();
   /**
    * Pintu sebelum masuk: onboarding atau layar masuk. `null` = tanda
@@ -266,6 +273,21 @@ export default function App() {
 
   useEffect(() => {
     loadAuth();
+    loadSetelan();
+    // Link reset password dari email. Dua jalan masuk: app ketutup terus
+    // kebuka GARA-GARA link-nya (initial URL), atau app udah kebuka (event).
+    // Ditunggu sampai sesi lama kebaca, biar sesi dari link nggak ketimpa.
+    const urus = (url: string | null) => {
+      if (!url) return;
+      loadAuth().then(() =>
+        bukaLinkReset(url).catch((e) =>
+          Alert.alert('Reset password gagal', e instanceof AuthError ? e.message : 'Coba minta link baru.'),
+        ),
+      );
+    };
+    Linking.getInitialURL().then(urus);
+    const dengar = Linking.addEventListener('url', ({ url }) => urus(url));
+    return () => dengar.remove();
   }, []);
 
   // Store selalu ngikut siapa yang login; logout ngosongin tanpa hapus disk.
@@ -290,7 +312,13 @@ export default function App() {
   useEffect(() => {
     if (!auth.user || !storeReady) return;
     syncReminders(scripts).catch(() => {});
-  }, [auth.user, storeReady, scripts]);
+  }, [auth.user, storeReady, scripts, setelan]);
+
+  // Tamu yang mencet "Daftar" di layar Akun: keluar, lalu langsung ke borang
+  // Daftar — bukan ke layar Masuk yang bikin dia nyari tombolnya lagi.
+  useEffect(() => {
+    if (!auth.user && auth.keDaftar) setPintu({ layar: 'masuk', mode: 'daftar' });
+  }, [auth.user, auth.keDaftar]);
 
   const actions = useMemo(
     () => ({
@@ -562,6 +590,7 @@ export default function App() {
           );
         })}
       </View>
+      {auth.pulih ? <PasswordBaru /> : null}
     </SafeAreaProvider>
   );
 }

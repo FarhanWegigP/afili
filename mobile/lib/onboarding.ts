@@ -10,9 +10,12 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'afili.onboarding.v1';
+import { migrasiKunci } from './migrasiKunci';
+
+const KEY = 'affili.onboarding.v1';
 
 export async function sudahOnboarding(): Promise<boolean> {
+  await migrasiKunci();
   try {
     return (await AsyncStorage.getItem(KEY)) === '1';
   } catch {

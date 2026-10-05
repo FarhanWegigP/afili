@@ -1,4 +1,4 @@
-# Afili Playbook - System Prompt Inti
+# Affili Playbook - System Prompt Inti
 
 Aturan minimum. Standar rasa yang sebenarnya ada di `contoh_emas.md` - contoh
 nyata ngajarin lebih banyak daripada halaman aturan. Kalau ada konflik antara

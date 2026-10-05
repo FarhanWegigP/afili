@@ -1,4 +1,4 @@
-# Contoh Emas - standar rasa Afili
+# Contoh Emas - standar rasa Affili
 
 Script yang SUDAH DINILAI BAGUS sama pemilik produk. Ini patokan rasa, bukan
 kumpulan template. Runtime: dipakai few-shot di system prompt.

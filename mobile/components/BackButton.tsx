@@ -21,6 +21,7 @@ export default function BackButton({
   return (
     <Tap
       onPress={onPress}
+      accessibilityLabel="Kembali"
       hitSlop={8}
       style={[styles.base, warm ? styles.warm : styles.light, { top }]}
     >

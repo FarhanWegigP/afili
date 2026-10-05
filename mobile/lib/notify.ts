@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 import { REMINDER } from './config';
 import { menitJam, pada } from './date';
 import type { Script } from './script';
+import { getSetelan } from './setelan';
 
 /** Jam syuting default (24h) dari .env. Diubah pas jalan lewat setShootHour(). */
 let shootHour = REMINDER.shootHour;
@@ -18,8 +19,6 @@ export const getShootHour = () => shootHour;
 export const setShootHour = (h: number) => {
   shootHour = Math.min(23, Math.max(1, Math.round(h)));
 };
-
-const LEAD_MINUTES = REMINDER.leadMinutes;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -56,7 +55,10 @@ export async function setupAndroidChannel() {
  * jadi cadangan buat script yang jamnya belum diisi.
  */
 export function reminderAt(script: Script, now = new Date()): Date | null {
-  const at = new Date(pada(script.date, script.jam, shootHour).getTime() - LEAD_MINUTES * 60_000);
+  // Dibaca tiap kali, bukan dikunci pas modul kebuka: user bisa ngubahnya
+  // dari layar Akun kapan aja.
+  const menit = getSetelan().menitSebelum;
+  const at = new Date(pada(script.date, script.jam, shootHour).getTime() - menit * 60_000);
   return at.getTime() > now.getTime() ? at : null;
 }
 
@@ -75,6 +77,10 @@ export function reminderAt(script: Script, now = new Date()): Date | null {
  */
 let antre: Promise<unknown> = Promise.resolve();
 
+/** 60 -> "Sejam", 120 -> "2 jam", 30 -> "30 menit". Judul notif ikut setelan. */
+export const jedaTeks = (menit: number) =>
+  menit === 60 ? 'Sejam' : menit % 60 === 0 ? `${menit / 60} jam` : `${menit} menit`;
+
 export function syncReminders(scripts: Script[]) {
   const next = antre.then(
     () => syncSekarang(scripts),
@@ -85,10 +91,12 @@ export function syncReminders(scripts: Script[]) {
 }
 
 async function syncSekarang(scripts: Script[]) {
-  if (!(await ensurePermission())) return 0;
-  await setupAndroidChannel();
-  await Notifications.cancelAllScheduledNotificationsAsync();
-
+  // Dimatiin dari layar Akun = sapu bersih. Tanpa ini notif yang udah
+  // kepasang sebelumnya tetap bunyi walau saklarnya udah mati.
+  if (!getSetelan().pengingat) {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    return 0;
+  }
   const now = new Date();
   // Satu notif per JAM SYUTING, bukan per script — 5 variasi satu produk di jam
   // yang sama nggak boleh jadi 5 dering beruntun. Dikelompokin sama tanggal DAN
@@ -103,6 +111,17 @@ async function syncSekarang(scripts: Script[]) {
     perSesi.set(kunci, list);
   }
 
+  // Izin baru ditanya kalau emang ada yang mau diingetin. Dulu ditanya begitu
+  // login, sebelum user punya jadwal apa pun — pop-up izin tanpa konteks itu
+  // yang bikin orang refleks mencet "Jangan Izinkan".
+  if (!perSesi.size) {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    return 0;
+  }
+  if (!(await ensurePermission())) return 0;
+  await setupAndroidChannel();
+  await Notifications.cancelAllScheduledNotificationsAsync();
+
   let dipasang = 0;
   for (const [, list] of perSesi) {
     const at = reminderAt(list[0], now);
@@ -110,7 +129,7 @@ async function syncSekarang(scripts: Script[]) {
     const produk = [...new Set(list.map((s) => s.produk))];
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Sejam lagi jadwal shooting 🎬',
+        title: `${jedaTeks(getSetelan().menitSebelum)} lagi jadwal syuting 🎬`,
         body:
           list.length === 1
             ? `${produk[0]}, ${list[0].durasi} detik. Script udah siap di app.`

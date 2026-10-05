@@ -7,12 +7,14 @@ import type { Screen } from '../navigation';
 import { VERT } from '../theme';
 import { CalendarIcon, CameraIcon, HomeIcon } from './icons';
 
-type Tab = { key: Screen; Icon: typeof HomeIcon };
+/** `label` = yang dibacain VoiceOver. Tab-nya cuma ikon, jadi tanpa ini
+ *  tiga tombol paling sering dipencet itu kebaca "tombol" doang. */
+type Tab = { key: Screen; Icon: typeof HomeIcon; label: string };
 
 const TABS: Tab[] = [
-  { key: 'calendar', Icon: CalendarIcon },
-  { key: 'home', Icon: HomeIcon },
-  { key: 'record', Icon: CameraIcon },
+  { key: 'calendar', Icon: CalendarIcon, label: 'Kalender' },
+  { key: 'home', Icon: HomeIcon, label: 'Beranda' },
+  { key: 'record', Icon: CameraIcon, label: 'Rekam' },
 ];
 
 export default function TabBar({
@@ -30,13 +32,26 @@ export default function TabBar({
       colors={['#242424', '#151515']}
       style={[styles.bar, { bottom: insets.bottom + 22 }]}
     >
-      {TABS.map(({ key, Icon }) =>
+      {TABS.map(({ key, Icon, label }) =>
         key === active ? (
-          <View key={key} style={styles.activeCell}>
+          <View
+            key={key}
+            style={styles.activeCell}
+            accessible
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: true }}
+          >
             <Icon size={26} color="#1c1c1c" />
           </View>
         ) : (
-          <Tap key={key} style={styles.cell} onPress={() => onSelect(key)}>
+          <Tap
+            key={key}
+            style={styles.cell}
+            onPress={() => onSelect(key)}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+          >
             <Icon size={27} color="#f2f2f2" />
           </Tap>
         ),

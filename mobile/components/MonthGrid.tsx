@@ -11,9 +11,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import Tap from './Tap';
 import { StrokeIcon } from './icons';
-import { monthGrid, monthLabel, todayISO, toISO, WEEKDAYS } from '../lib/date';
+import { fmtLong, monthGrid, monthLabel, todayISO, toISO, WEEKDAYS } from '../lib/date';
 import { geserSamping } from '../lib/swipe';
-import { BLUE, FONT, S } from '../theme';
+import { BLUE, FONT, INK, S, WARNA } from '../theme';
 
 export default function MonthGrid({
   selected,
@@ -96,11 +96,11 @@ export default function MonthGrid({
   return (
     <View {...pan.panHandlers}>
       <View style={styles.nav}>
-        <Tap hitSlop={12} onPress={() => geser(-1)} style={styles.panah}>
+        <Tap hitSlop={12} onPress={() => geser(-1)} style={styles.panah} accessibilityLabel="Bulan sebelumnya">
           <StrokeIcon name="back" size={17} color={gelap ? 'rgba(255,255,255,.7)' : '#5a6b7a'} />
         </Tap>
         <Text style={[styles.bulan, g?.bulan]}>{monthLabel(cursor.year, cursor.month)}</Text>
-        <Tap hitSlop={12} onPress={() => geser(1)} style={styles.panahBalik}>
+        <Tap hitSlop={12} onPress={() => geser(1)} style={styles.panahBalik} accessibilityLabel="Bulan berikutnya">
           <StrokeIcon name="back" size={17} color={gelap ? 'rgba(255,255,255,.7)' : '#5a6b7a'} />
         </Tap>
       </View>
@@ -131,6 +131,8 @@ export default function MonthGrid({
               style={[styles.sel, adaLencana && styles.selLencana]}
               disabled={mati}
               onPress={() => pilih(iso, d)}
+              accessibilityLabel={`${fmtLong(d)}${n ? `, ${n} script${kelar ? ', semua udah direkam' : ''}` : ''}`}
+              accessibilityState={{ selected: sel, disabled: mati }}
             >
               <View
                 style={[
@@ -153,7 +155,8 @@ export default function MonthGrid({
               </View>
               {n ? (
                 <View style={[styles.pill, kelar && styles.pillKelar]}>
-                  <Text style={[styles.pillText, kelar && styles.pillTextKelar]}>{n}</Text>
+                  {/* Centang + warna, bukan warna doang (buta warna). */}
+                  <Text style={[styles.pillText, kelar && styles.pillTextKelar]}>{kelar ? `✓${n}` : n}</Text>
                 </View>
               ) : adaLencana ? (
                 <View style={styles.titik} />
@@ -177,7 +180,7 @@ const styles = StyleSheet.create({
   panahBalik: { padding: S.xs, transform: [{ rotate: '180deg' }] },
 
   weekdayRow: { flexDirection: 'row', marginBottom: 4 },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11.5, color: '#79828d' },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 12, color: INK.muted },
   // rowGap 8, bukan 2: lencana angka nempel di BAWAH gelembung, jadi jarak
   // antarbaris yang terlalu rapat bikin lencana baris atas keliatan nabrak
   // tanggal baris bawahnya.
@@ -195,12 +198,14 @@ const styles = StyleSheet.create({
   angkaToday: { fontFamily: FONT.extrabold, color: BLUE },
   angkaRedup: { color: '#c4c9d0' },
 
-  pill: { minWidth: 14, paddingHorizontal: 3, height: 13, borderRadius: 7, backgroundColor: '#e7f0fa', alignItems: 'center', justifyContent: 'center' },
-  pillText: { fontFamily: FONT.bold, fontSize: 9, color: '#2f88e0' },
+  pill: { minWidth: 17, paddingHorizontal: 3, height: 15, borderRadius: 7, backgroundColor: '#e7f0fa', alignItems: 'center', justifyContent: 'center' },
+  // 11, sama kayak lencana lain. Lencana angka satu-satunya teks yang boleh
+  // di bawah 12: kotaknya nyempil di sel tanggal 38pt.
+  pillText: { fontFamily: FONT.bold, fontSize: 11, color: WARNA.aksen },
   /** Kembarannya ada di CalendarScreen (`countPillKelar`) — lihat catatan di
    *  sana soal kenapa dua grid ini dipisah. Warnanya harus sama. */
   pillKelar: { backgroundColor: '#dcf3e4' },
-  pillTextKelar: { color: '#2b9257' },
+  pillTextKelar: { color: WARNA.sukses },
   /** Penjaga tinggi baris: tanpa ini sel tanpa lencana jadi lebih pendek. */
   titik: { height: 13 },
 });
@@ -208,7 +213,7 @@ const styles = StyleSheet.create({
 /** Tumpukan warna buat `gelap`. Cuma yang gagal kebaca di latar gelap. */
 const gelapStyles = StyleSheet.create({
   bulan: { color: '#fff' },
-  weekday: { color: 'rgba(255,255,255,.55)' },
+  weekday: { color: 'rgba(255,255,255,.7)' },
   angka: { color: 'rgba(255,255,255,.92)' },
   angkaRedup: { color: 'rgba(255,255,255,.3)' },
 });

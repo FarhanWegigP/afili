@@ -14,12 +14,14 @@ import {
   weeklyQuest,
 } from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, INK, RADIUS, S, TAP } from '../theme';
+import { FONT, GUTTER, INK, RADIUS, S, TAP, WARNA } from '../theme';
 
-const PURPLE = '#5a63e8';
+/** Ungu Quest. #5a63e8 cuma 4.2:1 sebagai teks di chip-nya. */
+const PURPLE = '#4d57e6';
 /** Krem bukit — dan dasar layar, karena bukitnya nerusin ke situ. Satu tempat. */
 const KREM = '#f9e1b5';
-const GREEN = '#2f9e6b';
+/** Hijau beres. Lebih gelap dari dulu: angka putih di atasnya butuh 4.5:1. */
+const GREEN = '#28855a';
 
 /** Tinggi panggung maskot. */
 const HEADER = 290;
@@ -109,19 +111,19 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
       <View style={[styles.board, { paddingBottom: insets.bottom + S.xxxl }]}>
         <View style={styles.boardHead}>
           <View style={styles.boardTitleRow}>
-            <Text style={styles.boardTitle}>Goal board</Text>
+            <Text style={styles.boardTitle}>Papan target</Text>
             <GoalBoardIcon />
           </View>
           <Tap style={styles.calBtn} onPress={() => nav.select('calendar')}>
             <CalendarIcon size={19} color={PURPLE} />
-            <Text style={styles.calBtnText}>Calendar</Text>
+            <Text style={styles.calBtnText}>Kalender</Text>
           </Tap>
         </View>
 
         {/* Daily quest — inti sistemnya, jadi ditaruh paling atas */}
         <View style={[styles.section, daily.done && styles.sectionDone]}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>Daily quest</Text>
+            <Text style={styles.sectionTitle}>Quest harian</Text>
             <Text style={[styles.sectionTag, daily.done && styles.sectionTagDone]}>
               {daily.done ? 'BERES' : `${daily.items.filter((i) => i.now >= i.target).length}/2`}
             </Text>
@@ -136,6 +138,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
                 // harus ke Quest juga. `select` ganti tumpukannya, dan back-nya
                 // nyasar ke Home — kelihatan kayak progres questnya kelewat.
                 onPress={() => nav.push(i.id === 'script' ? 'create' : 'record')}
+                accessibilityLabel={`${i.title}, ${Math.min(i.now, i.target)} dari ${i.target}${ok ? ', beres' : ''}`}
               >
                 <View style={[styles.tick, ok && styles.tickOn]}>
                   {ok ? <CheckIcon size={14} color="#fff" /> : null}
@@ -149,8 +152,8 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           })}
           <Text style={styles.dailyNote}>
             {daily.done
-              ? `Aman. Streak jalan terus, ${reward.sisa === STREAK_MILESTONE ? STREAK_MILESTONE : reward.sisa} hari lagi ke hadiah.`
-              : 'Beresin dua-duanya hari ini biar streak nambah 1.'}
+              ? `${reward.sisa === STREAK_MILESTONE ? STREAK_MILESTONE : reward.sisa} hari lagi ke kupon berikutnya`
+              : 'Beresin dua-duanya biar streak nambah'}
           </Text>
         </View>
 
@@ -183,7 +186,10 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
               })}
             </View>
             <Text style={styles.rewardNote}>
-              {STREAK_MILESTONE} hari beruntun = diskon subscription bulan depan.
+              {/* Jangan janjiin diskon langganan yang belum ada — itu menyesatkan
+                  dan alasan klasik ditolak App Store. Begitu paket Pro rilis,
+                  kalimat ini boleh balik nyebut diskonnya. */}
+              Tiap {STREAK_MILESTONE} hari beruntun dapet 1 kupon, bisa dituker pas paket Pro rilis.
             </Text>
           </View>
         </View>
@@ -270,12 +276,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#fffdf8',
     boxShadow: '0 8px 18px -8px rgba(120,100,70,.35)',
   },
-  streakNum: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 32, color: '#e0932f' },
+  streakNum: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 32, color: '#ce821f' },
   streakLabel: {
     fontFamily: FONT.bold,
-    fontSize: 10.5,
-    lineHeight: 13,
-    color: '#a08a63',
+    fontSize: 12,
+    lineHeight: 15,
+    color: '#857251',
     textAlign: 'center',
     marginTop: 2,
   },
@@ -336,7 +342,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip - 4,
     overflow: 'hidden',
   },
-  sectionTagDone: { color: '#2f9e6b', backgroundColor: '#dff3e9' },
+  sectionTagDone: { color: WARNA.sukses, backgroundColor: '#dff3e9' },
 
   task: { flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: TAP, paddingVertical: S.sm },
   tick: {
@@ -348,9 +354,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tickOn: { backgroundColor: '#2f9e6b', borderColor: '#2f9e6b' },
+  tickOn: { backgroundColor: GREEN, borderColor: GREEN },
   taskText: { flex: 1, fontFamily: FONT.bold, fontSize: 15.5, color: '#3a3f45' },
-  taskTextOn: { color: '#7c8a83', textDecorationLine: 'line-through' },
+  taskTextOn: { color: INK.muted, textDecorationLine: 'line-through' },
   taskCount: { fontFamily: FONT.bold, fontSize: 13, color: INK.muted },
   dailyNote: {
     fontFamily: FONT.regular,
@@ -407,7 +413,7 @@ const styles = StyleSheet.create({
   },
   goalFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 10 },
   // Angkanya di dalam bar biar barisnya pendek dan matanya cuma baca satu titik.
-  goalValue: { fontFamily: FONT.bold, fontSize: 11.5, color: '#5b6376', textAlign: 'center' },
+  goalValue: { fontFamily: FONT.bold, fontSize: 12, color: '#5b6376', textAlign: 'center', fontVariant: ['tabular-nums'] },
   goalValueOn: { color: '#fff' },
   goalTick: {
     width: 28,

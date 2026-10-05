@@ -230,11 +230,11 @@ export function weeklyQuest(scripts: Script[], now = new Date()) {
   const n = QUEST.weeklyTarget;
   return [
     { index: '01', title: `Buat ${n} script`, now: mingguIni.length, target: n },
-    { index: '02', title: `Shooting ${n} konten`, now: direkam.length, target: n },
-    { index: '03', title: `Schedule ${n} shoot`, now: terjadwal.length, target: n },
+    { index: '02', title: `Rekam ${n} konten`, now: direkam.length, target: n },
+    { index: '03', title: `Jadwalin ${n} syuting`, now: terjadwal.length, target: n },
     {
       index: '04',
-      title: `${STREAK_MILESTONE} days streak`,
+      title: `${STREAK_MILESTONE} hari beruntun`,
       now: streakOf(scripts, now),
       target: STREAK_MILESTONE,
     },

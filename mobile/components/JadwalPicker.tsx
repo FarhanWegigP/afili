@@ -21,7 +21,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import MonthGrid from './MonthGrid';
 import Tap from './Tap';
 import { fmtLong, fromISO, menitJam, tambahJam } from '../lib/date';
-import { BLUE, FONT, RADIUS, S } from '../theme';
+import { BLUE, FONT, INK, RADIUS, S } from '../theme';
 
 /** Tinggi satu angka di roda. Di bawah 34 jentikannya gampang kelewat sebaris. */
 const ITEM = 34;
@@ -43,10 +43,13 @@ function Roda({
   nilai,
   opsi,
   onPilih,
+  label,
 }: {
   nilai: number;
   opsi: number[];
   onPilih: (n: number) => void;
+  /** Yang dibacain VoiceOver: "Jam" / "Menit". */
+  label: string;
 }) {
   const ref = useRef<ScrollView>(null);
   const awal = Math.max(0, opsi.indexOf(nilai));
@@ -71,25 +74,47 @@ function Roda({
     if (opsi[i] !== nilai) onPilih(opsi[i]);
   };
 
+  /**
+   * VoiceOver nggak bisa "menggulung" roda buatan sendiri — tanpa ini jam
+   * syuting nggak bisa diatur sama sekali pakai pembaca layar. Peran
+   * `adjustable` bikin geser-atas/bawah satu jari = naik/turun satu angka,
+   * persis kayak picker bawaan iOS.
+   */
+  const geser = (arah: 1 | -1) => {
+    const i = Math.min(opsi.length - 1, Math.max(0, opsi.indexOf(nilai) + arah));
+    if (opsi[i] === nilai) return;
+    onPilih(opsi[i]);
+    ref.current?.scrollTo({ y: i * ITEM, animated: false });
+  };
+
   return (
-    <ScrollView
-      ref={ref}
-      style={styles.roda}
-      showsVerticalScrollIndicator={false}
-      snapToInterval={ITEM}
-      decelerationRate="fast"
-      onMomentumScrollEnd={(e) => berhenti(e.nativeEvent.contentOffset.y)}
-      onScrollEndDrag={(e) => berhenti(e.nativeEvent.contentOffset.y)}
-      // Separuh jendela di atas & bawah: itu yang bikin angka pertama dan
-      // terakhir masih bisa nyampe ke baris tengah.
-      contentContainerStyle={{ paddingVertical: (ITEM * (TAMPIL - 1)) / 2 }}
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: dua(nilai) }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => geser(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
     >
-      {opsi.map((n) => (
-        <View key={n} style={styles.sel}>
-          <Text style={[styles.angka, n === nilai && styles.angkaOn]}>{dua(n)}</Text>
-        </View>
-      ))}
-    </ScrollView>
+      <ScrollView
+        ref={ref}
+        style={styles.roda}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM}
+        decelerationRate="fast"
+        onMomentumScrollEnd={(e) => berhenti(e.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={(e) => berhenti(e.nativeEvent.contentOffset.y)}
+        // Separuh jendela di atas & bawah: itu yang bikin angka pertama dan
+        // terakhir masih bisa nyampe ke baris tengah.
+        contentContainerStyle={{ paddingVertical: (ITEM * (TAMPIL - 1)) / 2 }}
+      >
+        {opsi.map((n) => (
+          <View key={n} style={styles.sel}>
+            <Text style={[styles.angka, n === nilai && styles.angkaOn]}>{dua(n)}</Text>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -140,6 +165,8 @@ export default function JadwalPicker({
       disabled={disabled}
       style={[styles.chip, styles.chipJam, buka === yang && styles.chipOn]}
       onPress={() => pencet(yang)}
+      accessibilityLabel={`Jam ${yang} ${dariMenit(menit)}`}
+      accessibilityState={{ expanded: buka === yang }}
     >
       <Text style={[styles.chipTeks, buka === yang && styles.chipTeksOn]}>{dariMenit(menit)}</Text>
     </Tap>
@@ -152,6 +179,8 @@ export default function JadwalPicker({
           disabled={disabled}
           style={[styles.chip, styles.chipTanggal, buka === 'tanggal' && styles.chipOn]}
           onPress={() => pencet('tanggal')}
+          accessibilityLabel={`Tanggal syuting ${fmtLong(fromISO(tanggal))}`}
+          accessibilityState={{ expanded: buka === 'tanggal' }}
         >
           <Text style={[styles.chipTeks, buka === 'tanggal' && styles.chipTeksOn]}>
             {fmtLong(fromISO(tanggal))}
@@ -189,9 +218,10 @@ export default function JadwalPicker({
               kepilih itu posisi di layar, bukan angka tertentu. */}
           <View style={styles.pita} pointerEvents="none" />
           <View style={styles.rodaBaris}>
-            <Roda nilai={Math.floor(aktifM / 60)} opsi={JAM} onPilih={(j) => ubah(j, aktifM % 60)} />
+            <Roda label="Jam" nilai={Math.floor(aktifM / 60)} opsi={JAM} onPilih={(j) => ubah(j, aktifM % 60)} />
             <Text style={styles.titik}>:</Text>
             <Roda
+              label="Menit"
               // Menit yang nggak kelipatan 5 (sisa data ketikan lama) dibulatin
               // ke bawah, jadi rodanya tetap nemu barisnya.
               nilai={Math.floor((aktifM % 60) / STEP) * STEP}
@@ -224,7 +254,7 @@ const styles = StyleSheet.create({
   chipOn: { borderColor: BLUE, backgroundColor: '#f2f8fe' },
   chipTeks: { fontFamily: FONT.bold, fontSize: 15.5, color: '#1f2937' },
   chipTeksOn: { color: '#1d6fc4' },
-  panah: { fontFamily: FONT.bold, fontSize: 14, color: '#9aa6b2' },
+  panah: { fontFamily: FONT.bold, fontSize: 14, color: INK.muted },
 
   panelKalender: { marginTop: S.md },
   panel: { marginTop: S.md, justifyContent: 'center' },

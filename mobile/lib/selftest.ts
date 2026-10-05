@@ -20,7 +20,7 @@ import {
 import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
-import { dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
+import { BATAS, dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
 import { arahGeser, EDGE, swipeBack, swipeMaju } from '../navigation';
@@ -77,7 +77,8 @@ assert.deepEqual(parse.keys(' sk-a , sk-b ,'), ['sk-a', 'sk-b']);
 // Yang bikin bug diam-diam: toISOString() geser ke UTC, di WIB tanggal mundur.
 assert.equal(toISO(new Date(2026, 4, 5, 1, 30)), '2026-05-05');
 assert.equal(toISO(fromISO('2026-05-05')), '2026-05-05');
-assert.equal(fmtLong(fromISO('2026-05-07')), '7 May 2026');
+assert.equal(fmtLong(fromISO('2026-05-07')), '7 Mei 2026');
+assert.equal(fmtLong(fromISO('2026-08-17')), '17 Agu 2026');
 
 // Minggu mulai Senin. 2026-05-05 = Selasa -> Senin-nya 4 Mei.
 assert.equal(toISO(startOfWeek(fromISO('2026-05-05'))), '2026-05-04');
@@ -354,10 +355,10 @@ assert.equal(streakReward(STREAK_MILESTONE * 2).tercapai, 2);
 // Weekly quest: 4 baris, dan yang lewat target nggak bikin persen > 100.
 assert.equal(weeklyQuest([]).length, 4);
 
-// "Schedule 5 shoot" itu quest MINGGUAN. Jadwal di luar pekan ini nggak boleh
+// "Jadwalin 5 syuting" itu quest MINGGUAN. Jadwal di luar pekan ini nggak boleh
 // ngitung — kalau ngitung, targetnya nggak pernah reset tiap Senin.
 const jadwalNow = (list: Script[]) =>
-  weeklyQuest(list).find((q) => q.title === 'Schedule 5 shoot')!.now;
+  weeklyQuest(list).find((q) => q.title === 'Jadwalin 5 syuting')!.now;
 assert.equal(jadwalNow([mk({ date: todayISO() })]), 1);
 assert.equal(jadwalNow([mk({ date: '2099-01-01' })]), 0);
 // Yang udah direkam juga nggak ngitung sebagai "terjadwal".
@@ -806,6 +807,21 @@ for (const [nama, isi] of [
   // String kosong jadi null, bukan '' — biar balik ke HP jadi "nggak ada".
   assert.equal(keBaris({ ...asli, teks: '' }, 'u1').teks, null);
 
+  // Batas server: baris yang lewat batas ditolak, dan satu tolakan bikin
+  // sinkron macet selamanya. Jadi keBaris wajib motong ke batas yang sama.
+  {
+    const raksasa = 'x'.repeat(20000);
+    const b = keBaris({ ...asli, produk: raksasa, premis: raksasa, hook: raksasa, body: raksasa, teks: raksasa, caption: raksasa, hashtag: Array(50).fill('a') }, 'u1');
+    assert.equal(b.produk.length, BATAS.produk);
+    assert.equal(b.premis.length, BATAS.premis);
+    assert.ok(b.hook.length + b.body.length + b.reveal.length + b.cta.length + (b.visual?.length ?? 0) <= BATAS.isi);
+    assert.equal(b.teks?.length, BATAS.teks);
+    assert.equal(b.caption?.length, BATAS.caption);
+    assert.equal(b.hashtag?.length, BATAS.hashtag);
+    // Script normal nggak kesentuh sama sekali.
+    assert.equal(keBaris(asli, 'u1').hook, asli.hook);
+  }
+
   // gabung: hapus dari server dibuang, baru ditambah, yang kotor nggak disentuh.
   const lokal = [
     { ...tanpaLokal, id: 'a', hook: 'lokal-a', createdAt: 3 },
@@ -827,6 +843,21 @@ for (const [nama, isi] of [
     terbaru([{ ...r('x', 'x'), updated_at: '2026-10-04T08:00:48.1+00:00' }, { ...r('y', 'y'), updated_at: '2026-10-04T08:00:48.11309+00:00' }], null),
     '2026-10-04T08:00:48.11309+00:00',
   );
+}
+
+// --- env ke-inline ke build -------------------------------------------------
+// Expo cuma nyisipin nilai .env kalau aksesnya persis `process.env.NAMA`.
+// Variabel yang dipakai lewat `env.NAMA` tapi lupa didaftarin di objek `env`
+// jalan di Expo Go, lalu diam-diam KOSONG di build produksi.
+{
+  const fs = require('node:fs') as typeof import('node:fs');
+  const path = require('node:path') as typeof import('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'config.ts'), 'utf8');
+  const dipakai = new Set([...src.matchAll(/(?<!process\.)\benv\.(EXPO_PUBLIC_[A-Z_]+)/g)].map((m) => m[1]));
+  dipakai.delete('EXPO_PUBLIC_X'); // contoh di komentar
+  const terdaftar = new Set([...src.matchAll(/process\.env\.(EXPO_PUBLIC_[A-Z_]+)/g)].map((m) => m[1]));
+  for (const n of dipakai) assert.ok(terdaftar.has(n), `${n} dipakai tapi nggak ditulis process.env.${n} di config.ts`);
+  assert.ok(!/=\s*process\.env\s+as\b/.test(src), 'jangan alias process.env: Expo nggak bisa nyisipin nilainya');
 }
 
 console.log('selftest OK');

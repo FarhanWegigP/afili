@@ -15,7 +15,9 @@ import { useEffect, useState } from 'react';
 
 import { IMAGE } from './config';
 
-const KEY = (id: string) => `afili.foto.v1.${id}`;
+const KEY = (id: string) => `affili.foto.v1.${id}`;
+/** Dibuka buat hapus akun: foto ikut dibersihin dari HP. */
+export const kunciFoto = KEY;
 
 /**
  * Cache sesi: Image nggak perlu nunggu baca disk tiap kali layar dibuka.
@@ -72,7 +74,7 @@ const pakai = async (hasil: ImagePicker.ImagePickerResult): Promise<string | nul
 
 export async function pilihDariGaleri(): Promise<string | null> {
   const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!izin.granted) throw new Error('Afili butuh izin buka galeri buat ambil foto produknya.');
+  if (!izin.granted) throw new Error('Affili butuh izin buka galeri buat ambil foto produknya.');
   return pakai(
     await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -83,7 +85,7 @@ export async function pilihDariGaleri(): Promise<string | null> {
 
 export async function ambilDariKamera(): Promise<string | null> {
   const izin = await ImagePicker.requestCameraPermissionsAsync();
-  if (!izin.granted) throw new Error('Afili butuh izin kamera buat motret produknya.');
+  if (!izin.granted) throw new Error('Affili butuh izin kamera buat motret produknya.');
   return pakai(
     await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],

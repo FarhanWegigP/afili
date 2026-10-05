@@ -11,6 +11,7 @@ import { StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } fro
 
 import { parseCaption } from '../lib/caption';
 import { SECTIONS, type Script } from '../lib/store';
+import { INK } from '../theme';
 
 /** Tinggi minimum kotak isian — dua baris, sebelum isinya keukur. */
 const MIN_H = 62;
@@ -91,7 +92,7 @@ export function CaptionBox({
   inputStyle,
   tagStyle,
   gap = 16,
-  placeholderColor = '#9aa6b2',
+  placeholderColor = INK.muted,
 }: {
   caption?: string;
   hashtag?: string[];
@@ -158,7 +159,7 @@ export default function ScriptSections({
   inputStyle,
   visualStyle,
   gap = 16,
-  placeholderColor = '#9aa6b2',
+  placeholderColor = INK.muted,
 }: {
   script: Isi;
   edit?: boolean;

@@ -1,4 +1,4 @@
-"""POC generator script Afili — tes di terminal.
+"""POC generator script Affili — tes di terminal.
 
 Rakit prompt: playbook.md + tone card gaya + input user -> OpenAI -> N script.
 Tiap variasi ditugasi PREMIS + segmen penonton BEDA (lihat PREMIS).

@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Afili",
-    "slug": "afili",
-    "scheme": "afili",
+    "name": "Affili",
+    "slug": "affili",
+    "scheme": "affili",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.tio.afili"
+      "bundleIdentifier": "com.tio.affili"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.tio.afili"
+      "package": "com.tio.affili"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -28,29 +28,29 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Afili pakai kamera buat ngerekam video sambil kamu baca script.",
-          "microphonePermission": "Afili pakai mikrofon buat ngerekam suara di videomu.",
+          "cameraPermission": "Affili pakai kamera buat ngerekam video sambil kamu baca script.",
+          "microphonePermission": "Affili pakai mikrofon buat ngerekam suara di videomu.",
           "recordAudioAndroid": true
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Afili baca foto produkmu buat bikin scriptnya lebih nyambung sama barangnya.",
-          "cameraPermission": "Afili pakai kamera buat motret produk yang mau kamu bikinin script."
+          "photosPermission": "Affili baca foto produkmu buat bikin scriptnya lebih nyambung sama barangnya.",
+          "cameraPermission": "Affili pakai kamera buat motret produk yang mau kamu bikinin script."
         }
       ],
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Afili nyimpen hasil rekamanmu ke galeri.",
-          "photosPermission": "Afili nyimpen hasil rekamanmu ke galeri."
+          "savePhotosPermission": "Affili nyimpen hasil rekamanmu ke galeri.",
+          "photosPermission": "Affili nyimpen hasil rekamanmu ke galeri."
         }
       ],
       [
         "expo-calendar",
         {
-          "calendarPermission": "Afili nyimpen jadwal shooting kamu ke kalender HP biar nggak kelewat."
+          "calendarPermission": "Affili nyimpen jadwal shooting kamu ke kalender HP biar nggak kelewat."
         }
       ],
       "expo-video",

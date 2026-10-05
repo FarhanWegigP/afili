@@ -1,4 +1,4 @@
-# Taksonomi produk Afili.
+# Taksonomi produk Affili.
 # Struktur: kategori > product_type > variants[]
 # - product_type = level yang di-key example_bank (riset web + generate script 1x per ini)
 # - variants = level insight (digest murah, dipakai nempel detail di prompt runtime)

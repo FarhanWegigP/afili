@@ -22,6 +22,7 @@ import Tap from '../components/Tap';
 import TabBar from '../components/TabBar';
 import VideoBox from '../components/VideoBox';
 import { CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
+import { getarRingan } from '../lib/getar';
 import {
   addDays,
   dayName,
@@ -54,6 +55,7 @@ import {
 import type { Nav } from '../navigation';
 import {
   BLUE,
+  BLUE_GRAD,
   CARD_GRAD as GRAD,
   DIAG,
   DIAG135,
@@ -62,9 +64,11 @@ import {
   INK,
   RADIUS,
   S,
+  SHADOW,
   tabBarClearance,
   TAP,
   VERT,
+  WARNA,
 } from '../theme';
 
 const CARD_GRAD = GRAD;
@@ -96,12 +100,20 @@ const BANNER_ALAS = '#dfe9f4';
  * berwarna, isinya kartu putih. Warna kepalanya ngikutin kategori produknya biar
  * dua script beda kategori nggak kelihatan kembar.
  */
-const WARNA_KATEGORI: Record<string, { atas: readonly [string, string]; aksen: string }> = {
-  Skincare: { atas: ['#7ad0c4', '#3fae9f'], aksen: '#2f9184' },
-  Fashion: { atas: ['#6fb0f0', '#3a83d8'], aksen: '#2f76c9' },
-  'F&B': { atas: ['#f5b45f', '#e28f2c'], aksen: '#c9791d' },
-  Gadget: { atas: ['#9d9bf0', '#6a68d8'], aksen: '#5b59c9' },
-  Home: { atas: ['#f09a9a', '#d96a6a'], aksen: '#c45757' },
+const WARNA_KATEGORI: Record<
+  string,
+  { atas: readonly [string, string]; teks: string; aksen: string }
+> = {
+  // Kepalanya PASTEL, teksnya GELAP — perlakuan yang sama kayak kartu Quest &
+  // News di Home. Versi sebelumnya ngegelapin latarnya biar teks putih lolos
+  // kontras, dan hasilnya coklat/merah pekat yang nggak sekeluarga sama sisa
+  // app. `teks` lolos 4.5:1 di dua ujung gradiennya; `aksen` = teks berwarna
+  // di kartu putih di bawahnya, juga 4.5:1.
+  Skincare: { atas: ['#7ad0c4', '#3fae9f'], teks: '#0c3c36', aksen: '#297f73' },
+  Fashion: { atas: ['#6fb0f0', '#3a83d8'], teks: '#071a30', aksen: '#2e73c4' },
+  'F&B': { atas: ['#f5b45f', '#e28f2c'], teks: '#4a2604', aksen: '#a46218' },
+  Gadget: { atas: ['#9d9bf0', '#6a68d8'], teks: '#020208', aksen: '#5b59c9' },
+  Home: { atas: ['#f09a9a', '#d96a6a'], teks: '#481212', aksen: '#c04c4c' },
 };
 
 const warnaKategori = (k: string) => WARNA_KATEGORI[k] ?? WARNA_KATEGORI.Fashion;
@@ -352,7 +364,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
 
         {/* Sheet */}
         <View style={[styles.sheet, { paddingBottom: tabBarClearance(insets.bottom) }]}>
-          <Text style={styles.sheetTitle}>Your Schedule</Text>
+          <Text style={styles.sheetTitle}>Jadwalmu</Text>
           {/* Subjudulnya ngikut apa yang LAGI DILIHAT, bukan selalu hari ini.
               Dulu tulisannya "Today, 2 Sep" padahal barisnya nunjukin 14-20 Sep —
               dua angka beda di satu layar, dan itu yang bikin kerasa janggal
@@ -360,7 +372,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
           <Text style={styles.sheetSub}>
             {!bulanBuka && selected !== today
                 ? `${dayName(fromISO(selected))}, ${fmtLong(fromISO(selected))}`
-                : `Today, ${fmtLong(new Date())}`}
+                : `Hari ini, ${fmtLong(new Date())}`}
           </Text>
 
           {view === 'agenda' ? (
@@ -383,10 +395,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 <View style={styles.stripKanan}>
                   {bulanBuka ? (
                     <>
-                      <Tap hitSlop={10} onPress={() => geserBulan(-1)} style={styles.monthArrow}>
+                      <Tap hitSlop={10} onPress={() => geserBulan(-1)} style={styles.monthArrow} accessibilityLabel="Bulan sebelumnya">
                         <StrokeIcon name="back" size={18} color="#5a6b7a" />
                       </Tap>
-                      <Tap hitSlop={10} onPress={() => geserBulan(1)} style={styles.monthArrowFlip}>
+                      <Tap hitSlop={10} onPress={() => geserBulan(1)} style={styles.monthArrowFlip} accessibilityLabel="Bulan berikutnya">
                         <StrokeIcon name="back" size={18} color="#5a6b7a" />
                       </Tap>
                     </>
@@ -423,6 +435,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           key={iso}
                           style={styles.gridCell}
                           onPress={() => openDay(iso)}
+                          accessibilityLabel={`${fmtLong(d)}${n ? `, ${n} script${kelar ? ', semua udah direkam' : ''}` : ''}`}
+                          accessibilityState={{ selected: sel }}
                         >
                           <View
                             style={[
@@ -444,7 +458,9 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           {n ? (
                             <View style={[styles.countPill, kelar && styles.countPillKelar]}>
                               <Text style={[styles.countText, kelar && styles.countTextKelar]}>
-                                {n}
+                                {/* Centang, bukan cuma ganti warna: hijau vs biru
+                                    nggak kebedain sama yang buta warna. */}
+                                {kelar ? `✓${n}` : n}
                               </Text>
                             </View>
                           ) : (
@@ -469,6 +485,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                         setSelected(iso);
                         setActiveId(null);
                       }}
+                      accessibilityLabel={`${fmtLong(d)}${(counts[iso] ?? 0) > 0 ? `, ${counts[iso]} script${(selesai[iso] ?? 0) >= (counts[iso] ?? 0) ? ', semua udah direkam' : ''}` : ''}`}
+                      accessibilityState={{ selected: sel }}
                     >
                       <Text style={styles.weekday}>{WEEKDAYS[i]}</Text>
                       <View style={[styles.stripBubble, sel && styles.stripBubbleOn]}>
@@ -478,17 +496,16 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           {d.getDate()}
                         </Text>
                       </View>
-                      {/* Titik ikut bahasa warna yang sama kayak grid bulanan:
-                          biru = masih ada PR, hijau = hari itu udah kelar. */}
-                      <View
-                        style={[
-                          styles.stripDot,
-                          (counts[iso] ?? 0) > 0 && styles.dateDotOn,
-                          (counts[iso] ?? 0) > 0 &&
-                            (selesai[iso] ?? 0) >= (counts[iso] ?? 0) &&
-                            styles.dateDotKelar,
-                        ]}
-                      />
+                      {/* Titik biru = masih ada PR. Hari yang udah kelar dapet
+                          CENTANG, bukan titik hijau: beda warna doang nggak
+                          kebaca sama yang buta warna merah-hijau. */}
+                      {(counts[iso] ?? 0) > 0 && (selesai[iso] ?? 0) >= (counts[iso] ?? 0) ? (
+                        <View style={styles.stripCek}>
+                          <CheckIcon size={10} color={WARNA.sukses} />
+                        </View>
+                      ) : (
+                        <View style={[styles.stripDot, (counts[iso] ?? 0) > 0 && styles.dateDotOn]} />
+                      )}
                     </Tap>
                   );
                 })}
@@ -534,13 +551,13 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                               </Text>
                               {it.shot ? (
                                 <View style={[styles.shotTag, isActive && styles.shotTagOn]}>
-                                  <CheckIcon size={12} color={isActive ? '#fff' : '#2f9e6b'} />
+                                  <CheckIcon size={12} color={isActive ? '#fff' : WARNA.sukses} />
                                   <Text style={[styles.shotText, isActive && styles.shotTextOn]}>Direkam</Text>
                                 </View>
                               ) : null}
                             </View>
                             <Text style={[styles.tlMeta, isActive && styles.tlMetaOn]}>
-                              Durasi : {it.durasi} detik - tone : {toneLabel(it.tone)}
+                              {it.durasi} detik · {toneLabel(it.tone)}
                             </Text>
                             {isActive ? (
                               <>
@@ -555,7 +572,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   })}
                 </View>
               ) : (
-                <Text style={styles.empty}>Nggak ada shooting di {fmtLong(fromISO(selected))}.</Text>
+                <Text style={styles.empty}>Belum ada jadwal syuting.</Text>
               )}
 
               <View style={styles.actionRow}>
@@ -569,11 +586,14 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   onPress={() => active && nav.push('record', { scriptId: active.id })}
                 >
                   <Text style={[styles.recordText, active?.shot && styles.recordTextDone]}>
-                    {active?.shot ? '✓ Rekam ulang' : 'Record'}
+                    {active?.shot ? 'Rekam ulang' : 'Rekam'}
                   </Text>
                 </Tap>
-                <Tap onPress={() => nav.push('create', { date: selected })}>
-                  <LinearGradient {...DIAG135} colors={['#5cb0f4', '#2b83de']} style={styles.addBtn}>
+                <Tap
+                  onPress={() => nav.push('create', { date: selected })}
+                  accessibilityLabel="Bikin script di tanggal ini"
+                >
+                  <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={styles.addBtn}>
                     <Text style={styles.addText}>+</Text>
                   </LinearGradient>
                 </Tap>
@@ -589,10 +609,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 style={styles.detailHead}
                 {...geserScript.panHandlers}
               >
-                <Text style={styles.detailTitle}>{active.produk}</Text>
-                <Text style={styles.detailPremis}>{active.premis}</Text>
+                <Text style={[styles.detailTitle, { color: warna.teks }]}>{active.produk}</Text>
+                <Text style={[styles.detailPremis, { color: warna.teks }]}>{active.premis}</Text>
                 {active.sasaran ? (
-                  <Text style={styles.detailSasaran}>buat {active.sasaran}</Text>
+                  <Text style={[styles.detailSasaran, { color: warna.teks }]}>buat {active.sasaran}</Text>
                 ) : null}
 
                 {/* Foto produk + fakta-fakta, sejajar kayak di desain. Tanpa
@@ -634,11 +654,11 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     });
                   }}
                 >
-                  <Text style={styles.detailDate}>
+                  <Text style={[styles.detailDate, { color: warna.teks }]}>
                     {fmtLong(fromISO(active.date))} ·{' '}
                     {fmtJam(active.jam) || `${REMINDER.shootHour}:00`}
                     {fmtJam(active.jamSelesai) ? `–${fmtJam(active.jamSelesai)}` : ''}{' '}
-                    <Text style={styles.detailDateAksi}>· ubah</Text>
+                    <Text style={[styles.detailDateAksi, { color: warna.teks }]}>· ubah</Text>
                   </Text>
                 </Tap>
 
@@ -649,7 +669,11 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     {hariIni.map((s) => (
                       <View
                         key={s.id}
-                        style={[styles.dot, s.id === active.id && styles.dotOn]}
+                        style={[
+                          styles.dot,
+                          { backgroundColor: warna.teks },
+                          s.id === active.id && styles.dotOn,
+                        ]}
                       />
                     ))}
                   </View>
@@ -698,6 +722,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                           captionPlainText({ caption: active.caption ?? '', hashtag: active.hashtag ?? [] }),
                         );
                         setCaptionCopied(true);
+                        getarRingan();
                       }}
                     >
                       <CopyIcon size={16} color={warna.aksen} />
@@ -730,7 +755,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 />
                 {!edit && !active.caption?.trim() && !active.hashtag?.length ? (
                   <Text style={styles.captionKosong}>
-                    Script ini belum punya caption. Pencet Edit di atas buat nulis sendiri.
+                    Belum ada caption.
                   </Text>
                 ) : null}
               </View>
@@ -746,8 +771,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
               <View style={styles.detailTools}>
                 {/* Buat yang syutingnya di app lain — Quest baca flag ini. */}
                 <Tap style={styles.toolBtn} onPress={() => updateScript(active.id, { shot: !active.shot })}>
-                  <CheckIcon size={16} color={active.shot ? '#8a97a5' : '#2f9e6b'} />
-                  <Text style={[styles.toolText, { color: active.shot ? '#8a97a5' : '#2f9e6b' }]}>
+                  <CheckIcon size={16} color={active.shot ? INK.muted : WARNA.sukses} />
+                  <Text style={[styles.toolText, { color: active.shot ? INK.muted : WARNA.sukses }]}>
                     {active.shot ? 'Batal tandai' : 'Tandai selesai'}
                   </Text>
                 </Tap>
@@ -762,8 +787,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   </Tap>
                 ) : null}
                 <Tap style={styles.toolBtn} onPress={() => hapus(active)}>
-                  <StrokeIcon name="trash" size={17} color="#d4674f" strokeWidth={2} />
-                  <Text style={[styles.toolText, { color: '#d4674f' }]}>Hapus</Text>
+                  <StrokeIcon name="trash" size={17} color={WARNA.bahaya} strokeWidth={2} />
+                  <Text style={[styles.toolText, { color: WARNA.bahaya }]}>Hapus</Text>
                 </Tap>
               </View>
 
@@ -773,11 +798,14 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   onPress={() => nav.push('record', { scriptId: active.id })}
                 >
                   <Text style={[styles.recordText, active.shot && styles.recordTextDone]}>
-                    {active.shot ? '✓ Rekam ulang' : 'Record'}
+                    {active.shot ? 'Rekam ulang' : 'Rekam'}
                   </Text>
                 </Tap>
-                <Tap onPress={() => nav.push('create', { date: active.date })}>
-                  <LinearGradient {...DIAG135} colors={warna.atas} style={styles.addBtn}>
+                <Tap
+                  onPress={() => nav.push('create', { date: active.date })}
+                  accessibilityLabel="Bikin script di tanggal ini"
+                >
+                  <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={styles.addBtn}>
                     <Text style={styles.addText}>+</Text>
                   </LinearGradient>
                 </Tap>
@@ -786,7 +814,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
           ) : null}
 
           {view === 'detail' && !active ? (
-            <Text style={styles.empty}>Script-nya udah nggak ada. Tekan back buat balik ke jadwal.</Text>
+            <Text style={styles.empty}>Script ini udah dihapus.</Text>
           ) : null}
         </View>
       </ScrollView>
@@ -833,7 +861,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   <Text style={styles.popupBatalText}>Batal</Text>
                 </Tap>
                 <Tap onPress={simpanJadwal}>
-                  <LinearGradient {...DIAG135} colors={['#5cb0f4', '#2b83de']} style={styles.popupSimpan}>
+                  <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={styles.popupSimpan}>
                     <Text style={styles.popupSimpanText}>Simpan</Text>
                   </LinearGradient>
                 </Tap>
@@ -929,7 +957,7 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     textAlign: 'center',
   },
-  sheetSub: { fontFamily: FONT.medium, fontSize: 15, color: '#79828d', textAlign: 'center', marginTop: S.sm },
+  sheetSub: { fontFamily: FONT.medium, fontSize: 15, color: INK.muted, textAlign: 'center', marginTop: S.sm },
 
   panelDay: {
     backgroundColor: '#fff',
@@ -938,7 +966,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 20,
     marginTop: 20,
-    boxShadow: '0 14px 34px -16px rgba(60,90,130,.28)',
+    boxShadow: SHADOW.md,
   },
 
   monthArrow: { width: TAP, height: TAP, alignItems: 'center', justifyContent: 'center' },
@@ -951,7 +979,7 @@ const styles = StyleSheet.create({
   },
 
   weekdayRow: { flexDirection: 'row', marginBottom: 6 },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13.5, color: '#79828d' },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13.5, color: INK.muted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
   gridCell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
   dateBubble: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
@@ -963,15 +991,15 @@ const styles = StyleSheet.create({
   dateDotOn: { backgroundColor: BLUE },
   dateDotKelar: { backgroundColor: '#3aa86b' },
   countPill: {
-    minWidth: 16,
-    height: 15,
+    minWidth: 18,
+    height: 16,
     paddingHorizontal: 4,
     borderRadius: 8,
     backgroundColor: '#e3eefb',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countText: { fontFamily: FONT.bold, fontSize: 10, color: '#2f88e0' },
+  countText: { fontFamily: FONT.bold, fontSize: 11, color: WARNA.aksen },
   /**
    * Hijau = semua script tanggal ini udah direkam.
    *
@@ -982,7 +1010,7 @@ const styles = StyleSheet.create({
    * Kalau salah satu warnanya diubah, ubah dua-duanya.
    */
   countPillKelar: { backgroundColor: '#dcf3e4' },
-  countTextKelar: { color: '#2b9257' },
+  countTextKelar: { color: WARNA.sukses },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
 
@@ -990,7 +1018,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
     fontSize: 14,
     lineHeight: 21,
-    color: '#79828d',
+    color: INK.muted,
     textAlign: 'center',
     marginTop: 26,
     marginBottom: 6,
@@ -1023,6 +1051,9 @@ const styles = StyleSheet.create({
   stripText: { fontFamily: FONT.semibold, fontSize: 17, color: '#2b3440' },
   stripTextToday: { fontFamily: FONT.extrabold, color: BLUE },
   stripDot: { width: 5, height: 5, borderRadius: 2.5, marginTop: -4, backgroundColor: 'transparent' },
+  /** Kembaran stripDot buat hari yang udah kelar: tinggi yang dipakai sama,
+   *  jadi barisnya nggak loncat waktu titik berubah jadi centang. */
+  stripCek: { height: 5, marginTop: -4, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
 
   timeline: { marginTop: 24 },
   timelineRow: { flexDirection: 'row', gap: 14 },
@@ -1074,20 +1105,21 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#e2f4ec',
   },
-  shotTagOn: { backgroundColor: 'rgba(255,255,255,.25)' },
-  shotText: { fontFamily: FONT.bold, fontSize: 11.5, color: '#2f9e6b' },
+  // Gelap tembus, bukan putih tembus: teks putih di putih-tembus cuma 3:1.
+  shotTagOn: { backgroundColor: 'rgba(0,0,0,.18)' },
+  shotText: { fontFamily: FONT.bold, fontSize: 12, color: WARNA.sukses },
   shotTextOn: { color: '#fff' },
   tlMeta: {
     fontFamily: FONT.regular,
     fontStyle: 'italic',
     fontSize: 14,
     lineHeight: 20,
-    color: '#8a93a0',
+    color: INK.muted,
     marginTop: 8,
   },
-  tlMetaOn: { color: 'rgba(255,255,255,.92)' },
+  tlMetaOn: { color: '#ffffff' },
   tlHookLabel: { fontFamily: FONT.bold, fontSize: 14, color: '#fff', marginTop: 14 },
-  tlHook: { fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 20, color: 'rgba(255,255,255,.92)', marginTop: 4 },
+  tlHook: { fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 20, color: '#ffffff', marginTop: 4 },
 
   actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.lg, marginTop: S.lg },
   // recordBtn 24 vs addBtnWide 26 — dua tombol sebaris, radius beda 2px.
@@ -1104,7 +1136,7 @@ const styles = StyleSheet.create({
   recordBtnDone: { borderColor: '#b6e0cd', backgroundColor: '#eefaf4' },
   recordBtnOff: { opacity: 0.45 },
   recordText: { fontFamily: FONT.bold, fontSize: 16, color: '#4a5560' },
-  recordTextDone: { color: '#2f9e6b' },
+  recordTextDone: { color: WARNA.sukses },
   addBtn: {
     width: 52,
     height: 52,
@@ -1136,7 +1168,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     fontSize: 14,
     lineHeight: 19,
-    color: 'rgba(255,255,255,.9)',
+    color: '#ffffff',
     textAlign: 'center',
     marginTop: 6,
   },
@@ -1144,7 +1176,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.regular,
     fontSize: 12.5,
     lineHeight: 18,
-    color: 'rgba(255,255,255,.85)',
+    color: '#ffffff',
     textAlign: 'center',
     marginTop: 3,
   },
@@ -1172,8 +1204,8 @@ const styles = StyleSheet.create({
   factText: { fontFamily: FONT.bold, fontSize: 14, color: '#2b3440' },
   factDuration: { fontFamily: FONT.extrabold, fontStyle: 'italic', fontSize: 17 },
   dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, marginTop: 12 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.45)' },
-  dotOn: { width: 18, backgroundColor: '#fff' },
+  dot: { width: 6, height: 6, borderRadius: 3, opacity: 0.3 },
+  dotOn: { width: 18, opacity: 1 },
 
   /** Tirai gelap di belakang popup — nutup layar, dan ngasih tau yang di
    *  belakang lagi nggak bisa disentuh. */
@@ -1198,20 +1230,20 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     backgroundColor: '#fff',
     borderRadius: RADIUS.card,
-    boxShadow: '0 24px 60px -20px rgba(20,40,70,.5)',
+    boxShadow: SHADOW.lg,
   },
   /** Padding pindah ke sini: di ScrollView, padding di `style` motong isinya. */
   popupIsi: { padding: S.xl },
   popupJudul: { fontFamily: FONT.extrabold, fontSize: 19, color: '#1f2937', marginBottom: S.lg },
   popupAksi: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: S.sm, marginTop: S.xl },
   popupBatal: { paddingHorizontal: S.lg, minHeight: TAP, justifyContent: 'center' },
-  popupBatalText: { fontFamily: FONT.bold, fontSize: 15, color: '#79828d' },
+  popupBatalText: { fontFamily: FONT.bold, fontSize: 15, color: INK.muted },
   popupSimpan: { paddingHorizontal: S.xxl, minHeight: TAP, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
   popupSimpanText: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
 
   detailDate: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff', textAlign: 'center', marginTop: 16 },
   /** Penanda kalau tanggalnya bisa dipencet. Tanpa ini nggak ada yang nyangka. */
-  detailDateAksi: { fontFamily: FONT.bold, fontSize: 13.5, color: 'rgba(255,255,255,.78)' },
+  detailDateAksi: { fontFamily: FONT.bold, fontSize: 13.5, color: '#ffffff', textDecorationLine: 'underline' },
 
   detailScript: {
     backgroundColor: '#fff',
@@ -1224,7 +1256,7 @@ const styles = StyleSheet.create({
     // TANPA inset kiri-kanan: dulu 6px, dan tepinya jadi nggak lurus sama baris
     // tombol di bawahnya. Beda 6px begitu justru yang kebaca "kurang rapi".
     marginTop: -14,
-    boxShadow: '0 12px 26px -16px rgba(45,90,140,.5)',
+    boxShadow: SHADOW.md,
   },
   detailScriptHead: {
     flexDirection: 'row',
@@ -1264,7 +1296,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: S.lg + 2,
     paddingVertical: S.lg,
     marginTop: S.md,
-    boxShadow: '0 10px 22px -16px rgba(45,90,140,.45)',
+    boxShadow: SHADOW.md,
   },
   captionHead: {
     flexDirection: 'row',

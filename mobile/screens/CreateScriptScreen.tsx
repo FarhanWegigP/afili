@@ -35,10 +35,8 @@ import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { AgendaError, keKalender } from '../lib/agenda';
 import { generateScripts, hasApiKey, LlmError } from '../lib/llm';
 import {
-  DEFAULT_DURASI,
   DEFAULT_KATEGORI,
   DEFAULT_TONE,
-  DEFAULT_VARIASI,
   DURASI,
   KATEGORI,
   TONE,
@@ -55,7 +53,9 @@ import {
   type Script,
 } from '../lib/store';
 import type { Nav } from '../navigation';
-import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, RADIUS, S, TAP, VERT } from '../theme';
+import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
+import { getSetelan } from '../lib/setelan';
+import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
 
 const GRAD = BLUE_SOFT;
 
@@ -148,7 +148,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
    * tengah jalan.
    */
   const [kustom, setKustom] = useState(false);
-  const [tone, setTone] = useState(DEFAULT_TONE);
+  const [tone, setTone] = useState(() => getSetelan().tone);
   /** Pil "Lainnya" di Tone lagi jadi kotak isian? Kembaran `kustom` buat kategori. */
   const [toneKustom, setToneKustom] = useState(false);
   /**
@@ -158,8 +158,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
    * kesimpen tanpa tone. Jatuh ke bawaan, dan yang dipakai sama di dua tempat.
    */
   const tonePakai = tone.trim() || DEFAULT_TONE;
-  const [durasi, setDurasi] = useState<number>(DEFAULT_DURASI);
-  const [variasi, setVariasi] = useState<number>(DEFAULT_VARIASI);
+  const [durasi, setDurasi] = useState<number>(() => getSetelan().durasi);
+  const [variasi, setVariasi] = useState<number>(() => getSetelan().variasi);
   const [tanggal, setTanggal] = useState(nav.params.date ?? todayISO());
   /**
    * Jam syuting 'HH:MM'. Bukan cuma buat rapi: pengingat sebelum syuting
@@ -298,6 +298,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         },
       });
       if (gagal) setError(gagal);
+      if (dibuat.length) getarSukses();
+      else if (gagal) getarGagal();
       if (sinkron && !ctrl.signal.aborted) await keKalenderHp(dibuat);
     } catch (e) {
       if (ctrl.signal.aborted) return;
@@ -376,6 +378,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const copy = async (s: Script) => {
     await Clipboard.setStringAsync(asPlainText(s));
     setCopied(s.id);
+    getarRingan();
   };
 
   const hapus = (s: Script) => {
@@ -457,10 +460,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           <View style={styles.modeRow}>
             {(
               [
-                ['ai', 'Bikin pakai AI', 'Isi produknya, AI yang nulis'],
-                ['manual', 'Tulis sendiri', 'Ketik scriptmu sendiri'],
+                ['ai', 'Bikin pakai AI'],
+                ['manual', 'Tulis sendiri'],
               ] as const
-            ).map(([id, judul, sub]) => {
+            ).map(([id, judul]) => {
               const on = mode === id;
               return (
                 <Tap
@@ -472,7 +475,6 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   }}
                 >
                   <Text style={[styles.modeTitle, on && styles.modeTitleOn]}>{judul}</Text>
-                  <Text style={[styles.modeSub, on && styles.modeSubOn]}>{sub}</Text>
                 </Tap>
               );
             })}
@@ -499,8 +501,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               <TextInput
                 value={draft.premis}
                 onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
-                placeholder="Contoh: Bagus Di Kamera. Dikosongin juga boleh."
-                placeholderTextColor="#8b98a6"
+                placeholder="Opsional"
+                maxLength={120}
+                placeholderTextColor={INK.muted}
                 style={[styles.input, styles.textfield]}
                 editable={!busy}
               />
@@ -515,8 +518,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 value={draft.teks}
                 onChangeText={(v) => setDraft((p) => ({ ...p, teks: v }))}
                 multiline
-                placeholder="Tulis scriptmu di sini. Bebas formatnya."
-                placeholderTextColor="#8b98a6"
+                placeholder="Tulis scriptmu…"
+                maxLength={10000}
+                placeholderTextColor={INK.muted}
                 style={[styles.input, styles.textarea, styles.manualTeks]}
                 editable={!busy}
               />
@@ -528,8 +532,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             value={produk}
             onChangeText={setProduk}
             multiline
-            placeholder="Contoh: Kaos oversized katun combed 24s, warna solid, harga 89rb"
-            placeholderTextColor="#8b98a6"
+            placeholder="Kaos oversized katun, 89rb"
+            maxLength={300}
+            placeholderTextColor={INK.muted}
             style={[styles.input, styles.textarea]}
             editable={!busy}
           />
@@ -543,15 +548,19 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             <View style={styles.fotoWrap}>
               <Image source={{ uri: foto }} style={styles.fotoPreview} contentFit="cover" />
               <View style={styles.fotoSide}>
-                <Text style={styles.fotoNote}>
-                  Fotonya nempel di script biar gampang pas mau syuting. Nggak
-                  dikirim ke AI biar biayanya nggak naik.
-                </Text>
+                <Text style={styles.fotoNote}>Buat pengingat pas syuting.</Text>
                 <View style={styles.fotoAksi}>
                   <Tap onPress={() => pakaiFoto('galeri')} disabled={ambilFoto}>
                     <Text style={styles.fotoGantiText}>Ganti</Text>
                   </Tap>
-                  <Tap onPress={() => setFoto(null)}>
+                  <Tap
+                    onPress={() =>
+                      Alert.alert('Hapus foto produk?', 'Fotonya dilepas dari script ini.', [
+                        { text: 'Batal', style: 'cancel' },
+                        { text: 'Hapus foto', style: 'destructive', onPress: () => setFoto(null) },
+                      ])
+                    }
+                  >
                     <Text style={styles.fotoHapusText}>Hapus foto</Text>
                   </Tap>
                 </View>
@@ -560,11 +569,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           ) : (
             <View style={styles.fotoRow}>
               <Tap style={styles.fotoBtn} disabled={ambilFoto} onPress={() => pakaiFoto('galeri')}>
-                <StrokeIcon name="image" size={19} color="#3f8fd8" />
+                <StrokeIcon name="image" size={19} color={WARNA.aksen} />
                 <Text style={styles.fotoBtnText}>Dari galeri</Text>
               </Tap>
               <Tap style={styles.fotoBtn} disabled={ambilFoto} onPress={() => pakaiFoto('kamera')}>
-                <StrokeIcon name="camera" size={19} color="#3f8fd8" />
+                <StrokeIcon name="camera" size={19} color={WARNA.aksen} />
                 <Text style={styles.fotoBtnText}>Motret</Text>
               </Tap>
             </View>
@@ -597,7 +606,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   value={kategori}
                   onChangeText={setKategori}
                   placeholder="Tulis kategorinya"
-                  placeholderTextColor="rgba(255,255,255,.75)"
+                  maxLength={40}
+                  placeholderTextColor="#ffffff"
                   style={styles.pillInput}
                   editable={!busy}
                   autoFocus
@@ -648,7 +658,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   value={tone}
                   onChangeText={setTone}
                   placeholder="Tulis tone-nya"
-                  placeholderTextColor="rgba(255,255,255,.75)"
+                  maxLength={40}
+                  placeholderTextColor="#ffffff"
                   style={styles.pillInput}
                   editable={!busy}
                   autoFocus
@@ -677,14 +688,15 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   Ajakannya ditaruh di sub-label, BUKAN di placeholder: placeholder
                   panjang bikin kotaknya melar enam baris dan tetep nggak dibaca. */}
               <Text style={[styles.label, styles.labelSpaced]}>
-                Notes <Text style={styles.optional}>yang cuma kamu yang tau</Text>
+                Catatan <Text style={styles.optional}>opsional</Text>
               </Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
                 multiline
-                placeholder="Harga, bahan, ukuran, baunya, apa yang bikin kamu sempet ragu"
-                placeholderTextColor="#8b98a6"
+                placeholder="Bahan, ukuran, yang bikin beda"
+                maxLength={1000}
+                placeholderTextColor={INK.muted}
                 style={[styles.input, styles.textarea]}
                 editable={!busy}
               />
@@ -733,18 +745,16 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               </View>
               <View style={styles.sinkronTeks}>
                 <Text style={styles.sinkronJudul}>Simpan ke Kalender HP</Text>
-                <Text style={styles.sinkronSub}>
-                  Satu acara buat sesi ini, lengkap sama alarmnya
-                </Text>
               </View>
             </Tap>
           </View>
 
           {mode === 'ai' && !hasApiKey ? (
+            // Bahasa user, bukan instruksi developer. Soal .env & API key cuma
+            // berguna buat yang megang kodenya, dan itu bukan user app ini.
             <Text style={styles.warn}>
-              Kunci OpenAI belum diisi. Buka <Text style={styles.mono}>mobile/.env</Text>, isi
-              EXPO_PUBLIC_OPENAI_API_KEY, lalu restart Expo. Sementara itu kamu masih bisa pakai{' '}
-              <Text style={styles.mono}>Tulis sendiri</Text>.
+              Bikin pakai AI lagi nggak tersedia. Kamu masih bisa pakai{' '}
+              <Text style={styles.mono}>Tulis sendiri</Text> di atas.
             </Text>
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -757,29 +767,21 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 {mode === 'manual'
                   ? busy
                     ? 'Nyimpen…'
-                    : 'Simpan Script'
+                    : 'Simpan script'
                   : busy === 'analisa'
                     ? 'Baca produknya…'
                     : busy === 'nulis'
-                      ? `Nulis script… ${progress.done}/${progress.total} jadi`
-                      : 'Buat Script'}
+                      ? `Nulis script ${progress.done}/${progress.total}…`
+                      : 'Buat script'}
               </Text>
             </LinearGradient>
           </Tap>
-          {busy === 'nulis' && mode === 'ai' ? (
-            <Text style={styles.hint}>
-              {progress.done
-                ? 'Sisanya ditulis barengan, nyusul sebentar lagi.'
-                : 'Yang pertama ~10 detik, sisanya nyusul barengan.'}
-            </Text>
-          ) : null}
 
           {hasil.length ? (
             <View style={styles.results}>
               <Text style={styles.savedNote}>
-                {hasil.length} script tersimpan ke {fmtShort(fromISO(tanggal))}. Buka kalender buat atur ulang.
+                {hasil.length} script masuk jadwal {fmtShort(fromISO(tanggal))}
               </Text>
-              <Text style={styles.tapNote}>Pencet kartunya buat munculin tombol & ngedit isinya.</Text>
 
               {hasil.map((s) => {
                 const buka = aktif === s.id;
@@ -810,31 +812,35 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                         <Tap
                           style={styles.iconBtn}
                           onPress={() => nav.select('calendar', { date: s.date, scriptId: s.id })}
+                          accessibilityLabel="Buka di kalender"
                         >
-                          <CalendarIcon size={18} color="#3f8fd8" />
+                          <CalendarIcon size={18} color={WARNA.aksen} />
                         </Tap>
                         <Tap
                           style={styles.iconBtn}
                           onPress={() => nav.push('record', { scriptId: s.id })}
+                          accessibilityLabel="Rekam script ini"
                         >
-                          <CameraIcon size={18} color="#3f8fd8" />
+                          <CameraIcon size={18} color={WARNA.aksen} />
                         </Tap>
                         <Tap
                           style={[styles.iconBtn, edit && styles.iconBtnOn]}
                           onPress={() => setEditId(edit ? null : s.id)}
+                          accessibilityLabel={edit ? 'Selesai edit' : 'Edit isi script'}
+                          accessibilityState={{ selected: edit }}
                         >
                           <StrokeIcon
                             name="pencil"
                             size={17}
-                            color={edit ? '#fff' : '#3f8fd8'}
+                            color={edit ? '#fff' : WARNA.aksen}
                           />
                         </Tap>
-                        <Tap style={styles.iconBtn} onPress={() => hapus(s)}>
-                          <StrokeIcon name="trash" size={18} color="#d4674f" />
+                        <Tap style={styles.iconBtn} onPress={() => hapus(s)} accessibilityLabel="Hapus script">
+                          <StrokeIcon name="trash" size={18} color={WARNA.bahaya} />
                         </Tap>
                         <Tap style={styles.copyBtn} onPress={() => copy(s)}>
                           <CopyIcon />
-                          <Text style={styles.copyText}>{copied === s.id ? 'Copied' : 'Copy'}</Text>
+                          <Text style={styles.copyText}>{copied === s.id ? 'Tersalin' : 'Salin'}</Text>
                         </Tap>
                       </View>
                     ) : null}
@@ -951,7 +957,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f6faff',
   },
   label: { fontFamily: FONT.extrabold, fontSize: 16, color: '#1f2937' },
-  optional: { fontFamily: FONT.medium, fontSize: 13, color: '#7c8a99' },
+  optional: { fontFamily: FONT.medium, fontSize: 13, color: INK.muted },
   labelSpaced: { marginTop: S.xxl - 4, marginBottom: S.md },
   labelTight: { marginBottom: S.md },
 
@@ -964,16 +970,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     paddingHorizontal: S.lg,
     paddingVertical: S.lg - 2,
+    // Isinya tinggal judul, jadi ditengahin: kebaca sebagai dua pilihan
+    // setara, bukan kartu yang isinya kurang.
+    alignItems: 'center',
   },
   modeCardOn: {
-    borderColor: '#2f88e0',
+    borderColor: WARNA.aksenIsi,
     backgroundColor: '#eef6ff',
-    boxShadow: '0 6px 16px -8px rgba(47,136,224,.45)',
+    boxShadow: SHADOW.sm,
   },
   modeTitle: { fontFamily: FONT.extrabold, fontSize: 14.5, color: '#3a4653' },
   modeTitleOn: { color: '#1e6cbb' },
-  modeSub: { fontFamily: FONT.regular, fontSize: 11.5, lineHeight: 16, color: '#6f7d8b', marginTop: 3 },
-  modeSubOn: { color: '#4a89c9' },
 
   input: {
     marginTop: S.md,
@@ -984,7 +991,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.regular,
     fontSize: 15,
     color: '#2b3440',
-    boxShadow: '0 4px 14px -8px rgba(60,100,150,.18)',
+    boxShadow: SHADOW.sm,
   },
   /**
    * Pil "Lainnya" waktu jadi kotak isian. flexGrow bikin dia makan sisa lebar
@@ -1030,23 +1037,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kotakCekOn: { backgroundColor: '#2f88e0', borderColor: '#2f88e0' },
+  kotakCekOn: { backgroundColor: WARNA.aksenIsi, borderColor: WARNA.aksenIsi },
   sinkronTeks: { flex: 1 },
   sinkronJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#1f2937' },
-  sinkronSub: { fontFamily: FONT.regular, fontSize: 12, color: '#79828d', marginTop: 2 },
-  jamLabel: { fontFamily: FONT.semibold, fontSize: 12.5, color: '#79828d', marginBottom: 6 },
-  jamInput: {
-    borderWidth: 1.5,
-    borderColor: '#e4ebf2',
-    borderRadius: RADIUS.chip,
-    paddingHorizontal: S.md,
-    minHeight: TAP,
-    fontFamily: FONT.bold,
-    fontSize: 17,
-    color: '#1f2937',
-  },
-  /** Sejajar sama kotak isian, bukan sama labelnya. */
-  jamPanah: { fontFamily: FONT.bold, fontSize: 16, color: '#9aa6b2', paddingBottom: 14 },
   pillInput: {
     flex: 1,
     // minWidth:0 wajib, kalau nggak teks panjang nembus keluar pilnya.
@@ -1075,7 +1068,7 @@ const styles = StyleSheet.create({
     borderColor: '#c6ddf2',
     backgroundColor: '#fff',
   },
-  fotoBtnText: { fontFamily: FONT.bold, fontSize: 14, color: '#3f8fd8' },
+  fotoBtnText: { fontFamily: FONT.bold, fontSize: 14, color: WARNA.aksen },
   fotoWrap: {
     flexDirection: 'row',
     gap: S.md + 2,
@@ -1087,10 +1080,10 @@ const styles = StyleSheet.create({
   },
   fotoPreview: { width: 92, height: 92, borderRadius: RADIUS.control, backgroundColor: '#eef2f7' },
   fotoSide: { flex: 1, justifyContent: 'center', gap: S.sm },
-  fotoNote: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: '#6f7d8b' },
+  fotoNote: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: INK.muted },
   fotoAksi: { flexDirection: 'row', alignItems: 'center', gap: S.lg },
-  fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: '#3f8fd8' },
-  fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: '#d4674f' },
+  fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.aksen },
+  fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.bahaya },
 
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.md },
@@ -1117,7 +1110,7 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', backgroundColor: '#eef2f7', borderRadius: RADIUS.field, padding: S.xs },
   seg: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TAP, borderRadius: RADIUS.chip },
   segOn: { boxShadow: '0 4px 10px rgba(47,136,224,.3)' },
-  segText: { fontFamily: FONT.bold, fontSize: 15, color: '#7a8592' },
+  segText: { fontFamily: FONT.bold, fontSize: 15, color: INK.muted },
   segTextOn: { color: '#fff' },
 
 
@@ -1127,7 +1120,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
     fontSize: 13.5,
     lineHeight: 20,
-    color: '#a9761c',
+    color: '#946719',
     backgroundColor: '#fdf4e2',
     borderRadius: RADIUS.control,
     padding: S.lg - 2,
@@ -1156,24 +1149,9 @@ const styles = StyleSheet.create({
   },
   ctaBusy: { opacity: 0.75 },
   ctaText: { fontFamily: FONT.extrabold, fontSize: 19, color: '#fff', letterSpacing: 0.2 },
-  hint: {
-    marginTop: S.md - 2,
-    textAlign: 'center',
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: '#6f7d8b',
-  },
 
   results: { marginTop: S.xxl, gap: S.lg + 2 },
-  savedNote: { fontFamily: FONT.semibold, fontSize: 13.5, color: '#3f8fd8', textAlign: 'center' },
-  tapNote: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    color: '#6f7d8b',
-    textAlign: 'center',
-    marginTop: -(S.md),
-  },
+  savedNote: { fontFamily: FONT.semibold, fontSize: 13.5, color: WARNA.aksen, textAlign: 'center' },
   card: {
     backgroundColor: '#fff',
     borderRadius: RADIUS.card,
@@ -1182,13 +1160,13 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     borderWidth: 1.5,
     borderColor: '#e7eef6',
-    boxShadow: '0 4px 14px rgba(60,90,130,.05)',
+    boxShadow: SHADOW.sm,
   },
   // Kartu yang lagi dibuka dikasih tanda jelas — bukan cuma tombolnya muncul.
   cardOn: {
     borderColor: '#7cb6ea',
     backgroundColor: '#f7fbff',
-    boxShadow: '0 10px 24px -12px rgba(47,136,224,.55)',
+    boxShadow: SHADOW.md,
   },
   tag: {
     alignSelf: 'flex-start',
@@ -1201,7 +1179,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
   },
   tagText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 19, color: '#2470b8' },
-  tagSasaran: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: '#6f7d8b', marginTop: S.sm - 2 },
+  tagSasaran: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: INK.muted, marginTop: S.sm - 2 },
   cardActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: S.sm, marginTop: S.md },
   // 44x44 = batas minimum HIG. Sebelumnya 40x36 — kecil banget buat jempol,
   // dan tombol hapus yang meleset itu mahal.
@@ -1215,7 +1193,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBtnOn: { backgroundColor: '#3f8fd8', borderColor: '#3f8fd8' },
+  iconBtnOn: { backgroundColor: WARNA.aksenIsi, borderColor: WARNA.aksenIsi },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1227,14 +1205,14 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.control,
     backgroundColor: '#fff',
   },
-  copyText: { fontFamily: FONT.bold, fontSize: 13, color: '#3f8fd8' },
+  copyText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.aksen },
   cardBody: { marginTop: S.md },
   secLabel: {
     fontFamily: FONT.extrabold,
-    fontSize: 11.5,
+    fontSize: 12,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-    color: '#2f88e0',
+    color: WARNA.aksen,
     marginBottom: 6,
   },
   secBody: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 22, color: '#3b4553' },
@@ -1244,12 +1222,12 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     fontSize: 13,
     lineHeight: 20,
-    color: '#6f7d8b',
+    color: INK.muted,
   },
   // Garis pemisah: caption itu buat kolom upload, bukan buat diucapin — beda
   // urusan sama empat bagian di atasnya, jadi dikasih jarak yang keliatan.
   capWrap: { marginTop: S.lg, paddingTop: S.lg, borderTopWidth: 1, borderTopColor: '#e6eef7' },
-  capTag: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 21, color: '#2f88e0' },
+  capTag: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 21, color: WARNA.aksen },
   doneBtn: {
     marginTop: S.lg,
     height: TAP,

@@ -14,6 +14,7 @@
  * Akun lokal ("Lewati") nggak ikut sama sekali — nggak punya akun di server.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import type { User } from './auth';
@@ -21,7 +22,8 @@ import { amatiPerubahan, pasangDariServer, pemilikSekarang, scriptSekarang } fro
 import { supabase } from './supabase';
 import { gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 
-const KEY = (uid: string) => `afili.sync.v1.${uid}`;
+const KEY = (uid: string) => `affili.sync.v1.${uid}`;
+export const kunciSync = KEY;
 
 type Catatan = {
   /** updated_at server paling baru yang udah diturunin. null = belum pernah. */
@@ -54,6 +56,27 @@ let tunda: ReturnType<typeof setTimeout> | null = null;
 let jalan: Promise<void> | null = null;
 let lagi = false;
 let lepasAppState: (() => void) | null = null;
+
+/**
+ * Keadaan sinkron buat ditampilin (layar Akun). Tanpa ini user nggak punya
+ * cara tau script-nya udah aman di server atau masih numpuk di HP.
+ */
+export type StatusSync = { jalan: boolean; gagal: boolean; terakhir: number | null };
+let status: StatusSync = { jalan: false, gagal: false, terakhir: null };
+const pendengar = new Set<() => void>();
+const setStatus = (s: Partial<StatusSync>) => {
+  status = { ...status, ...s };
+  pendengar.forEach((l) => l());
+};
+export function useStatusSync(): StatusSync {
+  return useSyncExternalStore(
+    (l) => {
+      pendengar.add(l);
+      return () => pendengar.delete(l);
+    },
+    () => status,
+  );
+}
 
 const simpanCatatan = () => {
   if (uid) AsyncStorage.setItem(KEY(uid), JSON.stringify(catatan)).catch(() => {});
@@ -94,16 +117,20 @@ export function sinkronSekarang(): Promise<void> {
     return jalan;
   }
   jalan = (async () => {
+    setStatus({ jalan: true });
     try {
       do {
         lagi = false;
         await putaran();
       } while (lagi && uid);
+      if (uid) setStatus({ gagal: false, terakhir: Date.now() });
     } catch {
       // Gagal (offline, server sibuk): catatan kotor tetap ada, dicoba lagi
       // putaran berikutnya. Nggak ada yang ilang.
+      setStatus({ gagal: true });
     } finally {
       jalan = null;
+      setStatus({ jalan: false });
     }
   })();
   return jalan;
@@ -211,4 +238,5 @@ export function hentikanSync() {
   lepasAppState = null;
   uid = null;
   catatan = kosong();
+  setStatus({ jalan: false, gagal: false, terakhir: null });
 }

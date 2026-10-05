@@ -6,7 +6,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'afili.prompter.box.v1';
+const KEY = 'affili.prompter.box.v1';
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -54,7 +54,7 @@ export const resetBox = () => AsyncStorage.removeItem(KEY).catch(() => {});
 // yang pas, ngulang nyetel tiap buka kamera itu pekerjaan yang nggak ada
 // hasilnya.
 
-const KEY_SPEED = 'afili.prompter.speed.v1';
+const KEY_SPEED = 'affili.prompter.speed.v1';
 
 export const SPEED_MIN = 0.5;
 /** 5x itu udah lebih cepat dari orang bisa baca — tapi batasnya sengaja jauh:
@@ -120,7 +120,7 @@ export const speedDariX = (x: number, lebar: number, tepi: number) => {
 
 // --- cermin (mirror) kamera depan -----------------------------------------
 
-const KEY_CERMIN = 'afili.prompter.cermin.v1';
+const KEY_CERMIN = 'affili.prompter.cermin.v1';
 
 export async function loadCermin(): Promise<boolean | null> {
   try {

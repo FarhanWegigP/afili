@@ -73,7 +73,8 @@ export const VERT = { start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } } as const;
  */
 export const PALET = {
   bg: '#f5f2ec',
-  biru: '#689adf',
+  /** Kartu hero Home. Judul putih 36px butuh 3:1 — #689adf cuma 2.9:1. */
+  biru: '#5d93dc',
   /**
    * Biru muda buat kartu Master Class. Sekeluarga sama `ijo` & `oren` —
    * pastel yang teksnya gelap — bukan sama `biru` yang teksnya putih.
@@ -91,19 +92,65 @@ export const PALET = {
 /** Sudut membulat kartu-kartu Home. Satu angka biar semuanya sekeluarga. */
 export const CARD_RADIUS = 28;
 
-export const BLUE = '#3b8ee0';
-export const BLUE_GRAD = ['#5cb0f4', '#2b83de'] as const;
-export const BLUE_SOFT = ['#54abf2', '#2f88e0'] as const;
-export const CARD_GRAD = ['#5cb0f4', '#3287df'] as const;
+/**
+ * Biru isian (tombol, tanggal terpilih) yang ditimpa teks/ikon PUTIH. Dulu
+ * #3b8ee0 = 3.4:1 sama putih; angka tanggal & label tombol di atasnya gagal
+ * kebaca. Hue-nya sama, cuma kecerahannya diturunin sampai lewat 4.5:1.
+ */
+export const BLUE = '#2178ce';
+/**
+ * Gradien tombol utama. Ujung TERANG-nya yang nentuin: label putih harus lewat
+ * 4.5:1 di titik paling terang, bukan cuma di ujung gelapnya. Dulu ujung
+ * terangnya #5cb0f4 = 2.3:1.
+ */
+export const BLUE_GRAD = ['#0e79d0', '#1c66b8'] as const;
+export const BLUE_SOFT = ['#1079ce', '#1c6cbb'] as const;
+export const CARD_GRAD = ['#0e79d0', '#2178d2'] as const;
 
 /**
- * Abu-abu teks. `muted` dulu #8a93a0 = 3.1:1 di atas putih — lolos "kelihatan
- * clean" di layar Figma, gagal kebaca di HP di bawah matahari. Sekarang semua
- * lewat 4.5:1.
+ * Abu-abu teks. Diukur bukan cuma di atas putih, tapi di SEMUA latar terang
+ * yang dipakai app (#f4f6f9, #f6faff, krem #f5f2ec, dll.) — #6b7482 lolos di
+ * putih tapi jatuh ke 4.2:1 di latar abu-abu muda. `faint` disamain: dua abu
+ * yang beda tipis nggak ngasih hierarki, cuma ngasih satu yang gagal kontras.
  */
 export const INK = {
   title: '#1f2937',
   body: '#3b4553',
-  muted: '#6b7482',
-  faint: '#79828d',
+  muted: '#636b74',
+  faint: '#636b74',
+} as const;
+
+/**
+ * Warna PERAN, bukan warna rupa. Layar ngambil dari sini, bukan nulis hex
+ * sendiri — dulu ada lima biru beda tipis (#2f88e0, #3f8fd8, #3b8ee0, #4a89c9,
+ * #2470b8) dan semuanya gagal kontras dengan cara yang sedikit beda.
+ *
+ * Semua nilai teks di sini lolos 4.5:1 di atas setiap latar terang app.
+ */
+export const WARNA = {
+  /** Teks & ikon aksen (tautan, label bagian, tombol garis) di latar terang. */
+  aksen: '#1c6bba',
+  /** Isian aksen yang ditimpa teks putih. */
+  aksenIsi: '#2077d0',
+  /** Status beres / berhasil, sebagai teks. */
+  sukses: '#237750',
+  /** Aksi merusak & pesan error, sebagai teks. */
+  bahaya: '#b5452c',
+  /** Tautan di layar krem (Masuk/Daftar). */
+  tautan: '#935e15',
+  /** Label gelap di atas isian terang (biru muda / oren) — warna isiannya tetap. */
+  labelDiTerang: '#1d2b3a',
+  labelDiOren: '#4a2a08',
+} as const;
+
+/**
+ * Bayangan NETRAL berlapis (beautiful-shadows), buat permukaan putih: kartu,
+ * panel, popup, kotak isian. Bayangan berwarna (rgba biru/emas) dulu dipakai di
+ * mana-mana dan kebaca kayak glow, bukan kedalaman. Tombol berwarna boleh tetap
+ * punya bayangan sewarna — itu cahaya tombolnya sendiri, bukan permukaan.
+ */
+export const SHADOW = {
+  sm: '0px 2px 3px -1px rgba(0,0,0,0.1), 0px 1px 0px 0px rgba(25,28,33,0.02), 0px 0px 0px 1px rgba(25,28,33,0.08)',
+  md: '0px 0px 0px 1px rgba(0,0,0,0.06), 0px 1px 1px -0.5px rgba(0,0,0,0.06), 0px 3px 3px -1.5px rgba(0,0,0,0.06), 0px 6px 6px -3px rgba(0,0,0,0.06), 0px 12px 12px -6px rgba(0,0,0,0.06), 0px 24px 24px -12px rgba(0,0,0,0.06)',
+  lg: '0 2.8px 2.2px rgba(0,0,0,0.034), 0 6.7px 5.3px rgba(0,0,0,0.048), 0 12.5px 10px rgba(0,0,0,0.06), 0 22.3px 17.9px rgba(0,0,0,0.072), 0 41.8px 33.4px rgba(0,0,0,0.086), 0 100px 80px rgba(0,0,0,0.12)',
 } as const;

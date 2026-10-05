@@ -13,11 +13,12 @@
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Tap from './Tap';
 import { StrokeIcon } from './icons';
-import { FONT, GUTTER, RADIUS, S } from '../theme';
+import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
 
 const HANDLE = 22;
 /**
@@ -129,10 +130,19 @@ export default function Preview({
       return { start: t.start, end: round1(Math.max(Math.min(dur, e + d), t.start + MIN_LEN)) };
     });
 
+  /**
+   * Buang take = nggak bisa dibalikin: filenya belum kesimpen ke mana pun.
+   * Satu salah sentuh di X (pojok yang gampang kepencet pas mau nonton ulang)
+   * dulu langsung ngilangin take yang mungkin udah bagus.
+   */
+  const buang = () =>
+    Alert.alert('Buang rekaman ini?', 'Take ini belum disimpan dan bakal ilang.', [
+      { text: 'Batal', style: 'cancel' },
+      { text: 'Buang rekaman', style: 'destructive', onPress: onRetake },
+    ]);
+
   const len = Math.max(0, end - trim.start);
   const dipotong = dur > 0 && len < dur - 0.05;
-  const buangDepan = trim.start;
-  const buangBelakang = Math.max(0, dur - end);
 
   return (
     <View style={styles.screen}>
@@ -159,10 +169,10 @@ export default function Preview({
       </Pressable>
 
       <View style={[styles.top, { paddingTop: insets.top + S.sm }]} pointerEvents="box-none">
-        <Pressable style={styles.roundBtn} hitSlop={8} onPress={onRetake}>
+        <Tap style={styles.roundBtn} hitSlop={8} onPress={buang} accessibilityLabel="Buang rekaman">
           <StrokeIcon name="close" size={20} color="#fff" strokeWidth={2.4} />
-        </Pressable>
-        <Text style={styles.title}>Preview</Text>
+        </Tap>
+        <Text style={styles.title}>Pratinjau</Text>
         <View style={styles.roundBtn} />
       </View>
 
@@ -226,22 +236,22 @@ export default function Preview({
 
         <Text style={styles.hint}>
           {dipotong
-            ? `Kebuang ${buangDepan.toFixed(1)}s di depan, ${buangBelakang.toFixed(1)}s di belakang. Preview cuma muterin bagian yang dipilih, filenya sendiri belum dipotong.`
-            : 'Tarik pegangan di garis waktu, atau pakai tombol −/+ buat geser 0,1 detik.'}
+            ? 'Video di Galeri tetap utuh'
+            : 'Geser pegangan buat motong'}
         </Text>
 
         <View style={styles.actions}>
-          <Pressable style={styles.ghost} onPress={onRetake} disabled={busy}>
+          <Tap style={styles.ghost} onPress={buang} disabled={busy}>
             <Text style={styles.ghostText}>Rekam ulang</Text>
-          </Pressable>
-          <Pressable
+          </Tap>
+          <Tap
             style={[styles.primary, busy && styles.primaryBusy]}
             disabled={busy || !dur}
             onPress={() => onSave({ start: trim.start, end })}
           >
             {busy ? <ActivityIndicator color="#fff" /> : null}
             <Text style={styles.primaryText}>Simpan</Text>
-          </Pressable>
+          </Tap>
         </View>
       </View>
     </View>
@@ -264,13 +274,13 @@ function Fine({
     <View style={styles.fine}>
       <Text style={styles.fineLabel}>{label}</Text>
       <View style={styles.fineCtrl}>
-        <Pressable style={styles.fineBtn} onPress={onMinus} hitSlop={6}>
+        <Tap style={styles.fineBtn} onPress={onMinus} hitSlop={6} accessibilityLabel={`${label}, mundur 0,1 detik`}>
           <Text style={styles.fineSign}>−</Text>
-        </Pressable>
+        </Tap>
         <Text style={styles.fineValue}>{value.toFixed(1)}s</Text>
-        <Pressable style={styles.fineBtn} onPress={onPlus} hitSlop={6}>
+        <Tap style={styles.fineBtn} onPress={onPlus} hitSlop={6} accessibilityLabel={`${label}, maju 0,1 detik`}>
           <Text style={styles.fineSign}>+</Text>
-        </Pressable>
+        </Tap>
       </View>
     </View>
   );
@@ -344,7 +354,7 @@ const styles = StyleSheet.create({
   },
 
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.sm },
-  time: { fontFamily: FONT.bold, fontSize: 12.5, color: 'rgba(255,255,255,.8)' },
+  time: { fontFamily: FONT.bold, fontSize: 12.5, color: '#fff', fontVariant: ['tabular-nums'] },
   timeCut: { color: '#8fd0ff' },
 
   track: { height: 44, justifyContent: 'center' },
@@ -380,7 +390,7 @@ const styles = StyleSheet.create({
 
   fineRow: { flexDirection: 'row', gap: S.md, marginTop: S.xs },
   fine: { flex: 1, alignItems: 'center', gap: S.xs },
-  fineLabel: { fontFamily: FONT.semibold, fontSize: 11, color: 'rgba(255,255,255,.6)' },
+  fineLabel: { fontFamily: FONT.semibold, fontSize: 12, color: 'rgba(255,255,255,.9)' },
   fineCtrl: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -402,7 +412,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.regular,
     fontSize: 12,
     lineHeight: 17,
-    color: 'rgba(255,255,255,.65)',
+    color: 'rgba(255,255,255,.9)',
     marginTop: S.xs,
   },
 
@@ -421,7 +431,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 52,
     borderRadius: RADIUS.card,
-    backgroundColor: '#3b8ee0',
+    backgroundColor: BLUE,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

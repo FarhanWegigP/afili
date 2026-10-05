@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Tap from '../components/Tap';
 import { useGerakPelan } from '../lib/gerakPelan';
 import { DURASI } from '../lib/motion';
-import { FONT } from '../theme';
+import { FONT, INK, WARNA } from '../theme';
 
 const BIRU = '#6f9edb';
 const OREN = '#e8983f';
@@ -36,6 +36,13 @@ const KREM = '#fbf8f3';
 type Slide = {
   bg: number;
   teks: number;
+  /**
+   * Isi gambar `teks`, ditulis ulang sebagai teks biasa buat VoiceOver.
+   * Teks slide-nya berupa GAMBAR, jadi tanpa ini pembaca layar cuma ketemu
+   * gambar tanpa nama, dan pengguna tunanetra nggak dapet isi onboarding-nya.
+   * Kalau gambarnya diganti, ini ikut diganti.
+   */
+  bacaan: string;
   /** Rasio lebar:tinggi gambar teks, biar tingginya kepesen sebelum gambarnya kebuka. */
   rasioTeks: number;
   /** Lebar teks dalam pt dari desain (lebar layar acuan 390). */
@@ -78,10 +85,11 @@ type Slide = {
 // Rasio diambil dari file webp hasil potong di assets/onboarding. Ganti
 // gambarnya = ganti angkanya juga, kalau nggak gambarnya gepeng atau kepotong.
 const SLIDES: Slide[] = [
-  { bg: require('../assets/onboarding/bg1.webp'), teks: require('../assets/onboarding/text1.webp'), rasioTeks: 960 / 86, lebarTeks: 302, maksTeks: 0.86, padX: 26, pad: [84, 210] },
+  { bg: require('../assets/onboarding/bg1.webp'), teks: require('../assets/onboarding/text1.webp'), bacaan: 'Hai, selamat datang di Affili', rasioTeks: 960 / 86, lebarTeks: 302, maksTeks: 0.86, padX: 26, pad: [84, 210] },
   {
     bg: require('../assets/onboarding/bg2.webp'),
     teks: require('../assets/onboarding/text2.webp'),
+    bacaan: 'Scripting. Nggak perlu jago nulis buat konten laku. Tinggal isi produknya, sisanya kita bantu.',
     rasioTeks: 960 / 253,
     maksTeks: 0.84,
     padX: 24,
@@ -93,6 +101,7 @@ const SLIDES: Slide[] = [
   {
     bg: require('../assets/onboarding/bg3.webp'),
     teks: require('../assets/onboarding/text3.webp'),
+    bacaan: 'Scheduling. Rapiin jadwal posting, biar cuan nggak numpuk di akhir bulan. Masa iya, 2026 masih ngonten pas lagi mood doang.',
     rasioTeks: 960 / 329,
     maksTeks: 0.84,
     padX: 24,
@@ -104,6 +113,7 @@ const SLIDES: Slide[] = [
   {
     bg: require('../assets/onboarding/bg4.webp'),
     teks: require('../assets/onboarding/text4.webp'),
+    bacaan: 'Record. Script udah di tangan, tinggal pencet rekam. Ada prompter juga, jadi nggak gagap lagi pas rekaman.',
     rasioTeks: 960 / 330,
     maksTeks: 0.84,
     padX: 24,
@@ -113,10 +123,11 @@ const SLIDES: Slide[] = [
     pad: [80, 206],
     turunIsi: 30,
   },
-  { bg: require('../assets/onboarding/bg5.webp'), teks: require('../assets/onboarding/text5.webp'), rasioTeks: 960 / 203, lebarTeks: 264, maksTeks: 0.76, padX: 26, pad: [84, 210] },
+  { bg: require('../assets/onboarding/bg5.webp'), teks: require('../assets/onboarding/text5.webp'), bacaan: 'All in one app. Anytime, anywhere.', rasioTeks: 960 / 203, lebarTeks: 264, maksTeks: 0.76, padX: 26, pad: [84, 210] },
   {
     bg: require('../assets/onboarding/bg6.webp'),
     teks: require('../assets/onboarding/text6.webp'),
+    bacaan: 'Mulai petualangan kalian',
     rasioTeks: 960 / 72,
     maksTeks: 0.7,
     padX: 24,
@@ -246,6 +257,9 @@ export default function OnboardingScreen({
               ) : null}
               <Image
                 source={s.teks}
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={s.bacaan}
                 style={{
                   width: Math.min(s.lebarTeks * skala, (width - s.padX * 2) * s.maksTeks),
                   aspectRatio: s.rasioTeks,
@@ -263,7 +277,7 @@ export default function OnboardingScreen({
           onPress={() => pindah(AKHIR)}
           hitSlop={12}
         >
-          <Text style={styles.skipText}>Skip</Text>
+          <Text style={styles.skipText}>Lewati</Text>
           <View style={styles.skipGaris} />
         </Tap>
       ) : null}
@@ -276,6 +290,8 @@ export default function OnboardingScreen({
               onPress={() => pindah(i)}
               hitSlop={8}
               style={[styles.titik, i === ke && styles.titikOn]}
+              accessibilityLabel={`Slide ${i + 1} dari ${SLIDES.length}`}
+              accessibilityState={{ selected: i === ke }}
             />
           ))}
         </View>
@@ -283,17 +299,17 @@ export default function OnboardingScreen({
         {ke < AKHIR ? (
           <View style={[styles.barisTombol, styles.nextWrap]}>
             <Tap style={styles.next} onPress={() => pindah(ke + 1)}>
-              <Text style={styles.nextText}>Next</Text>
+              <Text style={styles.nextText}>Lanjut</Text>
             </Tap>
           </View>
         ) : (
           <View style={[styles.barisTombol, styles.pilWrap]}>
             <View style={styles.pil}>
               <Tap style={styles.pilLogin} onPress={() => onMasuk('masuk')}>
-                <Text style={styles.pilText}>Login</Text>
+                <Text style={styles.pilText}>Masuk</Text>
               </Tap>
               <Tap style={styles.pilRegister} onPress={() => onMasuk('daftar')}>
-                <Text style={styles.pilText}>Register</Text>
+                <Text style={[styles.pilText, styles.pilTextOren]}>Daftar</Text>
               </Tap>
             </View>
           </View>
@@ -355,10 +371,10 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
     fontSize: 13,
     letterSpacing: 1.4,
-    color: '#a79c8c',
+    color: INK.muted,
     textTransform: 'uppercase',
   },
-  skipGaris: { height: 1, marginTop: 4, backgroundColor: '#a79c8c', opacity: 0.4 },
+  skipGaris: { height: 1, marginTop: 4, backgroundColor: INK.muted, opacity: 0.4 },
 
   bawah: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 24 },
   titikBaris: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 8 },
@@ -375,18 +391,20 @@ const styles = StyleSheet.create({
   next: {
     height: 56,
     borderRadius: 999,
-    backgroundColor: BIRU,
+    backgroundColor: WARNA.aksenIsi,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 12px 26px -12px rgba(111,158,219,.95)',
+    boxShadow: '0 12px 26px -12px rgba(32,119,208,.7)',
   },
-  nextText: { fontFamily: FONT.semibold, fontSize: 17, letterSpacing: 0.3, color: '#f7f3ef' },
+  // Biru solid + label putih: kebaca jelas sebagai aksi utama. Label gelap di
+  // biru pucat (#6f9edb) lolos kontras tapi kelihatan kayak tombol mati.
+  nextText: { fontFamily: FONT.semibold, fontSize: 17, letterSpacing: 0.3, color: '#ffffff' },
 
   pilWrap: { paddingHorizontal: 28 },
   pil: {
     height: 62,
     borderRadius: 999,
-    backgroundColor: BIRU,
+    backgroundColor: WARNA.aksenIsi,
     flexDirection: 'row',
     boxShadow: '0 12px 22px -6px rgba(120,90,40,.32)',
   },
@@ -398,5 +416,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pilText: { fontFamily: FONT.semibold, fontSize: 19, letterSpacing: 0.2, color: '#f7f3ef' },
+  pilText: { fontFamily: FONT.semibold, fontSize: 19, letterSpacing: 0.2, color: '#ffffff' },
+  pilTextOren: { color: WARNA.labelDiOren },
 });

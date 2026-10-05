@@ -10,6 +10,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
+import { useGerakPelan } from '../lib/gerakPelan';
+
 /**
  * Berapa salinan frase per baris.
  *
@@ -61,10 +63,17 @@ export default function Marquee({
   const lineHeight = Number(style.lineHeight) || 40;
   const rows = Math.ceil(tinggi / lineHeight) + 4;
   const x = useRef(new Animated.Value(0)).current;
+  /**
+   * Kurangi Gerakan nyala = watermark DIAM. Bukan diperlambat: gerakan yang
+   * nggak pernah berhenti, selebar banner, itu persis jenis gerakan yang bikin
+   * pusing orang yang sengaja nyalain setelan itu. Polanya tetap kelihatan.
+   */
+  const pelan = useGerakPelan();
 
   useEffect(() => {
     if (!w) return;
     x.setValue(0);
+    if (pelan) return;
     const anim = Animated.loop(
       Animated.timing(x, {
         toValue: -w,
@@ -75,7 +84,7 @@ export default function Marquee({
     );
     anim.start();
     return () => anim.stop();
-  }, [w, speed, x]);
+  }, [w, speed, x, pelan]);
 
   // Susunan bata beneran: baris ganjil digeser TEPAT setengah frase, genap nol.
   //
@@ -88,6 +97,9 @@ export default function Marquee({
 
   return (
     <View
+      // Hiasan doang. Tanpa ini VoiceOver bacain "SCRIPT" puluhan kali.
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[styles.wrap, { transform: [{ rotate: `${angle}deg` }] }]}
       pointerEvents="none"
       onLayout={(e) => setTinggi(e.nativeEvent.layout.height)}

@@ -55,10 +55,15 @@ export default function VideoBox({ script, onClose }: { script: Script; onClose:
     if (status === 'readyToPlay' && script.trimStart) player.currentTime = script.trimStart;
   }, [status, script.trimStart, player]);
 
+  // Detail teknisnya ke log; layarnya cuma dapet kalimat yang bisa ditindaklanjuti.
+  useEffect(() => {
+    if (error) console.warn('Video gagal diputar:', error.message);
+  }, [error]);
+
   const pesanGagal =
     gagal ??
     (status === 'error'
-      ? ['Videonya nggak bisa diputer.', error?.message].filter(Boolean).join('\n')
+      ? 'Videonya nggak bisa diputer. Mungkin udah dihapus dari Galeri HP ini.'
       : null);
 
   return (
@@ -81,6 +86,8 @@ export default function VideoBox({ script, onClose }: { script: Script; onClose:
           style={[styles.tutup, { top: insets.top + S.sm }]}
           hitSlop={10}
           onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Tutup video"
         >
           <StrokeIcon name="close" size={20} color="#fff" />
         </Pressable>

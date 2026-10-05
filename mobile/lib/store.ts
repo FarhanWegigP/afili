@@ -12,7 +12,9 @@ import type { NewScript, Script } from './script';
 export * from './script';
 
 /** Data dipisah per user — ganti akun nggak boleh kebawa script akun lama. */
-const keyFor = (userId: string) => `afili.scripts.v1.${userId}`;
+const keyFor = (userId: string) => `affili.scripts.v1.${userId}`;
+/** Dibuka buat pindah data akun tamu & hapus akun — satu sumber nama kunci. */
+export const kunciScript = keyFor;
 
 type State = { ready: boolean; scripts: Script[] };
 

@@ -1,0 +1,535 @@
+/**
+ * Akun & setelan. Dibuka dari avatar di Home.
+ *
+ * Satu layar, bukan tiga (profil / setelan / bantuan): isinya sedikit, dan
+ * orang nyari "keluar" atau "hapus akun" di tempat yang sama kayak "ubah
+ * nama". Urutannya dari yang paling sering ke yang paling jarang, dan yang
+ * merusak (hapus akun) paling bawah, kepisah.
+ */
+import Constants from 'expo-constants';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import BackButton from '../components/BackButton';
+import Tap from '../components/Tap';
+import { StrokeIcon } from '../components/icons';
+import {
+  AuthError,
+  daftarDariTamu,
+  hapusAkun,
+  lupaPassword,
+  signOut,
+  ubahNama,
+  useAuth,
+} from '../lib/auth';
+import { LINK } from '../lib/config';
+import { DURASI, TONE, VARIASI } from '../lib/options';
+import { PILIHAN_MENIT, ubahSetelan, useSetelan } from '../lib/setelan';
+import { useStatusSync } from '../lib/sync';
+import type { Nav } from '../navigation';
+import { FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
+
+const VERSI = Constants.expoConfig?.version ?? '';
+
+const PENYEDIA = { google: 'Google', email: 'Email', lokal: 'Tanpa akun' } as const;
+
+/** "barusan" / "5 menit lalu" / "2 jam lalu" — buat status sinkron. */
+function lalu(ms: number, kini = Date.now()) {
+  const menit = Math.floor((kini - ms) / 60_000);
+  if (menit < 1) return 'barusan';
+  if (menit < 60) return `${menit} menit lalu`;
+  const jam = Math.floor(menit / 60);
+  return jam < 24 ? `${jam} jam lalu` : `${Math.floor(jam / 24)} hari lalu`;
+}
+
+const labelMenit = (m: number) => (m % 60 === 0 ? `${m / 60} jam` : `${m} mnt`);
+
+/**
+ * Pilihan tunggal. Peran radio: VoiceOver bacain "terpilih".
+ *
+ * `segmen` = deretan selebar sama dalam satu wadah — buat angka (durasi,
+ * jumlah), yang emang urutan dan jumlahnya sedikit. Tanpa itu jadi pil yang
+ * boleh turun baris, buat kata yang panjangnya beda-beda (tone).
+ */
+function Pilihan<T extends string | number>({
+  opsi,
+  nilai,
+  label = String,
+  onPilih,
+  segmen,
+}: {
+  opsi: readonly T[];
+  nilai: T;
+  label?: (v: T) => string;
+  onPilih: (v: T) => void;
+  segmen?: boolean;
+}) {
+  return (
+    <View style={segmen ? styles.segmen : styles.pilihan} accessibilityRole="radiogroup">
+      {opsi.map((o) => {
+        const on = o === nilai;
+        return (
+          <Tap
+            key={String(o)}
+            style={segmen ? [styles.seg, on && styles.segOn] : [styles.chip, on && styles.chipOn]}
+            onPress={() => onPilih(o)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+          >
+            <Text
+              style={[styles.chipText, segmen && !on && styles.segText, on && styles.chipTextOn]}
+              numberOfLines={1}
+            >
+              {label(o)}
+            </Text>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Satu baris di kartu. `nilai` di kanan; `segera` = belum ada tujuannya. */
+function Baris({
+  label,
+  nilai,
+  onPress,
+  bahaya,
+  segera,
+  aksi,
+}: {
+  label: string;
+  nilai?: string;
+  onPress?: () => void;
+  bahaya?: boolean;
+  segera?: boolean;
+  /** Tombol aksi, bukan tautan: teks di tengah, tanpa panah. */
+  aksi?: boolean;
+}) {
+  const isi = (
+    <>
+      <Text style={[styles.barisLabel, aksi && styles.barisAksi, bahaya && styles.bahaya, segera && styles.redup]}>
+        {label}
+      </Text>
+      {segera ? <Text style={styles.barisNilai}>Segera</Text> : null}
+      {nilai ? <Text style={styles.barisNilai}>{nilai}</Text> : null}
+      {onPress && !segera && !aksi ? (
+        <View style={styles.chevron}>
+          <StrokeIcon name="back" size={16} color={INK.muted} />
+        </View>
+      ) : null}
+    </>
+  );
+  return onPress && !segera ? (
+    <Tap style={styles.baris} onPress={onPress}>
+      {isi}
+    </Tap>
+  ) : (
+    <View style={styles.baris} accessible>
+      {isi}
+    </View>
+  );
+}
+
+const Garis = () => <View style={styles.garis} />;
+
+export default function AkunScreen({ nav }: { nav: Nav }) {
+  const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const setelan = useSetelan();
+  const sync = useStatusSync();
+  const [ngedit, setNgedit] = useState(false);
+  const [nama, setNama] = useState(user?.name ?? '');
+  const [sibuk, setSibuk] = useState<'nama' | 'hapus' | null>(null);
+
+  if (!user) return null;
+  const tamu = user.local;
+
+  const simpanNama = async () => {
+    setSibuk('nama');
+    try {
+      await ubahNama(nama);
+      setNgedit(false);
+    } catch (e) {
+      Alert.alert('Nama belum keganti', e instanceof AuthError ? e.message : 'Coba lagi sebentar.');
+    } finally {
+      setSibuk(null);
+    }
+  };
+
+  const gantiPassword = async () => {
+    try {
+      await lupaPassword(user.email);
+      Alert.alert('Cek email kamu', `Link ganti password udah dikirim ke ${user.email}.`);
+    } catch (e) {
+      Alert.alert('Link belum kekirim', e instanceof AuthError ? e.message : 'Coba lagi sebentar.');
+    }
+  };
+
+  const keluar = () =>
+    Alert.alert(
+      'Keluar dari akun?',
+      tamu ? 'Script akun tanpa akun tetap ada di HP ini.' : 'Script-mu aman di akun ini.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Keluar', style: 'destructive', onPress: () => signOut() },
+      ],
+    );
+
+  const hapus = () =>
+    Alert.alert(
+      'Hapus akun?',
+      tamu
+        ? 'Semua script di HP ini bakal dihapus permanen. Video di Galeri nggak ikut kehapus.'
+        : 'Akun, semua script, dan foto produk bakal dihapus permanen dari server dan HP ini. Video di Galeri nggak ikut kehapus.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus akun',
+          style: 'destructive',
+          onPress: async () => {
+            setSibuk('hapus');
+            try {
+              await hapusAkun();
+            } catch (e) {
+              setSibuk(null);
+              Alert.alert('Akun belum kehapus', e instanceof AuthError ? e.message : 'Coba lagi sebentar.');
+            }
+          },
+        },
+      ],
+    );
+
+  const statusSync = sync.jalan
+    ? 'Lagi sinkron…'
+    : sync.gagal
+      ? 'Belum tersinkron. Cek koneksimu.'
+      : sync.terakhir
+        ? `Tersinkron ${lalu(sync.terakhir)}`
+        : null;
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + S.sm + 56,
+          paddingBottom: insets.bottom + S.xxxl,
+          paddingHorizontal: GUTTER,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.judul} accessibilityRole="header">
+          Akun
+        </Text>
+
+        {/* Profil */}
+        <View style={[styles.kartu, styles.profil]}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{(user.name || 'K').trim().charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={styles.profilIsi}>
+            {ngedit ? (
+              <>
+                <TextInput
+                  value={nama}
+                  onChangeText={setNama}
+                  autoFocus
+                  maxLength={40}
+                  returnKeyType="done"
+                  onSubmitEditing={simpanNama}
+                  style={styles.inputNama}
+                  accessibilityLabel="Nama"
+                />
+                <View style={styles.editAksi}>
+                  <Tap
+                    style={styles.editBtn}
+                    onPress={() => {
+                      setNama(user.name);
+                      setNgedit(false);
+                    }}
+                  >
+                    <Text style={styles.editBatal}>Batal</Text>
+                  </Tap>
+                  <Tap style={styles.editBtn} onPress={simpanNama} disabled={sibuk === 'nama'}>
+                    {sibuk === 'nama' ? (
+                      <ActivityIndicator color={WARNA.aksen} />
+                    ) : (
+                      <Text style={styles.editSimpan}>Simpan</Text>
+                    )}
+                  </Tap>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.nama} numberOfLines={1}>
+                  {user.name}
+                </Text>
+                {!tamu ? (
+                  <Text style={styles.email} numberOfLines={1}>
+                    {user.email}
+                  </Text>
+                ) : null}
+                <View style={styles.profilBawah}>
+                  <Text style={styles.penyedia}>{PENYEDIA[user.penyedia ?? (tamu ? 'lokal' : 'email')]}</Text>
+                  <Tap
+                    onPress={() => {
+                      setNama(user.name);
+                      setNgedit(true);
+                    }}
+                    hitSlop={10}
+                  >
+                    <Text style={styles.ubah}>Ubah nama</Text>
+                  </Tap>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+        {statusSync ? <Text style={[styles.status, sync.gagal && styles.bahaya]}>{statusSync}</Text> : null}
+
+        {/* Akun tamu: satu-satunya ajakan di layar ini, dan cuma buat yang butuh. */}
+        {tamu ? (
+          <View style={[styles.kartu, styles.ajak]}>
+            <Text style={styles.ajakJudul}>Script-mu cuma ada di HP ini</Text>
+            <Text style={styles.ajakIsi}>Daftar biar aman dan bisa dibuka di HP lain. Script yang udah ada ikut pindah.</Text>
+            <Tap style={styles.ajakBtn} onPress={() => daftarDariTamu()}>
+              <Text style={styles.ajakBtnText}>Daftar</Text>
+            </Tap>
+          </View>
+        ) : null}
+
+        {/* Pengingat */}
+        <Text style={styles.seksi}>Pengingat syuting</Text>
+        <View style={styles.kartu}>
+          <View style={styles.baris}>
+            <Text style={styles.barisLabel}>Ingetin sebelum syuting</Text>
+            <Switch
+              value={setelan.pengingat}
+              onValueChange={(v) => ubahSetelan({ pengingat: v })}
+              trackColor={{ true: WARNA.aksenIsi }}
+              accessibilityLabel="Ingetin sebelum syuting"
+            />
+          </View>
+          {setelan.pengingat ? (
+            <>
+              <Garis />
+              <View style={styles.blok}>
+                <Text style={styles.blokLabel}>Berapa lama sebelumnya</Text>
+                <Pilihan
+                  opsi={PILIHAN_MENIT}
+                  nilai={setelan.menitSebelum as (typeof PILIHAN_MENIT)[number]}
+                  label={labelMenit}
+                  onPilih={(v) => ubahSetelan({ menitSebelum: v })}
+                  segmen
+                />
+              </View>
+            </>
+          ) : null}
+        </View>
+
+        {/* Default borang */}
+        <Text style={styles.seksi}>Default buat script</Text>
+        <View style={styles.kartu}>
+          <View style={styles.blok}>
+            <Text style={styles.blokLabel}>Durasi</Text>
+            <Pilihan
+              opsi={DURASI}
+              nilai={setelan.durasi}
+              label={(d) => `${d} detik`}
+              onPilih={(v) => ubahSetelan({ durasi: v })}
+              segmen
+            />
+          </View>
+          <Garis />
+          <View style={styles.blok}>
+            <Text style={styles.blokLabel}>Tone</Text>
+            <Pilihan
+              opsi={TONE.map((t) => t.id)}
+              nilai={setelan.tone}
+              label={(id) => TONE.find((t) => t.id === id)?.label ?? id}
+              onPilih={(v) => ubahSetelan({ tone: v })}
+            />
+          </View>
+          <Garis />
+          <View style={styles.blok}>
+            <Text style={styles.blokLabel}>Jumlah variasi</Text>
+            <Pilihan opsi={VARIASI} nilai={setelan.variasi} onPilih={(v) => ubahSetelan({ variasi: v })} segmen />
+          </View>
+        </View>
+
+        {/* Bantuan */}
+        <Text style={styles.seksi}>Bantuan</Text>
+        <View style={styles.kartu}>
+          <Baris label="Kebijakan privasi" segera={!LINK.privasi} onPress={() => Linking.openURL(LINK.privasi)} />
+          <Garis />
+          <Baris label="Syarat & ketentuan" segera={!LINK.syarat} onPress={() => Linking.openURL(LINK.syarat)} />
+          <Garis />
+          <Baris
+            label="Hubungi kami"
+            segera={!LINK.support}
+            onPress={() => Linking.openURL(`mailto:${LINK.support}?subject=${encodeURIComponent('Bantuan Affili')}`)}
+          />
+          <Garis />
+          <Baris label="Versi" nilai={VERSI} />
+        </View>
+
+        {/* Akun */}
+        <View style={[styles.kartu, styles.kartuJarak]}>
+          {user.penyedia === 'email' ? (
+            <>
+              <Baris label="Ganti password" onPress={gantiPassword} />
+              <Garis />
+            </>
+          ) : null}
+          <Baris label="Keluar" onPress={keluar} aksi />
+        </View>
+
+        {/* Hapus akun: kepisah dari yang lain, warna bahaya, pakai konfirmasi. */}
+        <View style={[styles.kartu, styles.kartuJarak]}>
+          {sibuk === 'hapus' ? (
+            <View style={[styles.baris, styles.barisTengah]}>
+              <ActivityIndicator color={WARNA.bahaya} />
+              <Text style={[styles.barisLabel, styles.bahaya, styles.sibukTeks]}>Lagi ngehapus…</Text>
+            </View>
+          ) : (
+            <Baris label="Hapus akun" onPress={hapus} bahaya aksi />
+          )}
+        </View>
+      </ScrollView>
+
+      <LinearGradient
+        pointerEvents="none"
+        colors={['#f4f6f9', 'rgba(244,246,249,0.92)', 'rgba(244,246,249,0)']}
+        locations={[0, 0.6, 1]}
+        style={[styles.pudar, { height: insets.top + 76 }]}
+      />
+      <BackButton onPress={nav.canBack ? nav.back : () => nav.select('home')} top={insets.top + S.sm} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#f4f6f9' },
+  pudar: { position: 'absolute', top: 0, left: 0, right: 0 },
+  judul: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: INK.title },
+
+  kartu: {
+    backgroundColor: '#fff',
+    borderRadius: RADIUS.card,
+    paddingHorizontal: S.lg,
+    boxShadow: SHADOW.sm,
+  },
+  /** Kartu tanpa judul seksi tetap dapet jarak yang sama kayak yang berjudul. */
+  kartuJarak: { marginTop: S.xxl },
+
+  profil: { flexDirection: 'row', alignItems: 'center', gap: S.lg, paddingVertical: S.lg, marginTop: S.xl },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#e7e3db',
+    borderWidth: 2,
+    borderColor: '#c7a15a',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontFamily: FONT.extrabold, fontSize: 22, color: '#8d7a4f' },
+  profilIsi: { flex: 1, minWidth: 0 },
+  nama: { fontFamily: FONT.extrabold, fontSize: 18, color: INK.title },
+  email: { fontFamily: FONT.regular, fontSize: 14, color: INK.muted, marginTop: 2 },
+  profilBawah: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: S.sm },
+  penyedia: {
+    fontFamily: FONT.semibold,
+    fontSize: 12,
+    color: INK.muted,
+    backgroundColor: '#eef1f5',
+    paddingHorizontal: S.sm,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+    overflow: 'hidden',
+  },
+  ubah: { fontFamily: FONT.bold, fontSize: 14, color: WARNA.aksen },
+  inputNama: {
+    fontFamily: FONT.bold,
+    fontSize: 16,
+    color: INK.title,
+    borderWidth: 1.5,
+    borderColor: WARNA.aksenIsi,
+    borderRadius: RADIUS.chip,
+    paddingHorizontal: S.md,
+    minHeight: TAP,
+  },
+  editAksi: { flexDirection: 'row', justifyContent: 'flex-end', gap: S.sm, marginTop: S.sm },
+  editBtn: { minHeight: TAP, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
+  editBatal: { fontFamily: FONT.bold, fontSize: 15, color: INK.muted },
+  editSimpan: { fontFamily: FONT.extrabold, fontSize: 15, color: WARNA.aksen },
+  status: { fontFamily: FONT.medium, fontSize: 13, color: INK.muted, marginTop: S.sm, marginLeft: S.xs },
+
+  ajak: { marginTop: S.lg, paddingVertical: S.lg, gap: S.sm },
+  ajakJudul: { fontFamily: FONT.extrabold, fontSize: 16, color: INK.title },
+  ajakIsi: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: INK.body },
+  ajakBtn: {
+    marginTop: S.xs,
+    alignSelf: 'flex-start',
+    minHeight: TAP,
+    paddingHorizontal: S.xl,
+    borderRadius: RADIUS.pill,
+    backgroundColor: WARNA.aksenIsi,
+    justifyContent: 'center',
+  },
+  ajakBtnText: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
+
+  seksi: {
+    fontFamily: FONT.bold,
+    fontSize: 13,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: INK.muted,
+    marginTop: S.xxl,
+    marginBottom: S.sm,
+    marginLeft: S.xs,
+  },
+
+  baris: { flexDirection: 'row', alignItems: 'center', minHeight: TAP + 8, gap: S.sm },
+  barisLabel: { flex: 1, fontFamily: FONT.semibold, fontSize: 16, color: INK.title },
+  barisNilai: { fontFamily: FONT.medium, fontSize: 15, color: INK.muted },
+  chevron: { transform: [{ rotate: '180deg' }] },
+  barisAksi: { textAlign: 'center' },
+  barisTengah: { justifyContent: 'center' },
+  bahaya: { color: WARNA.bahaya },
+  redup: { color: INK.muted },
+  sibukTeks: { flex: 0, marginLeft: S.sm },
+  garis: { height: StyleSheet.hairlineWidth, backgroundColor: '#dfe4ea' },
+
+  blok: { paddingVertical: S.md + 2, gap: S.sm + 2 },
+  blokLabel: { fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
+  pilihan: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm },
+  chip: {
+    minHeight: TAP,
+    paddingHorizontal: S.md + 2,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1.5,
+    borderColor: '#e1e7ee',
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: WARNA.aksenIsi, borderColor: WARNA.aksenIsi },
+  segmen: { flexDirection: 'row', backgroundColor: '#eef2f7', borderRadius: RADIUS.field, padding: S.xs },
+  seg: { flex: 1, minHeight: TAP, borderRadius: RADIUS.chip, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: WARNA.aksenIsi, boxShadow: SHADOW.sm },
+  segText: { color: INK.muted },
+  chipText: { fontFamily: FONT.bold, fontSize: 14, color: INK.title },
+  chipTextOn: { color: '#fff' },
+});

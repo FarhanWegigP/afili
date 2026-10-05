@@ -1,12 +1,12 @@
-Oke, langsung. Ini narasi lengkap sistem Afili ver 1.
+Oke, langsung. Ini narasi lengkap sistem Affili ver 1.
 
 ---
 
-# Afili — Detil Sistem Aplikasi (Ver 1)
+# Affili — Detil Sistem Aplikasi (Ver 1)
 
 ## 1. Gambaran Umum
 
-Afili adalah aplikasi iOS (iPhone only, Bahasa Indonesia) untuk afiliator TikTok pemula. Fungsi intinya satu alur penuh: **bikin script → jadwalin → rekam pakai prompter**. Tiga fitur itu saling nyambung, bukan fitur terpisah, dan itu yang bikin Afili beda dari sekadar "AI script generator": kompetitor berhenti di teks, Afili nemenin sampai videonya jadi.
+Affili adalah aplikasi iOS (iPhone only, Bahasa Indonesia) untuk afiliator TikTok pemula. Fungsi intinya satu alur penuh: **bikin script → jadwalin → rekam pakai prompter**. Tiga fitur itu saling nyambung, bukan fitur terpisah, dan itu yang bikin Affili beda dari sekadar "AI script generator": kompetitor berhenti di teks, Affili nemenin sampai videonya jadi.
 
 Stack: **React Native + Expo** (develop di Windows, build iOS via EAS Build cloud, Mac temen cuma buat submit App Store), backend **Supabase**
 
@@ -77,13 +77,13 @@ Ini fondasi kualitas output, dikerjain sebelum coding kelar: (a) distilasi buku 
 
 ### 3.6 Notifikasi
 
-Satu layar riwayat notifikasi: reminder jadwal, quest selesai/hampir expired, reward didapat, info dari Afili. Semua via push lokal dulu (belum perlu server push di ver 1).
+Satu layar riwayat notifikasi: reminder jadwal, quest selesai/hampir expired, reward didapat, info dari Affili. Semua via push lokal dulu (belum perlu server push di ver 1).
 
 ### 3.7 Paket & Pembayaran
 
-- **Afili Free**: script generator limited (kuota, angka nyusul), kalender basic
-- **Afili Plus — Rp80.000/bln**: script generator penuh + schedule planner penuh
-- **Afili Pro — Rp140.000/bln**: semua + prompter + quest system
+- **Affili Free**: script generator limited (kuota, angka nyusul), kalender basic
+- **Affili Plus — Rp80.000/bln**: script generator penuh + schedule planner penuh
+- **Affili Pro — Rp140.000/bln**: semua + prompter + quest system
 - Monthly/yearly. Karena iOS, pembayaran wajib lewat **Apple In-App Purchase** (RevenueCat biar gampang) — catatan penting: Apple motong 15-30%, jadi harga di atas perlu dihitung ulang nanti
 - Referral code: user baru dapet diskon, pemilik kode dapet komisi (tracking sederhana di database dulu, payout manual)
 

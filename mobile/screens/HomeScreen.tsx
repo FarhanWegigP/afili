@@ -1,25 +1,24 @@
 import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import TabBar from '../components/TabBar';
 import Tap from '../components/Tap';
-import { CalendarIcon, SearchIcon, StrokeIcon } from '../components/icons';
-import { signOut, useAuth } from '../lib/auth';
-import { addDays, greeting, todayISO, toISO, WEEKDAYS, weekOf } from '../lib/date';
-import { countsByDate, questPct, stats, useStore } from '../lib/store';
+import { KartuMasterClass, KartuNews, KartuPro } from '../components/KartuSegera';
+import { CalendarIcon, StrokeIcon } from '../components/icons';
+import { useAuth } from '../lib/auth';
+import { FITUR } from '../lib/config';
+import { addDays, fmtShort, fromISO, greeting, todayISO, toISO, WEEKDAYS, weekOf } from '../lib/date';
+import { countsByDate, nextToRecord, questPct, stats, useStore, weeklyQuest } from '../lib/store';
 import { geserSamping } from '../lib/swipe';
 import type { Nav } from '../navigation';
-import { CARD_RADIUS, FONT, GUTTER, PALET, RADIUS, S, tabBarClearance } from '../theme';
+import { CARD_RADIUS, FONT, GUTTER, PALET, RADIUS, S, SHADOW, tabBarClearance, WARNA } from '../theme';
 
-/**
- * Tinggi kartu pendek: PRO PLAN dan bar Master Class. Satu angka buat dua-duanya
- * biar sekeluarga. Dipakai juga buat lineHeight teks PRO PLAN.
- */
-const PRO_H = 84;
+/** Tinggi kartu pendek di kolom kanan (Streak). */
+const PENDEK_H = 84;
 
-const PLAIN = { bg: '#ffffff', border: '#eae3d6', shadow: '0 5px 14px -6px rgba(90,80,60,.18)' };
+const PLAIN = { bg: '#ffffff', border: '#eae3d6', shadow: SHADOW.sm };
 const TODAY_STYLE = {
   bg: '#eaf3f9',
   border: '#8fb9d8',
@@ -32,10 +31,33 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
   const { scripts } = useStore();
   const today = todayISO();
   const counts = countsByDate(scripts);
-  const { dibuat, direkam } = stats(scripts);
+  const { dibuat, direkam, streak } = stats(scripts);
+
+  // Kartu "Rekam": script berikutnya. nextToRecord ngutamain yang jadwalnya
+  // udah lewat tapi belum direkam, baru yang terdekat ke depan.
+  const berikut = nextToRecord(scripts);
+  const kelewat = !!berikut && berikut.date < today;
+  const besok = toISO(addDays(new Date(), 1));
+  const hariBerikut = !berikut
+    ? ''
+    : berikut.date === today
+      ? 'Hari ini'
+      : berikut.date === besok
+        ? 'Besok'
+        : fmtShort(fromISO(berikut.date));
+  const jadwalBerikut = berikut
+    ? kelewat
+      ? `Kelewat · ${hariBerikut}`
+      : berikut.jam
+        ? `${hariBerikut} · ${berikut.jam}`
+        : hariBerikut
+    : '';
+
+  // Kartu "Minggu ini": angka yang sama dengan quest mingguan (Senin-Minggu).
+  const [qDibuat, qDirekam, qTerjadwal] = weeklyQuest(scripts);
+  const rekapMinggu = { dibuat: qDibuat.now, direkam: qDirekam.now, terjadwal: qTerjadwal.now };
 
   const pct = questPct(scripts);
-  const terakhir = scripts[0];
 
   /** 0 = minggu ini, -1 = minggu lalu, 1 = minggu depan. */
   const [minggu, setMinggu] = useState(0);
@@ -53,12 +75,9 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
         <View style={styles.header}>
           <Tap
             style={styles.avatarRing}
-            onPress={() =>
-              Alert.alert(user?.name ?? 'Akun', user?.email ?? '', [
-                { text: 'Tutup', style: 'cancel' },
-                { text: 'Keluar', style: 'destructive', onPress: () => signOut() },
-              ])
-            }
+            accessibilityLabel={`Akun ${user?.name ?? ''}`.trim()}
+            accessibilityHint="Buka akun & setelan"
+            onPress={() => nav.push('akun')}
           >
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
@@ -74,8 +93,14 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
               {dibuat ? `${dibuat} script kebuat, ${direkam} udah direkam` : 'yuk bikin script pertamamu'}
             </Text>
           </View>
-          <Tap style={styles.searchBtn} onPress={() => nav.push('create')}>
-            <SearchIcon size={23} color="#2a2a2a" />
+          {/* Plus, BUKAN kaca pembesar: tombol ini bikin script baru. Ikon cari
+              janjiin fitur pencarian yang nggak ada, dan user bakal nyari terus. */}
+          <Tap
+            style={styles.searchBtn}
+            onPress={() => nav.push('create')}
+            accessibilityLabel="Bikin script baru"
+          >
+            <StrokeIcon name="plus" size={24} color="#2a2a2a" strokeWidth={2.2} />
           </Tap>
         </View>
 
@@ -91,10 +116,12 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
             contentPosition="bottom"
           />
           <Text style={styles.heroTitle}>Let’s go{'\n'}Scripting!</Text>
+          {/* Labelnya selalu nama aksinya. Dulu diisi nama produk terakhir, dan
+              bareng ikon kaca pembesar dia kebaca kayak kolom pencarian. */}
           <Tap style={styles.heroSearch} onPress={() => nav.push('create')}>
-            <SearchIcon size={18} color="#eaf2fb" />
+            <StrokeIcon name="pencil" size={17} color="#ffffff" />
             <Text style={styles.heroSearchText} numberOfLines={1}>
-              {terakhir ? terakhir.produk : 'Bikin script baru'}
+              Bikin script baru
             </Text>
           </Tap>
         </View>
@@ -102,11 +129,16 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
         {/* Schedule — bisa digeser ke minggu sebelum/sesudahnya. Angka lencananya
             dari script yang tersimpan, jadi minggu mana pun tetep kebaca. */}
         <View style={styles.schedHead}>
-          <Text style={styles.sectionTitle}>Your Schedule</Text>
+          <Text style={styles.sectionTitle}>Jadwalmu</Text>
           {/* Panah, bukan cuma swipe: gesture nggak keliatan, dan yang baru buka
               app nggak bakal nemu sendiri kalau nggak ada yang nunjukin. */}
           <View style={styles.weekNav}>
-            <Tap style={styles.weekBtn} onPress={() => setMinggu((m) => m - 1)} hitSlop={6}>
+            <Tap
+              style={styles.weekBtn}
+              onPress={() => setMinggu((m) => m - 1)}
+              hitSlop={6}
+              accessibilityLabel="Minggu sebelumnya"
+            >
               <StrokeIcon name="back" size={20} color="#3b7d92" />
             </Tap>
             {/* Diapit dua panah: satu kelompok tombol yang semuanya soal
@@ -115,10 +147,16 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
               style={[styles.weekBtn, styles.weekBtnUtama]}
               onPress={() => nav.select('calendar', { date: toISO(hari[0]) })}
               hitSlop={6}
+              accessibilityLabel="Buka kalender"
             >
               <CalendarIcon size={19} color="#fff" />
             </Tap>
-            <Tap style={styles.weekBtn} onPress={() => setMinggu((m) => m + 1)} hitSlop={6}>
+            <Tap
+              style={styles.weekBtn}
+              onPress={() => setMinggu((m) => m + 1)}
+              hitSlop={6}
+              accessibilityLabel="Minggu berikutnya"
+            >
               {/* Ikon yang sama dibalik: nggak usah nambah path baru cuma buat
                   panah kanan. */}
               <View style={styles.balik}>
@@ -137,6 +175,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
               <Tap
                 key={iso}
                 onPress={() => nav.select('calendar', { date: iso })}
+                accessibilityLabel={`${isToday ? 'Hari ini, ' : ''}${WEEKDAYS[i]} ${d.getDate()}${n ? `, ${n} script` : ''}`}
                 style={[
                   styles.day,
                   { backgroundColor: look.bg, borderColor: look.border, boxShadow: look.shadow },
@@ -156,14 +195,15 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
         </View>
 
 
-        {/* Bento: Quest tinggi di kiri, News + PRO PLAN numpuk di kanan, terus
-            Master Class ngebentang selebar dua-duanya di bawah. */}
+        {/* Bento: Quest tinggi di kiri, Rekam + Streak numpuk di kanan, terus
+            Minggu ini ngebentang selebar dua-duanya di bawah. Kartu "segera
+            hadir" yang lama ada di components/KartuSegera.tsx (FITUR.kartuSegera). */}
         <View style={styles.cardsRow}>
           <Tap style={styles.questWrap} onPress={() => nav.push('quest')}>
             <View style={styles.quest}>
               <Text style={styles.questTitle}>Quest</Text>
               <Text style={styles.questSub} numberOfLines={2}>
-                Selesaikan daily quest, kumpulin streak-nya!
+                Beresin quest harian, kumpulin streak-nya!
               </Text>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${pct}%` }]} />
@@ -181,42 +221,88 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
           </Tap>
 
           <View style={styles.rightCol}>
-            {/* ponytail: News, Master Class & Pro belum punya isi — sengaja
-                nggak dibikin pressable biar nggak ada tombol yang mati. */}
-            <View style={styles.news}>
-              <Text style={styles.newsTitle}>News</Text>
-              <Text style={styles.newsSub} numberOfLines={2}>
-                Berita seputar affiliate biar kamu up to date
-              </Text>
-              <View style={styles.newsCharBox}>
-                <Image
-                  source={require('../assets/mascots/news-char.webp')}
-                  style={styles.newsChar}
-                  contentFit="contain"
-                  contentPosition="bottom"
-                />
-              </View>
-              <Text style={[styles.soon, styles.soonGelap]}>COMING SOON</Text>
-            </View>
+            {FITUR.kartuSegera ? (
+              <>
+                <KartuNews />
+                <KartuPro />
+              </>
+            ) : (
+              <>
+                {/* Script berikutnya yang nunggu direkam. Kartu paling sering
+                    kepake: buka app -> "habis ini rekam apa?" -> satu ketukan. */}
+                <Tap
+                  style={styles.rekam}
+                  onPress={() =>
+                    berikut ? nav.push('record', { scriptId: berikut.id }) : nav.push('create')
+                  }
+                  accessibilityLabel={
+                    berikut
+                      ? `Rekam berikutnya: ${berikut.produk}, ${jadwalBerikut}`
+                      : 'Belum ada script buat direkam. Bikin script'
+                  }
+                >
+                  <Text style={styles.rekamTitle}>Rekam</Text>
+                  <Text style={styles.rekamProduk} numberOfLines={2}>
+                    {berikut ? berikut.produk : 'Belum ada script'}
+                  </Text>
+                  <View style={styles.rekamCharBox}>
+                    <Image
+                      source={require('../assets/mascots/news-char.webp')}
+                      style={styles.rekamChar}
+                      contentFit="contain"
+                      contentPosition="bottom"
+                    />
+                  </View>
+                  <Text style={[styles.pil, kelewat && styles.pilKelewat]} numberOfLines={1}>
+                    {berikut ? jadwalBerikut : 'Bikin dulu'}
+                  </Text>
+                </Tap>
 
-            <View style={styles.pro}>
-              {/* lineHeight = tinggi kartu. Satu baris teks yang lineHeight-nya
-                  setinggi kotaknya pasti ketengah di iOS maupun web. */}
-              <Text style={styles.proText}>PRO PLAN</Text>
-            </View>
+                <Tap
+                  style={styles.streak}
+                  onPress={() => nav.push('quest')}
+                  accessibilityLabel={streak ? `Streak ${streak} hari beruntun` : 'Belum ada streak. Buka quest'}
+                >
+                  <Text style={styles.streakAngka}>{streak}</Text>
+                  <Text style={styles.streakLabel}>{streak ? 'hari\nberuntun' : 'mulai\nstreak'}</Text>
+                </Tap>
+              </>
+            )}
           </View>
         </View>
 
-        <View style={styles.master}>
-          <Text style={styles.masterTitle}>Master Class</Text>
-          <Text style={styles.masterSub}>Belajar bikin konten yang laku, dari nol</Text>
-          <Text style={[styles.soon, styles.soonBiru, styles.soonKiri]}>COMING SOON</Text>
-          <Image
-            source={require('../assets/mascots/master-char.webp')}
-            style={styles.masterChar}
-            contentFit="contain"
-          />
-        </View>
+        {FITUR.kartuSegera ? (
+          <KartuMasterClass />
+        ) : (
+          // Rekap minggu ini: tiga angka yang sama kayak quest mingguan, biar
+          // kerasa gerak tanpa harus buka layar Quest.
+          <Tap
+            style={styles.minggu}
+            onPress={() => nav.select('calendar')}
+            accessibilityLabel={`Minggu ini: ${rekapMinggu.dibuat} script dibuat, ${rekapMinggu.direkam} direkam, ${rekapMinggu.terjadwal} terjadwal`}
+          >
+            <Text style={styles.mingguTitle}>Minggu ini</Text>
+            <View style={styles.mingguAngka}>
+              {(
+                [
+                  [rekapMinggu.dibuat, 'dibuat'],
+                  [rekapMinggu.direkam, 'direkam'],
+                  [rekapMinggu.terjadwal, 'terjadwal'],
+                ] as const
+              ).map(([n, label]) => (
+                <View key={label} style={styles.mingguKolom}>
+                  <Text style={styles.mingguNum}>{n}</Text>
+                  <Text style={styles.mingguLabel}>{label}</Text>
+                </View>
+              ))}
+            </View>
+            <Image
+              source={require('../assets/mascots/master-char.webp')}
+              style={styles.mingguChar}
+              contentFit="contain"
+            />
+          </Tap>
+        )}
       </ScrollView>
 
       <TabBar active="home" onSelect={nav.select} />
@@ -250,13 +336,13 @@ const styles = StyleSheet.create({
   hello: {
     // Turun dari 23: sekarang ada nama user di belakangnya, dan di iPhone
     // kecil "Selamat malam, Nama" kepotong di ukuran lama.
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: FONT.extrabold,
     fontSize: 18,
     lineHeight: 22,
     color: '#111',
     letterSpacing: -0.3,
   },
-  helloSub: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12.5, lineHeight: 17, color: '#67625a', marginTop: 2 },
+  helloSub: { fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 17, color: '#67625a', marginTop: 2 },
   searchBtn: {
     width: 52,
     height: 52,
@@ -265,7 +351,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fbf9f4',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 4px 12px rgba(90,80,60,.1), inset 0 0 0 1px rgba(0,0,0,.03)',
+    boxShadow: SHADOW.sm,
   },
 
   hero: {
@@ -284,7 +370,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     // 44 bikin "Scripting!" nabrak maskot di iPhone 390pt. 36 masih dominan
     // tapi ada ruang napas ke karakternya.
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: FONT.extrabold,
     fontSize: 36,
     lineHeight: 38,
     color: '#ffffff',
@@ -292,7 +378,9 @@ const styles = StyleSheet.create({
   },
   heroSearch: {
     marginTop: 20,
-    backgroundColor: 'rgba(255,255,255,.2)',
+    // Navy tembus 29%, bukan putih 20%: teks putih di atas putih-tembus cuma
+    // 2:1. Gelapnya pas 4.5:1 dan masih kebaca sebagai pil kaca.
+    backgroundColor: 'rgba(11,42,85,.29)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,.3)',
     borderRadius: RADIUS.pill,
@@ -311,9 +399,9 @@ const styles = StyleSheet.create({
     // dipotong pakai elipsis.
     flexShrink: 1,
     minWidth: 0,
-    fontFamily: 'PlusJakartaSans_500Medium',
+    fontFamily: FONT.medium,
     fontStyle: 'italic',
-    color: '#eaf2fb',
+    color: '#ffffff',
     fontSize: 14,
   },
   /**
@@ -349,7 +437,7 @@ const styles = StyleSheet.create({
     marginBottom: S.md,
   },
   sectionTitle: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: FONT.extrabold,
     fontSize: 31,
     color: '#2f5f70',
     letterSpacing: -0.3,
@@ -365,7 +453,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderWidth: 1.5,
     borderColor: '#cfe0ea',
-    boxShadow: '0 4px 10px -5px rgba(63,131,160,.45)',
+    boxShadow: SHADOW.sm,
   },
   balik: { transform: [{ rotate: '180deg' }] },
 
@@ -397,9 +485,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 2,
   },
-  dayBadgeText: { fontFamily: 'PlusJakartaSans_700Bold', color: '#fff', fontSize: 11, lineHeight: 14 },
-  dayName: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 14, color: '#3b7d92' },
-  dayNum: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 19, color: '#b8862f' },
+  dayBadgeText: { fontFamily: FONT.bold, color: '#fff', fontSize: 11, lineHeight: 14 },
+  dayName: { fontFamily: FONT.bold, fontSize: 14, color: '#377689' },
+  dayNum: { fontFamily: FONT.semibold, fontSize: 19, color: '#8e6724' },
 
   cardsRow: {
     flexDirection: 'row',
@@ -421,19 +509,19 @@ const styles = StyleSheet.create({
     boxShadow: '0 12px 26px -12px rgba(196,150,40,.45)',
   },
   questTitle: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: FONT.extrabold,
     fontSize: 32,
     lineHeight: 34,
-    color: '#d0912a',
+    color: '#ab7722',
     letterSpacing: -0.8,
   },
   // #bd9450 di atas #f6e0ba cuma ~2:1 — kebaca "clean" di Figma, nggak kebaca
   // di tangan. Digelapin sampai lewat 4.5:1.
   questSub: {
-    fontFamily: 'PlusJakartaSans_600SemiBold',
+    fontFamily: FONT.semibold,
     fontSize: 12,
     lineHeight: 17,
-    color: '#8a6a2c',
+    color: '#7e6028',
     marginTop: S.sm,
   },
   progressTrack: {
@@ -449,7 +537,7 @@ const styles = StyleSheet.create({
   progressFill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: '#e5ac3c', borderRadius: RADIUS.pill },
   // Angkanya coklat tua, bukan putih: dia duduk pas di batas isi vs sisa bar,
   // dan putih cuma kebaca di separuhnya.
-  progressText: { fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'center', color: '#7a5410', fontSize: 13 },
+  progressText: { fontFamily: FONT.bold, textAlign: 'center', color: '#5f410c', fontSize: 13, fontVariant: ['tabular-nums'] },
   // Ruang yang dijatah buat maskot. INI knob tinggi kartunya: dua kolom saling
   // ngunci tinggi, jadi angka ini + minHeight `news` yang nentuin seberapa
   // jangkung baris bento-nya. Turunin bareng-bareng kalau mau lebih pendek lagi.
@@ -475,96 +563,10 @@ const styles = StyleSheet.create({
   // Ngebentang selebar dua kolom di atasnya. Isinya sebaris: judul di kiri,
   // penanda di kanan — kalau ditumpuk ke tengah, bar selebar ini jadi banyak
   // ruang kosong di kiri-kanannya.
-  /**
-   * Ditumpuk ke bawah, bukan sebelah-sebelahan: ilustrasinya isinya tiga
-   * karakter, dan dijejer di samping teks dia mengecil sampai nggak kebaca lagi
-   * ngapain. Di bawah, dia dapet lebar penuh kartunya.
-   */
-  master: {
-    // Semuanya rata tengah: judul, subjudul, pil, sama ilustrasinya. Kartu ini
-    // satu-satunya yang selebar layar penuh — isinya nempel kiri bikin sisi
-    // kanannya kelihatan bolong.
-    alignItems: 'center',
-    marginTop: S.md,
-    marginHorizontal: GUTTER,
-    paddingTop: S.xl + 2,
-    paddingBottom: S.xl,
-    paddingHorizontal: S.xl + 6,
-    backgroundColor: PALET.biruMuda,
-    borderRadius: CARD_RADIUS,
-    // overflow hidden = ilustrasinya kepotong rapi ngikutin sudut membulatnya.
-    overflow: 'hidden',
-    boxShadow: '0 12px 24px -12px rgba(78,130,190,.42)',
-  },
-  masterTitle: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
-    // Selebar kartu sekarang, jadi bisa segede judul kartu lain: sekelas
-    // "Quest" & "News" di bento atasnya.
-    fontSize: 30,
-    lineHeight: 36,
-    // Teks GELAP, bukan putih. Latar pastel bikin putih cuma 2:1 kontrasnya —
-    // kebaca di Figma, ilang di HP di bawah matahari. Angka biru tua ini
-    // perlakuan yang sama persis kayak kartu News di bento atasnya.
-    color: '#1c5893',
-    letterSpacing: -0.6,
-    textAlign: 'center',
-  },
-  masterSub: {
-    fontFamily: 'PlusJakartaSans_600SemiBold',
-    fontSize: 13,
-    lineHeight: 18,
-    color: '#2c6497',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  /**
-   * Jarak ke kiri & kanan ngikut padding kartu (jadi otomatis sama), bawahnya
-   * dari `paddingBottom` kartu. Nggak ada angka posisi sendiri yang mesti
-   * dijaga biar tetap seimbang.
-   *
-   * Pakai `aspectRatio`, bukan tinggi yang dipatok — tingginya ngitung sendiri
-   * dari lebar layar. Di HP yang lebih lebar gambarnya ikut membesar, tanpa
-   * kepotong atau nyisain pita kosong.
-   */
-  masterChar: {
-    alignSelf: 'stretch',
-    marginTop: S.lg,
-    aspectRatio: 700 / 410,
-    /**
-     * Geseran mata, bukan geseran ukuran. Kotaknya udah persis di tengah
-     * (padding kartu kiri & kanan sama), tapi ISI gambarnya nggak simetris —
-     * sisi kiri ada meja utuh, sisi kanan cuma lengan sama headphone — jadi
-     * kelompoknya kebaca condong ke kiri walau kotaknya nggak.
-     *
-     * INI satu-satunya angka yang perlu disetel kalau masih kerasa miring:
-     * naikin = geser ke kanan, minus = ke kiri. `transform` sengaja, biar
-     * ukurannya nggak ikut berubah kayak kalau pakai margin.
-     */
-    transform: [{ translateX: 12 }],
-  },
-
-  /** Penanda fitur yang belum jalan. Satu bentuk buat News & Master Class —
-   *  dua rupa yang beda bikin kebaca kayak dua hal yang beda. */
-  soon: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    fontSize: 9.5,
-    lineHeight: 13,
-    letterSpacing: 0.8,
-    textAlign: 'center',
-    alignSelf: 'center',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: RADIUS.pill,
-    overflow: 'hidden',
-  },
-  /** Di kartu Master Class pil-nya cuma butuh jarak ke subjudul di atasnya. */
-  soonKiri: { marginTop: S.sm },
-  soonGelap: { backgroundColor: 'rgba(255,255,255,.65)', color: '#2b7a80' },
-  /** Versi biru dari `soonGelap` — buat kartu Master Class yang latarnya pastel. */
-  soonBiru: { backgroundColor: 'rgba(255,255,255,.7)', color: '#1c5893' },
-
   rightCol: { flex: 1, gap: S.md },
-  news: {
+  // Kartu kanan atas (slot News lama). Ukuran & letak maskot sama persis,
+  // jadi bento-nya nggak geser sedikit pun.
+  rekam: {
     flex: 1,
     minHeight: 200,
     backgroundColor: PALET.ijo,
@@ -575,25 +577,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     boxShadow: '0 12px 26px -12px rgba(30,120,138,.38)',
   },
-  newsTitle: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
-    fontSize: 32,
-    lineHeight: 34,
-    color: '#17708a',
-    letterSpacing: -0.8,
-  },
-  newsSub: {
-    fontFamily: 'PlusJakartaSans_600SemiBold',
-    fontSize: 11.5,
-    lineHeight: 16,
-    color: '#276d74',
-    marginTop: S.sm - 2,
-  },
-  newsCharBox: { flex: 1, minHeight: 96, marginTop: 6, marginHorizontal: -16 },
-  // bottom minus = maskotnya turun, sisanya kepotong rapi sama overflow hidden.
-  // Dikecilin lewat scale dengan origin bawah, sama kayak maskot Quest: `height`
-  // nggak bisa dipakai karena yang ngunci ukurannya di kolom sesempit ini lebar.
-  newsChar: {
+  rekamTitle: { fontFamily: FONT.extrabold, fontSize: 32, lineHeight: 34, color: '#17708a', letterSpacing: -0.8 },
+  rekamProduk: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 19, color: '#0f4f57', marginTop: S.xs },
+  rekamCharBox: { flex: 1, minHeight: 96, marginTop: 6, marginHorizontal: -16 },
+  rekamChar: {
     position: 'absolute',
     left: -4,
     right: -4,
@@ -602,27 +589,84 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.85 }],
     transformOrigin: 'bottom center',
   },
+  /** Jadwal script berikutnya, nempel di dasar kartu. */
+  pil: {
+    alignSelf: 'center',
+    maxWidth: '100%',
+    fontFamily: FONT.bold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#1d5f66',
+    backgroundColor: 'rgba(255,255,255,.7)',
+    paddingHorizontal: S.sm + 2,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+    overflow: 'hidden',
+    fontVariant: ['tabular-nums'],
+  },
+  /** Jadwalnya udah lewat tapi belum direkam: merah, biar kebaca PR yang telat. */
+  pilKelewat: { color: '#a33a24' },
 
-  pro: {
+  // Kartu kanan bawah (slot PRO PLAN lama): angka besar + label dua baris.
+  streak: {
+    height: PENDEK_H,
     backgroundColor: PALET.pro,
     borderRadius: CARD_RADIUS,
-    height: PRO_H,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: S.sm + 2,
     overflow: 'hidden',
     boxShadow: '0 12px 24px -12px rgba(230,150,40,.55)',
   },
-  proText: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
-    fontSize: 24,
-    width: '100%',
-    height: PRO_H,
-    lineHeight: PRO_H,
+  // Teks GELAP di oren: putih di #eba562 cuma 2.1:1.
+  streakAngka: {
+    fontFamily: FONT.extrabold,
+    fontSize: 36,
+    lineHeight: 40,
+    color: WARNA.labelDiOren,
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+  },
+  streakLabel: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: WARNA.labelDiOren },
+
+  // Kartu lebar (slot Master Class lama): judul, tiga angka, ilustrasi.
+  minggu: {
+    alignItems: 'center',
+    marginTop: S.md,
+    marginHorizontal: GUTTER,
+    paddingTop: S.xl + 2,
+    paddingBottom: S.xl,
+    paddingHorizontal: S.xl + 6,
+    backgroundColor: PALET.biruMuda,
+    borderRadius: CARD_RADIUS,
+    overflow: 'hidden',
+    boxShadow: '0 12px 24px -12px rgba(78,130,190,.42)',
+  },
+  mingguTitle: {
+    fontFamily: FONT.extrabold,
+    fontSize: 30,
+    lineHeight: 36,
+    color: '#1c5893',
+    letterSpacing: -0.6,
     textAlign: 'center',
-    color: '#ffffff',
-    letterSpacing: 0.5,
-    textShadowColor: 'rgba(0,0,0,.1)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 1,
+  },
+  mingguAngka: { flexDirection: 'row', alignSelf: 'stretch', marginTop: S.md },
+  mingguKolom: { flex: 1, alignItems: 'center' },
+  mingguNum: {
+    fontFamily: FONT.extrabold,
+    fontSize: 28,
+    lineHeight: 32,
+    color: '#1c5893',
+    fontVariant: ['tabular-nums'],
+  },
+  mingguLabel: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: '#2a6091' },
+  // Sama kayak ilustrasi Master Class: rasio dari lebar kartu, digeser dikit
+  // ke kanan karena isi gambarnya condong ke kiri.
+  mingguChar: {
+    alignSelf: 'stretch',
+    marginTop: S.lg,
+    aspectRatio: 700 / 410,
+    transform: [{ translateX: 12 }],
   },
 });

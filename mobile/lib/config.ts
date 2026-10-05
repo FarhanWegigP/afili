@@ -6,10 +6,45 @@
  * dan defaultnya beda-beda di dua tempat. Sekarang defaultnya cuma satu, dan
  * ketahuan semua cuma dengan baca file ini.
  *
- * expo-env.d.ts (yang ngetikin process.env) baru dibikin pas `expo start`,
- * jadi env dibaca lewat cast biar tsc bersih walau file itu belum ada.
+ * WAJIB ditulis satu-satu sebagai `process.env.EXPO_PUBLIC_NAMA`. Expo cuma
+ * NYISIPIN nilai .env ke build kalau aksesnya persis bentuk itu. Dulu di sini
+ * `const env = process.env` lalu `env.EXPO_PUBLIC_…` — di Expo Go jalan (server
+ * dev nyediain process.env pas runtime), tapi di build produksi SEMUANYA
+ * kosong: tanpa Supabase, tanpa AI, tanpa satu pun error. Ketahuan dari build
+ * web yang nggak punya URL Supabase sama sekali. Nambah variabel = nambah
+ * baris di sini juga.
  */
-const env = process.env as Record<string, string | undefined>;
+const env: Record<string, string | undefined> = {
+  EXPO_PUBLIC_DEFAULT_DURASI: process.env.EXPO_PUBLIC_DEFAULT_DURASI,
+  EXPO_PUBLIC_DEFAULT_KATEGORI: process.env.EXPO_PUBLIC_DEFAULT_KATEGORI,
+  EXPO_PUBLIC_DEFAULT_TONE: process.env.EXPO_PUBLIC_DEFAULT_TONE,
+  EXPO_PUBLIC_DEFAULT_VARIASI: process.env.EXPO_PUBLIC_DEFAULT_VARIASI,
+  EXPO_PUBLIC_DURASI_PILIHAN: process.env.EXPO_PUBLIC_DURASI_PILIHAN,
+  EXPO_PUBLIC_IMAGE_MAX_SIDE: process.env.EXPO_PUBLIC_IMAGE_MAX_SIDE,
+  EXPO_PUBLIC_IMAGE_QUALITY: process.env.EXPO_PUBLIC_IMAGE_QUALITY,
+  EXPO_PUBLIC_JAM_MULAI: process.env.EXPO_PUBLIC_JAM_MULAI,
+  EXPO_PUBLIC_KARTU_SEGERA: process.env.EXPO_PUBLIC_KARTU_SEGERA,
+  EXPO_PUBLIC_LLM_MAX_RETRY: process.env.EXPO_PUBLIC_LLM_MAX_RETRY,
+  EXPO_PUBLIC_LLM_PARALEL: process.env.EXPO_PUBLIC_LLM_PARALEL,
+  EXPO_PUBLIC_LLM_TEMPERATURE: process.env.EXPO_PUBLIC_LLM_TEMPERATURE,
+  EXPO_PUBLIC_LLM_TIMEOUT_MS: process.env.EXPO_PUBLIC_LLM_TIMEOUT_MS,
+  EXPO_PUBLIC_LLM_TUNGGU_LIMIT: process.env.EXPO_PUBLIC_LLM_TUNGGU_LIMIT,
+  EXPO_PUBLIC_OPENAI_API_KEY: process.env.EXPO_PUBLIC_OPENAI_API_KEY,
+  EXPO_PUBLIC_OPENAI_BASE_URL: process.env.EXPO_PUBLIC_OPENAI_BASE_URL,
+  EXPO_PUBLIC_OPENAI_MODEL: process.env.EXPO_PUBLIC_OPENAI_MODEL,
+  EXPO_PUBLIC_PRIVACY_URL: process.env.EXPO_PUBLIC_PRIVACY_URL,
+  EXPO_PUBLIC_QUEST_DAILY_RECORD: process.env.EXPO_PUBLIC_QUEST_DAILY_RECORD,
+  EXPO_PUBLIC_QUEST_DAILY_SCRIPT: process.env.EXPO_PUBLIC_QUEST_DAILY_SCRIPT,
+  EXPO_PUBLIC_QUEST_WEEKLY_TARGET: process.env.EXPO_PUBLIC_QUEST_WEEKLY_TARGET,
+  EXPO_PUBLIC_REMINDER_LEAD_MINUTES: process.env.EXPO_PUBLIC_REMINDER_LEAD_MINUTES,
+  EXPO_PUBLIC_SHOOT_HOUR: process.env.EXPO_PUBLIC_SHOOT_HOUR,
+  EXPO_PUBLIC_STREAK_MILESTONE: process.env.EXPO_PUBLIC_STREAK_MILESTONE,
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+  EXPO_PUBLIC_SUPPORT_EMAIL: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
+  EXPO_PUBLIC_TERMS_URL: process.env.EXPO_PUBLIC_TERMS_URL,
+  EXPO_PUBLIC_VARIASI_PILIHAN: process.env.EXPO_PUBLIC_VARIASI_PILIHAN,
+};
 
 const str = (v: string | undefined, fallback: string) => {
   const t = (v ?? '').trim();
@@ -88,6 +123,28 @@ export const FORM = {
   variasiPilihan: nums(env.EXPO_PUBLIC_VARIASI_PILIHAN, [2, 3, 5]),
   /** Jam mulai bawaan waktu form dibuka. */
   jamMulai: str(env.EXPO_PUBLIC_JAM_MULAI, '19:00'),
+} as const;
+
+/**
+ * Tautan di layar Akun. Kosong = barisnya tampil "Segera" dan nggak bisa
+ * dipencet — lebih jujur daripada tautan yang buka halaman kosong.
+ * App Store minta kebijakan privasi & kontak support sebelum submit.
+ */
+export const LINK = {
+  privasi: (env.EXPO_PUBLIC_PRIVACY_URL ?? '').trim(),
+  syarat: (env.EXPO_PUBLIC_TERMS_URL ?? '').trim(),
+  /** Email support. Dibuka lewat mailto:. */
+  support: (env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '').trim(),
+} as const;
+
+/**
+ * Saklar fitur. `kartuSegera` = kartu News / PRO PLAN / Master Class versi
+ * "segera hadir" di Home (components/KartuSegera.tsx). Mati secara bawaan:
+ * App Store nolak fitur placeholder. Nyalain cuma buat ngecek tampilannya
+ * atau begitu fiturnya beneran jalan.
+ */
+export const FITUR = {
+  kartuSegera: (env.EXPO_PUBLIC_KARTU_SEGERA ?? '').trim() === '1',
 } as const;
 
 export const IMAGE = {

@@ -47,6 +47,26 @@ export type BarisScript = {
  */
 export const LOKAL_SAJA = ['eventId', 'videoUri', 'assetId', 'fotoId'] as const;
 
+/**
+ * Batas yang sama persis kayak CHECK constraint di
+ * supabase/migrations/0004_kunci_akses.sql. Server NOLAK baris yang lewat
+ * batas, dan upsert-nya per batch — satu script kepanjangan bikin SEMUA
+ * script di batch itu gagal naik, tiap kali dicoba, selamanya. Jadi dipotong
+ * di sini dulu. Kalau angka di migrasi diubah, ubah juga di sini.
+ */
+export const BATAS = {
+  produk: 500,
+  premis: 300,
+  /** hook + body + reveal + cta + visual, digabung. */
+  isi: 8000,
+  teks: 10000,
+  caption: 4000,
+  hashtag: 30,
+  label: 60,
+} as const;
+
+const potong = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+
 const kosongJadiNull = <T>(v: T | undefined | '') => (v === undefined || v === '' ? null : v);
 const keIso = (ms?: number) => (typeof ms === 'number' && Number.isFinite(ms) ? new Date(ms).toISOString() : null);
 const keMs = (iso: string | null | undefined) => {
@@ -58,22 +78,35 @@ const keMs = (iso: string | null | undefined) => {
 const keJam = (t: string | null) => (t ? t.slice(0, 5) : undefined);
 
 export function keBaris(s: Script, userId: string): BarisScript {
+  // Jatah isi dibagi berurutan: yang duluan (hook) dapet duluan. Script AI
+  // nggak pernah nyampe batas ini; yang kena cuma tempelan teks raksasa.
+  let sisa: number = BATAS.isi;
+  const jatah = (v: string | undefined) => {
+    const hasil = potong(v ?? '', Math.max(0, sisa));
+    sisa -= hasil.length;
+    return hasil;
+  };
+  const hook = jatah(s.hook);
+  const body = jatah(s.body);
+  const reveal = jatah(s.reveal);
+  const cta = jatah(s.cta);
+  const visual = jatah(s.visual);
   return {
     id: s.id,
     user_id: userId,
-    premis: s.premis ?? '',
+    premis: potong(s.premis ?? '', BATAS.premis),
     sasaran: kosongJadiNull(s.sasaran),
-    hook: s.hook ?? '',
-    body: s.body ?? '',
-    reveal: s.reveal ?? '',
-    visual: kosongJadiNull(s.visual),
-    cta: s.cta ?? '',
-    teks: kosongJadiNull(s.teks),
-    caption: kosongJadiNull(s.caption),
-    hashtag: s.hashtag?.length ? s.hashtag : null,
-    produk: s.produk ?? '',
-    kategori: s.kategori ?? '',
-    tone: s.tone ?? '',
+    hook,
+    body,
+    reveal,
+    visual: kosongJadiNull(visual),
+    cta,
+    teks: kosongJadiNull(s.teks && potong(s.teks, BATAS.teks)),
+    caption: kosongJadiNull(s.caption && potong(s.caption, BATAS.caption)),
+    hashtag: s.hashtag?.length ? s.hashtag.slice(0, BATAS.hashtag) : null,
+    produk: potong(s.produk ?? '', BATAS.produk),
+    kategori: potong(s.kategori ?? '', BATAS.label),
+    tone: potong(s.tone ?? '', BATAS.label),
     // Kolomnya int. Durasi pecahan bikin seluruh upsert ditolak, bukan dibulatin.
     durasi: Math.round(s.durasi || 0),
     manual: Boolean(s.manual),

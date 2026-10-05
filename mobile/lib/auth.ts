@@ -9,9 +9,14 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 
+import { kunciFoto } from './image';
+import { migrasiKunci } from './migrasiKunci';
+import { catatPindah, jalankanPindah } from './pindahLokal';
+import { flushStore, kunciScript, type Script } from './store';
 import { isRemote, supabase } from './supabase';
+import { hentikanSync, kunciSync } from './sync';
 
-const KEY = 'afili.session.v1';
+const KEY = 'affili.session.v1';
 
 export type User = {
   id: string;
@@ -19,9 +24,18 @@ export type User = {
   name: string;
   /** true = akun lokal, belum kesambung ke Supabase */
   local: boolean;
+  /** Masuk lewat apa. Ditampilin di layar Akun; ganti password cuma buat 'email'. */
+  penyedia?: 'google' | 'email' | 'lokal';
 };
 
-type State = { ready: boolean; user: User | null };
+type State = {
+  ready: boolean;
+  user: User | null;
+  /** Keluar karena mau daftar (dari akun tamu): layar masuk dibuka di mode Daftar. */
+  keDaftar?: boolean;
+  /** Masuk lewat link reset password: wajib bikin password baru dulu. */
+  pulih?: boolean;
+};
 
 let state: State = { ready: false, user: null };
 const listeners = new Set<() => void>();
@@ -43,6 +57,8 @@ const displayName = (email: string, meta?: Record<string, unknown>) =>
 let loading: Promise<void> | null = null;
 export function loadAuth() {
   loading ??= (async () => {
+    // Data di awalan lama (ejaan satu f) dipindah dulu, baru dibaca.
+    await migrasiKunci();
     try {
       if (isRemote && supabase) {
         const { data } = await supabase.auth.getSession();
@@ -53,6 +69,7 @@ export function loadAuth() {
             email: s.user.email,
             name: displayName(s.user.email, s.user.user_metadata),
             local: false,
+            penyedia: s.user.app_metadata?.provider === 'google' ? 'google' : 'email',
           };
           set({ ready: true, user: u });
           await persist(u);
@@ -87,7 +104,7 @@ const cleanEmail = (e: string) => e.trim().toLowerCase();
 
 function validate(email: string, password: string) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail(email))) {
-    throw new AuthError('Format emailnya belum bener.');
+    throw new AuthError('Tulis email lengkap, contoh nama@email.com.');
   }
   if (password.length < 6) throw new AuthError('Password minimal 6 karakter.');
 }
@@ -105,10 +122,9 @@ export async function signIn(email: string, password: string) {
       email: data.user.email ?? cleanEmail(email),
       name: displayName(cleanEmail(email), data.user.user_metadata),
       local: false,
+      penyedia: 'email',
     };
-    set({ ready: true, user: u });
-    await persist(u);
-    return u;
+    return masukRemote(u);
   }
   return localSession(cleanEmail(email));
 }
@@ -134,10 +150,9 @@ export async function signUp(email: string, password: string, name: string) {
       email: cleanEmail(email),
       name: name.trim(),
       local: false,
+      penyedia: 'email',
     };
-    set({ ready: true, user: u });
-    await persist(u);
-    return u;
+    return masukRemote(u);
   }
   return localSession(cleanEmail(email), name.trim());
 }
@@ -156,8 +171,60 @@ export async function lupaPassword(email: string) {
   if (!isRemote || !supabase) {
     throw new AuthError('Reset password butuh akun online. Server belum disetel.');
   }
-  const { error } = await supabase.auth.resetPasswordForEmail(bersih);
+  // Tanpa redirectTo, link di email balik ke Site URL (localhost) dan
+  // resetnya buntu. Alamat ini harus ada di Redirect URLs Supabase.
+  const { error } = await supabase.auth.resetPasswordForEmail(bersih, {
+    redirectTo: Linking.createURL(JALUR_RESET),
+  });
   if (error) throw new AuthError(translate(error.message));
+}
+
+/** Jalur deep link buat link reset password di email. */
+export const JALUR_RESET = 'reset-password';
+
+/**
+ * Link reset password dibuka -> tukar kodenya jadi sesi, lalu tandai `pulih`
+ * biar App nampilin layar password baru. Balikin false kalau URL-nya bukan
+ * link reset (link lain nggak diurus di sini).
+ *
+ * Kode PKCE cuma bisa ditukar di HP yang MINTA reset-nya (pasangan
+ * rahasianya disimpan di situ). Dibuka di HP lain = gagal, dan pesannya
+ * bilang begitu, bukan error teknis.
+ */
+export async function bukaLinkReset(url: string): Promise<boolean> {
+  const { path, queryParams } = Linking.parse(url);
+  if (!path?.endsWith(JALUR_RESET) || !supabase) return false;
+  const code = typeof queryParams?.code === 'string' ? queryParams.code : '';
+  if (!code) throw new AuthError('Link reset-nya udah nggak berlaku. Minta link baru dari layar Masuk.');
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error || !data.user) {
+    throw new AuthError('Link ini harus dibuka di HP yang tadi minta reset password. Atau minta link baru.');
+  }
+  const email = data.user.email ?? '';
+  const u: User = {
+    id: data.user.id,
+    email,
+    name: displayName(email, data.user.user_metadata),
+    local: false,
+    penyedia: 'email',
+  };
+  set({ ready: true, user: u, pulih: true });
+  await persist(u);
+  return true;
+}
+
+/**
+ * Simpan password baru, lalu KELUARIN sesi di HP lain. Orang reset password
+ * biasanya karena curiga akunnya dipakai orang lain; kalau sesi lama dibiarin,
+ * reset-nya nggak ngusir siapa-siapa.
+ */
+export async function simpanPasswordBaru(password: string) {
+  if (password.length < 8) throw new AuthError('Password minimal 8 karakter.');
+  if (!supabase) throw new AuthError('Nggak bisa nyambung ke server.');
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new AuthError(translate(error.message));
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+  set({ ...state, pulih: false });
 }
 
 /**
@@ -165,7 +232,7 @@ export async function lupaPassword(email: string) {
  *
  * Sengaja lewat browser, bukan tombol native: ini jalan di Expo Go tanpa dev
  * build. Alamat baliknya beda per lingkungan — `exp://<ip>:8081/--/auth` di
- * Expo Go, `afili://auth` di build sendiri — dan dua-duanya harus ada di
+ * Expo Go, `affili://auth` di build sendiri — dan dua-duanya harus ada di
  * Redirect URLs Supabase, kalau nggak Supabase nolak balikin user ke app.
  *
  * Balikin null kalau user nutup browsernya sendiri: itu batal, bukan error.
@@ -201,14 +268,16 @@ export async function signInWithGoogle(): Promise<User | null> {
     // Google ngisi `name` (nama lengkap) di metadata — displayName udah baca itu.
     name: displayName(email, su.user_metadata),
     local: false,
+    penyedia: 'google',
   };
-  set({ ready: true, user: u });
-  await persist(u);
-  return u;
+  return masukRemote(u);
 }
 
 /** Masuk tanpa backend — buat demo dan buat kerja offline. */
 export async function signInLocal(name = 'Kreator') {
+  // Email ini SENGAJA tetap ejaan lama (satu f). Id akun lokal diturunin dari
+  // email, dan id itu nama laci script-nya — ganti satu huruf = script akun
+  // "Lewati" yang udah ada nggak ketemu lagi.
   return localSession('demo@afili.local', name);
 }
 
@@ -219,16 +288,92 @@ async function localSession(email: string, name?: string) {
     email,
     name: name || displayName(email),
     local: true,
+    penyedia: 'lokal',
   };
   set({ ready: true, user: u });
   await persist(u);
   return u;
 }
 
-export async function signOut() {
+export async function signOut(opsi?: { keDaftar?: boolean }) {
   if (isRemote && supabase) await supabase.auth.signOut().catch(() => {});
-  set({ ready: true, user: null });
+  set({ ready: true, user: null, keDaftar: opsi?.keDaftar });
   await persist(null);
+}
+
+/**
+ * Semua login akun beneran lewat sini. Satu tempat buat satu urutan yang
+ * gampang kebalik: script akun tamu dipindah DULU, baru sesinya dipasang —
+ * begitu sesi kepasang, App langsung buka store akun ini dan baca lacinya.
+ */
+async function masukRemote(u: User) {
+  await jalankanPindah(u.id).catch(() => {});
+  set({ ready: true, user: u });
+  await persist(u);
+  return u;
+}
+
+/**
+ * Tamu mau daftar: catat dulu laci script-nya, baru keluar ke layar Daftar.
+ * Script-nya baru dipindah kalau daftarnya beneran berhasil (lihat masukRemote).
+ */
+export async function daftarDariTamu() {
+  const u = state.user;
+  if (!u?.local) return;
+  await catatPindah(u.id);
+  await signOut({ keDaftar: true });
+}
+
+/** Ganti nama tampilan. Akun beneran: ke metadata auth + tabel profil. */
+export async function ubahNama(nama: string) {
+  const u = state.user;
+  const bersih = nama.trim();
+  if (!u) return;
+  if (!bersih) throw new AuthError('Namanya nggak boleh kosong.');
+  if (!u.local && supabase) {
+    const { error } = await supabase.auth.updateUser({ data: { name: bersih } });
+    if (error) throw new AuthError(translate(error.message));
+    // Profil ikut, biar nama di HP lain sama. Gagal di sini nggak fatal:
+    // metadata auth di atas udah jadi sumber nama yang dibaca app.
+    await supabase.from('profil').update({ nama: bersih }).eq('id', u.id);
+  }
+  const baru = { ...u, name: bersih };
+  set({ ready: true, user: baru });
+  await persist(baru);
+}
+
+/**
+ * Hapus akun, beneran (App Store 5.1.1(v)).
+ *
+ * Akun beneran: server dulu. Edge Function `hapus-akun` yang megang kunci
+ * admin — HP nggak boleh pegang kunci itu. Data di tabel ikut kehapus lewat
+ * ON DELETE CASCADE, foto di Storage dihapus function-nya.
+ * Baru setelah server bilang beres, sisa di HP dibersihin. Kebalik urutannya
+ * = server gagal tapi HP udah kosong, dan user ngira akunnya udah ilang.
+ *
+ * Akun tamu: cuma ada di HP, jadi yang dihapus laci HP-nya.
+ */
+export async function hapusAkun() {
+  const u = state.user;
+  if (!u) return;
+  if (!u.local) {
+    if (!supabase) throw new AuthError('Nggak bisa nyambung ke server.');
+    const { error } = await supabase.functions.invoke('hapus-akun', { method: 'POST' });
+    if (error) throw new AuthError('Akunnya belum kehapus. Cek koneksimu, lalu coba lagi.');
+  }
+  // Tulisan yang masih ditunda dikeluarin & sinkron dimatiin dulu — kalau
+  // nggak, salah satunya bisa nulis balik laci yang barusan dihapus.
+  flushStore();
+  hentikanSync();
+  try {
+    const raw = await AsyncStorage.getItem(kunciScript(u.id));
+    const scripts: Script[] = raw ? JSON.parse(raw) : [];
+    const foto = [...new Set(scripts.map((s) => s.fotoId).filter((f): f is string => !!f))];
+    await AsyncStorage.multiRemove([kunciScript(u.id), kunciSync(u.id), ...foto.map(kunciFoto)]);
+  } catch {
+    // Sisa di HP yang gagal dibersihin nggak bikin akunnya hidup lagi.
+  }
+  await signOut();
 }
 
 /** djb2 — cuma buat bikin id stabil dari email, bukan buat keamanan. */

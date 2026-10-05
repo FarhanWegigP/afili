@@ -1,4 +1,4 @@
-# Iteration Log — Afili script quality
+# Iteration Log — Affili script quality
 
 Skor = jumlah script (dari 8) yang LULUS tiap kriteria. Catatan manual, bukan kode.
 Kriteria: NAT=natural | REP=anti-repetisi | HOOK | REV=reveal konkret | KON=konkret
