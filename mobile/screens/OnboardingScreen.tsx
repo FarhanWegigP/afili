@@ -141,6 +141,13 @@ const SLIDES: Slide[] = [
 /** Slide terakhir. Dipakai App.tsx buat balik dari layar masuk. */
 export const AKHIR = SLIDES.length - 1;
 
+/**
+ * Semua gambar onboarding. App.tsx muat ini duluan selagi splash masih
+ * kelihatan — kalau nggak, tiap slide baru ngunduh gambarnya PAS digeser
+ * (di Expo Go: dari laptop lewat jaringan), dan yang kelihatan slide kosong.
+ */
+export const ASET_ONBOARDING: number[] = SLIDES.flatMap((s) => [s.bg, s.teks, ...(s.char ? [s.char.src] : [])]);
+
 export default function OnboardingScreen({
   mulai = 0,
   onMasuk,

@@ -6,6 +6,7 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { Asset } from 'expo-asset';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -38,7 +39,7 @@ import CalendarScreen from './screens/CalendarScreen';
 import CreateScriptScreen from './screens/CreateScriptScreen';
 import HomeScreen from './screens/HomeScreen';
 import LoginScreen, { type Mode as ModeMasuk } from './screens/LoginScreen';
-import OnboardingScreen, { AKHIR as SLIDE_AKHIR } from './screens/OnboardingScreen';
+import OnboardingScreen, { AKHIR as SLIDE_AKHIR, ASET_ONBOARDING } from './screens/OnboardingScreen';
 import QuestScreen from './screens/QuestScreen';
 import RecordScreen from './screens/RecordScreen';
 
@@ -249,9 +250,18 @@ export default function App() {
     { layar: 'onboarding'; slide: number } | { layar: 'masuk'; mode: ModeMasuk } | null
   >(null);
   useEffect(() => {
-    sudahOnboarding().then((udah) =>
-      setPintu(udah ? { layar: 'masuk', mode: 'masuk' } : { layar: 'onboarding', slide: 0 }),
-    );
+    sudahOnboarding().then(async (udah) => {
+      if (!udah) {
+        // User baru: gambar onboarding dimuat dulu selagi splash, biar nggak
+        // ada slide kosong pas digeser. Dibatesin 5 detik — jaringan lemot
+        // nggak boleh bikin app nyangkut di splash; sisanya nyusul sendiri.
+        await Promise.race([
+          Asset.loadAsync(ASET_ONBOARDING).catch(() => {}),
+          new Promise((r) => setTimeout(r, 5000)),
+        ]);
+      }
+      setPintu(udah ? { layar: 'masuk', mode: 'masuk' } : { layar: 'onboarding', slide: 0 });
+    });
   }, []);
   const { ready: storeReady, scripts } = useStore();
   const [{ entries: stack, arah, maju: antre }, setStack] = useState<Tumpuk>(AWAL);
