@@ -9,7 +9,7 @@
  *          npm run cek -- 100 paksa (100 variasi, ~Rp 16.000 — sengaja dipersulit)
  */
 import { analyzeProduct, generateScripts } from './llm';
-import { LLM } from './config';
+import { LAB } from './config';
 
 /**
  * Rem tangan, dipasang SEBELUM panggilan pertama — bukan di tengah main().
@@ -28,7 +28,7 @@ if (variasi > 10 && process.argv[3] !== 'paksa') {
 }
 
 async function main() {
-  console.log(`model=${LLM.model} kunci=${LLM.keys.length}`);
+  console.log(`model=${LAB.model} kunci=${LAB.keys.length}`);
 
   console.log('\n--- TAHAP 1 ---');
   const p1 = await analyzeProduct('Kaos oversized katun combed 24s, 89rb', 'Fashion', 'adem, ga nerawang');

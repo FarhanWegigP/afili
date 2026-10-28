@@ -26,12 +26,8 @@ const env: Record<string, string | undefined> = {
   EXPO_PUBLIC_KARTU_SEGERA: process.env.EXPO_PUBLIC_KARTU_SEGERA,
   EXPO_PUBLIC_LLM_MAX_RETRY: process.env.EXPO_PUBLIC_LLM_MAX_RETRY,
   EXPO_PUBLIC_LLM_PARALEL: process.env.EXPO_PUBLIC_LLM_PARALEL,
-  EXPO_PUBLIC_LLM_TEMPERATURE: process.env.EXPO_PUBLIC_LLM_TEMPERATURE,
   EXPO_PUBLIC_LLM_TIMEOUT_MS: process.env.EXPO_PUBLIC_LLM_TIMEOUT_MS,
   EXPO_PUBLIC_LLM_TUNGGU_LIMIT: process.env.EXPO_PUBLIC_LLM_TUNGGU_LIMIT,
-  EXPO_PUBLIC_OPENAI_API_KEY: process.env.EXPO_PUBLIC_OPENAI_API_KEY,
-  EXPO_PUBLIC_OPENAI_BASE_URL: process.env.EXPO_PUBLIC_OPENAI_BASE_URL,
-  EXPO_PUBLIC_OPENAI_MODEL: process.env.EXPO_PUBLIC_OPENAI_MODEL,
   EXPO_PUBLIC_PRIVACY_URL: process.env.EXPO_PUBLIC_PRIVACY_URL,
   EXPO_PUBLIC_QUEST_DAILY_RECORD: process.env.EXPO_PUBLIC_QUEST_DAILY_RECORD,
   EXPO_PUBLIC_QUEST_DAILY_SCRIPT: process.env.EXPO_PUBLIC_QUEST_DAILY_SCRIPT,
@@ -89,12 +85,13 @@ const keys = (v: string | undefined) =>
  */
 export const parse = { str, num, nums, keys };
 
+/**
+ * AI di app SELALU lewat server (Edge Function `llm`, lihat lib/llm.ts) —
+ * kunci OpenAI nggak pernah ada di app. Model, suhu, dan batas token juga
+ * ditentuin server. Yang tersisa di sini cuma perilaku sisi HP: timeout,
+ * ulangan, dan seberapa banyak yang ditembak barengan.
+ */
 export const LLM = {
-  baseUrl: str(env.EXPO_PUBLIC_OPENAI_BASE_URL, 'https://api.openai.com/v1').replace(/\/+$/, ''),
-  keys: keys(env.EXPO_PUBLIC_OPENAI_API_KEY),
-  model: str(env.EXPO_PUBLIC_OPENAI_MODEL, 'gpt-4.1'),
-  /** Dipakai kalau ada foto produk. Boleh sama sama `model`. */
-  temperature: num(env.EXPO_PUBLIC_LLM_TEMPERATURE, 1),
   timeoutMs: num(env.EXPO_PUBLIC_LLM_TIMEOUT_MS, 60_000),
   /** Minimal 1: 0 berarti nggak pernah manggil sama sekali. */
   maxRetry: Math.max(1, num(env.EXPO_PUBLIC_LLM_MAX_RETRY, 2)),
@@ -107,12 +104,30 @@ export const LLM = {
   tungguLimit: Math.max(0, num(env.EXPO_PUBLIC_LLM_TUNGGU_LIMIT, 4)),
 } as const;
 
-export const hasApiKey = LLM.keys.length > 0;
-
 export const SUPABASE = {
-  url: (env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim(),
+  url: (env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''),
   anonKey: (env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').trim(),
 } as const;
+
+/**
+ * Jalur langsung ke OpenAI — KHUSUS skrip lab di terminal (`npm run lab`,
+ * `cek`, `lab:v3`), yang jalan di Node tanpa sesi Supabase.
+ *
+ * Sengaja tanpa awalan EXPO_PUBLIC_: cuma variabel berawalan itu yang
+ * disisipin Expo ke app, jadi kunci ini nggak pernah ikut ke-bundle. Dicek
+ * `di Node` juga sebagai lapis kedua — di HP blok ini selalu kosong, apa pun
+ * isi .env-nya.
+ */
+const DI_NODE = typeof process !== 'undefined' && !!process.versions?.node;
+export const LAB = {
+  keys: DI_NODE ? keys(process.env.OPENAI_API_KEY) : [],
+  baseUrl: str(DI_NODE ? process.env.OPENAI_BASE_URL : '', 'https://api.openai.com/v1').replace(/\/+$/, ''),
+  model: str(DI_NODE ? process.env.OPENAI_MODEL : '', 'gpt-4.1'),
+  temperature: num(DI_NODE ? process.env.OPENAI_TEMPERATURE : '', 1),
+} as const;
+
+/** AI bisa dipakai: lab punya kunci, atau app punya Supabase buat nyampe ke server. */
+export const aiTersedia = LAB.keys.length > 0 || Boolean(SUPABASE.url && SUPABASE.anonKey);
 
 export const FORM = {
   kategori: str(env.EXPO_PUBLIC_DEFAULT_KATEGORI, 'Fashion'),

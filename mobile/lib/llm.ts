@@ -1,15 +1,17 @@
 /**
- * Panggil OpenAI langsung dari app (chat completions). Prototype: kunci ikut
- * ke-bundle lewat EXPO_PUBLIC_*, jadi jangan dipakai buat build yang disebar.
+ * Panggil AI. Dua jalur, satu bentuk jawaban:
+ *   - App: lewat Edge Function `llm` (supabase/functions/llm). Kunci OpenAI,
+ *     model, suhu, dan jatah harian semuanya di server — app cuma kirim
+ *     `messages` plus token sesi.
+ *   - Skrip lab di terminal: langsung ke OpenAI pakai OPENAI_API_KEY (lihat
+ *     LAB di config.ts), karena di Node nggak ada sesi Supabase.
  *
- * Semua angka (model, suhu, timeout, jumlah ulangan) datang dari .env lewat
- * lib/config.ts — nggak ada yang di-hardcode di sini.
- *
- * Ganti provider = ganti `fetchKey` doang; sisanya provider-agnostik.
+ * Angka sisi HP (timeout, ulangan, paralel) datang dari .env lewat config.ts.
+ * Ganti provider = ganti Edge Function-nya; sisanya provider-agnostik.
  */
 import { buildAnalyzeMessages, groundingBlock, parsePaham, type Paham } from './analyze';
 import { parseCaption } from './caption';
-import { LLM } from './config';
+import { aiTersedia, LAB, LLM, SUPABASE } from './config';
 import {
   ambilScript,
   buildMessages,
@@ -22,9 +24,7 @@ import {
 } from './prompt';
 import { ambilV3, buildV3Messages, type V3Args } from './promptV3';
 
-export { hasApiKey } from './config';
-
-const API = `${LLM.baseUrl}/chat/completions`;
+export { aiTersedia };
 
 export class LlmError extends Error {
   /**
@@ -55,46 +55,143 @@ const tidur = (ms: number, signal?: AbortSignal) =>
   });
 
 /** Model bisa nggantung. Tanpa batas ini user cuma liat spinner selamanya. */
-async function fetchKey(key: string, messages: Message[], signal?: AbortSignal) {
+async function kirim(url: string, init: RequestInit, signal?: AbortSignal) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), LLM.timeoutMs);
   const relay = () => ctrl.abort();
   signal?.addEventListener('abort', relay);
   try {
-    return await fetch(API, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: LLM.model,
-        messages,
-        temperature: LLM.temperature,
-        response_format: { type: 'json_object' },
-      }),
-      signal: ctrl.signal,
-    });
+    return await fetch(url, { ...init, signal: ctrl.signal });
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', relay);
   }
 }
 
-/** Detik yang OpenAI minta lewat header, kalau dia ngasih tau. */
+/** Detik yang diminta lewat header retry-after, kalau dikasih tau. */
 const retryAfter = (res: Response) => {
   const h = Number(res.headers.get('retry-after'));
   return Number.isFinite(h) && h > 0 ? Math.min(60_000, h * 1000) : 0;
 };
 
-async function sekaliJalan(
-  messages: Message[],
-  signal?: AbortSignal,
-): Promise<{ data: unknown }> {
+const TIDAK_TERSEDIA = 'Bikin pakai AI lagi nggak tersedia. Coba lagi nanti, atau pakai Tulis sendiri.';
+
+/**
+ * Token sesi buat server. Akun beneran udah punya sesi. Tamu ("Lewati") nggak,
+ * jadi dibikinin sesi ANONIM — cuma buat ngenalin dia ke server AI (jatahnya
+ * dihitung per orang). Script tamu tetap di HP: sync.ts cuma jalan buat
+ * `user.local === false`, dan loadAuth nggak nganggep sesi tanpa email sebagai
+ * akun.
+ *
+ * `require` di dalam fungsi, bukan import di atas: supabase.ts narik React
+ * Native, dan skrip lab di Node ikut import file ini. Metro tetap membundel
+ * modulnya; Node cuma nyentuhnya kalau jalur server kepanggil — dan lab nggak
+ * pernah lewat sini.
+ */
+let masukTamu: Promise<string> | null = null;
+async function tokenSesi(): Promise<string> {
+  const { supabase } = require('./supabase') as typeof import('./supabase');
+  if (!supabase) throw new LlmError(TIDAK_TERSEDIA);
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return data.session.access_token;
+  // Ditahan satu janji: generator nembak beberapa panggilan barengan, dan
+  // tanpa ini tamu yang baru pertama kali pakai AI dibikinin beberapa akun anonim.
+  masukTamu ??= (async () => {
+    try {
+      const { data: d, error } = await supabase.auth.signInAnonymously();
+      if (error || !d.session) {
+        throw new LlmError('Bikin pakai AI butuh akun dulu. Masuk atau daftar, gratis kok.');
+      }
+      return d.session.access_token;
+    } finally {
+      masukTamu = null;
+    }
+  })();
+  return masukTamu;
+}
+
+/** Jalur app: Edge Function `llm`. Balikin isi jawaban model (string JSON). */
+async function lewatServer(messages: Message[], signal?: AbortSignal): Promise<string> {
+  if (!SUPABASE.url || !SUPABASE.anonKey) throw new LlmError(TIDAK_TERSEDIA);
+  const token = await tokenSesi();
+  let res: Response;
+  try {
+    res = await kirim(
+      `${SUPABASE.url}/functions/v1/llm`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          apikey: SUPABASE.anonKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ messages }),
+      },
+      signal,
+    );
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new LlmError('Gagal nyambung ke server AI. Cek koneksi internet kamu.');
+  }
+
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  if (res.ok && typeof body?.content === 'string') return body.content;
+
+  // Kode error dari supabase/functions/llm/index.ts.
+  switch (body?.error) {
+    case 'limit':
+      throw new LlmError(
+        'AI-nya lagi rame. Tunggu sebentar lalu coba lagi.',
+        true,
+        Math.max(retryAfter(res), Math.min(60_000, Number(body.retryAfter) * 1000 || 0)),
+      );
+    case 'kuota_user':
+      throw new LlmError(
+        body.tamu
+          ? 'Jatah AI harian buat tamu udah habis. Daftar akun gratis buat jatah lebih banyak, atau coba lagi besok.'
+          : 'Jatah AI kamu hari ini udah habis. Coba lagi besok ya.',
+      );
+    case 'unauthorized':
+      throw new LlmError('Sesi kamu udah habis. Keluar terus masuk lagi ya.');
+    case 'bentuk':
+      throw new LlmError('Permintaannya kepanjangan buat AI. Pendekin catatannya lalu coba lagi.');
+    case 'putus':
+      throw new LlmError('Server AI lagi lambat. Coba lagi sebentar lagi.');
+    case 'openai':
+      // Alasan asli ikut dibawa — generateV3 juga nyari "Failed to generate
+      // JSON" di sini buat mutusin perlu ulang atau nggak.
+      throw new LlmError(`AI error ${String(body.status ?? res.status)}${body.sebab ? `: ${String(body.sebab)}` : ''}`);
+    case 'kuota_global':
+    case 'billing':
+    case 'belum_siap':
+      throw new LlmError(TIDAK_TERSEDIA);
+    default:
+      throw new LlmError(`Server AI error ${res.status}. Coba lagi.`);
+  }
+}
+
+/** Jalur lab: langsung ke OpenAI, kunci dirotasi kalau kena 429. */
+async function langsung(messages: Message[], signal?: AbortSignal): Promise<string> {
   let last = '';
   let putus = false;
   let saran = 0;
-  for (const key of LLM.keys) {
+  for (const key of LAB.keys) {
     let res: Response;
     try {
-      res = await fetchKey(key, messages, signal);
+      res = await kirim(
+        `${LAB.baseUrl}/chat/completions`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: LAB.model,
+            messages,
+            temperature: LAB.temperature,
+            response_format: { type: 'json_object' },
+          }),
+        },
+        signal,
+      );
     } catch (e) {
       if (signal?.aborted) throw e;
       // Timeout / jaringan putus: kunci berikutnya masih layak dicoba.
@@ -103,19 +200,14 @@ async function sekaliJalan(
     }
 
     if (res.ok) {
-      const json = await res.json();
-      const isi = json?.choices?.[0]?.message?.content;
+      const isi = (await res.json())?.choices?.[0]?.message?.content;
       if (typeof isi !== 'string') throw new LlmError('Jawaban OpenAI nggak sesuai format.');
-      try {
-        return { data: JSON.parse(isi) };
-      } catch {
-        throw new LlmError('Jawaban OpenAI bukan JSON yang valid.');
-      }
+      return isi;
     }
 
     last = await res.text().catch(() => '');
     if (res.status === 401) {
-      throw new LlmError('Kunci OpenAI ditolak. Cek EXPO_PUBLIC_OPENAI_API_KEY di .env.');
+      throw new LlmError('Kunci OpenAI ditolak. Cek OPENAI_API_KEY di mobile/.env.');
     }
     if (res.status !== 429) {
       // Alasan aslinya ikut dibawa — "OpenAI error 400" doang bikin nggak bisa
@@ -138,6 +230,15 @@ async function sekaliJalan(
     throw new LlmError('Kuota OpenAI-nya habis. Isi billing atau pakai kunci lain.');
   }
   throw new LlmError('OpenAI lagi kena rate-limit. Tunggu sebentar lalu coba lagi.', true, saran);
+}
+
+async function sekaliJalan(messages: Message[], signal?: AbortSignal): Promise<{ data: unknown }> {
+  const isi = LAB.keys.length ? await langsung(messages, signal) : await lewatServer(messages, signal);
+  try {
+    return { data: JSON.parse(isi) };
+  } catch {
+    throw new LlmError('Jawaban AI bukan JSON yang valid.');
+  }
 }
 
 /**
@@ -165,15 +266,12 @@ async function callJson(messages: Message[], signal?: AbortSignal): Promise<unkn
 const callOnce = async (m: Message[], signal?: AbortSignal): Promise<Partial<Draft>> =>
   ambilScript(JSON.stringify(await callJson(m, signal)));
 
-const BELUM_ADA_KUNCI =
-  'Belum ada kunci OpenAI. Isi EXPO_PUBLIC_OPENAI_API_KEY di mobile/.env, lalu restart Expo.';
-
 /**
  * GENERATOR v3: satu panggilan, semua variasi sekaligus, CoT di
  * `analisis_internal` yang langsung dibuang di `ambilV3`.
  */
 export async function generateV3(a: V3Args & { signal?: AbortSignal }): Promise<Draft[]> {
-  if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
+  if (!aiTersedia) throw new LlmError(TIDAK_TERSEDIA);
   const msgs = buildV3Messages(a);
   // Retry sesuai spek: JSON valid tapi variasinya nggak kepakai, atau model
   // balik 400 karena skema bersarangnya kepanjangan.
@@ -249,7 +347,7 @@ export async function generateScripts({
   tanpaGrounding,
   paham: pahamAwal,
 }: GenerateArgs): Promise<{ scripts: Draft[]; gagal?: string; paham?: Paham }> {
-  if (!LLM.keys.length) throw new LlmError(BELUM_ADA_KUNCI);
+  if (!aiTersedia) throw new LlmError(TIDAK_TERSEDIA);
   const slots = premisBuat(kategori, variasi);
   if (!slots.length) throw new LlmError('Nggak ada premis buat kategori ini.');
   const ctas = ctaBuat(slots.length);

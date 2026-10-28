@@ -360,6 +360,14 @@ export async function hapusAkun() {
     if (!supabase) throw new AuthError('Nggak bisa nyambung ke server.');
     const { error } = await supabase.functions.invoke('hapus-akun', { method: 'POST' });
     if (error) throw new AuthError('Akunnya belum kehapus. Cek koneksimu, lalu coba lagi.');
+  } else if (supabase) {
+    // Tamu yang pernah pakai AI punya akun ANONIM di server (lihat tokenSesi di
+    // llm.ts) — isinya cuma hitungan jatah, tapi "hapus akun" artinya nggak ada
+    // sisa di mana pun. Gagal di sini nggak nahan: datanya bukan data pribadi.
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user.is_anonymous) {
+      await supabase.functions.invoke('hapus-akun', { method: 'POST' }).catch(() => {});
+    }
   }
   // Tulisan yang masih ditunda dikeluarin & sinkron dimatiin dulu — kalau
   // nggak, salah satunya bisa nulis balik laci yang barusan dihapus.

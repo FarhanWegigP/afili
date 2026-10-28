@@ -34,7 +34,7 @@ import { FORM } from '../lib/config';
 import { fmtJam, fmtShort, fromISO, tambahJam, todayISO } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { AgendaError, keKalender } from '../lib/agenda';
-import { generateScripts, hasApiKey, LlmError } from '../lib/llm';
+import { aiTersedia, generateScripts, LlmError } from '../lib/llm';
 import {
   DEFAULT_KATEGORI,
   DEFAULT_TONE,
@@ -750,7 +750,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             </Tap>
           </View>
 
-          {mode === 'ai' && !hasApiKey ? (
+          {mode === 'ai' && !aiTersedia ? (
             // Bahasa user, bukan instruksi developer. Soal .env & API key cuma
             // berguna buat yang megang kodenya, dan itu bukan user app ini.
             <Text style={styles.warn}>
