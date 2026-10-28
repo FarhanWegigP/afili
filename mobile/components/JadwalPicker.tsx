@@ -16,7 +16,7 @@
  * posisinya di borang.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import MonthGrid from './MonthGrid';
 import Tap from './Tap';
@@ -51,7 +51,7 @@ function Roda({
   /** Yang dibacain VoiceOver: "Jam" / "Menit". */
   label: string;
 }) {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const awal = Math.max(0, opsi.indexOf(nilai));
 
   // Loncat ke angka yang lagi kepilih waktu rodanya dibuka — TANPA animasi.

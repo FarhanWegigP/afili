@@ -38,7 +38,7 @@ export const supabase: SupabaseClient | null = isRemote
 // diperbarui dan user ke-logout diam-diam. Supabase minta ini dikaitin ke
 // AppState secara manual. Nggak ada padanannya di web, makanya gampang kelewat.
 if (supabase) {
-  const ikutAppState = (s: string) => {
+  const ikutAppState = (s?: string | null) => {
     if (s === 'active') supabase.auth.startAutoRefresh();
     else supabase.auth.stopAutoRefresh();
   };

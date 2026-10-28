@@ -22,11 +22,13 @@ import {
   Linking,
   PanResponder,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -120,7 +122,7 @@ function Penggaris({
   /** Satu angka ditap: pakai itu, terus tutup. */
   onPilih: (v: number) => void;
 }) {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const [lebar, setLebar] = useState(0);
   /** Takik yang kepilih waktu penggarisnya DIBUKA — titik gulung awalnya. */
   const awal = useRef(speedIndex(nilai)).current;
@@ -324,7 +326,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * translateY nggak ngutak-atik layout sama sekali: yang lain diem di tempat.
    */
   const [angkatY, setAngkatY] = useState(0);
-  const barisRef = useRef<View>(null);
+  const barisRef = useRef<ViewInstance>(null);
   /**
    * Sama persis alasannya buat panel prompter waktu lagi mode ubah: kotak isian
    * yang lagi diketik nggak boleh ketutupan keyboard. Diukur, bukan ditebak —
@@ -332,10 +334,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * beda-beda tiap kali.
    */
   const [angkatPanel, setAngkatPanel] = useState(0);
-  const panelRef = useRef<View>(null);
+  const panelRef = useRef<ViewInstance>(null);
   /** View panggungnya sendiri — diukur buat NGEREM angkatan panel. Beda dari
    *  `stageRef` di bawah, yang isinya ukuran panggung buat hitungan kotak. */
-  const panggungRef = useRef<View>(null);
+  const panggungRef = useRef<ViewInstance>(null);
   useEffect(() => {
     // Diukur, bukan dihitung dari tinggi keyboard: posisi baris ini gantung ke
     // safe area, tinggi hint di bawahnya, dan tinggi chip yang ikut ukuran font.

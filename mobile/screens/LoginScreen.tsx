@@ -19,6 +19,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
   type TextInputProps,
 } from 'react-native';
@@ -70,8 +71,8 @@ export default function LoginScreen({
 
   const daftar = mode === 'daftar';
   // Lompat antar kolom pakai tombol Next di keyboard, Go = kirim.
-  const refEmail = useRef<TextInput>(null);
-  const refPassword = useRef<TextInput>(null);
+  const refEmail = useRef<TextInputInstance>(null);
+  const refPassword = useRef<TextInputInstance>(null);
   /** Label gelap di atas isian terang: putih di BIRU cuma 2.5:1, di OREN 2.1:1. */
   const labelKirim = daftar ? WARNA.labelDiOren : '#ffffff';
 
@@ -359,7 +360,7 @@ function Kolom({
   bantu?: string;
   kanan?: React.ReactNode;
   /** React 19: ref cukup jadi prop biasa, diterusin ke TextInput lewat ...rest. */
-  ref?: React.Ref<TextInput>;
+  ref?: React.Ref<TextInputInstance>;
 }) {
   const [fokus, setFokus] = useState(false);
   return (

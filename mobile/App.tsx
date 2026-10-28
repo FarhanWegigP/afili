@@ -289,7 +289,7 @@ export default function App() {
     // Link reset password dari email. Dua jalan masuk: app ketutup terus
     // kebuka GARA-GARA link-nya (initial URL), atau app udah kebuka (event).
     // Ditunggu sampai sesi lama kebaca, biar sesi dari link nggak ketimpa.
-    const urus = (url: string | null) => {
+    const urus = (url?: string | null) => {
       if (!url) return;
       loadAuth().then(() =>
         bukaLinkReset(url).catch((e) =>

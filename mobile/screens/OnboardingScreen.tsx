@@ -17,6 +17,7 @@ import {
   Easing,
   LayoutAnimation,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -160,7 +161,7 @@ export default function OnboardingScreen({
   const { width, height } = useWindowDimensions();
   const pelan = useGerakPelan();
   const [ke, setKe] = useState(mulai);
-  const gulung = useRef<ScrollView>(null);
+  const gulung = useRef<ScrollViewInstance>(null);
 
   // Layar acuan desain 390pt. Di HP yang lebih sempit semuanya ikut mengecil,
   // di HP lebih lebar dibatasi biar karakternya nggak raksasa.

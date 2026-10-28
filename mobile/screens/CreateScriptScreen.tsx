@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -203,7 +204,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
   // Wawancara & hasil sama-sama muncul di bawah lipatan — tanpa ini user cuma
   // liat tombolnya berhenti loading dan ngira nggak kejadian apa-apa.
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   // onLayout ngasih y relatif ke induk, jadi dua-duanya dicatat lalu dijumlah.
   const bodyTop = useRef(0);
   const anchor = useRef(0);
