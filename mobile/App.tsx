@@ -37,6 +37,7 @@ import { PALET } from './theme';
 import AkunScreen from './screens/AkunScreen';
 import CalendarScreen from './screens/CalendarScreen';
 import CreateScriptScreen from './screens/CreateScriptScreen';
+import DashboardScreen from './screens/DashboardScreen';
 import HomeScreen from './screens/HomeScreen';
 import LoginScreen, { type Mode as ModeMasuk } from './screens/LoginScreen';
 import OnboardingScreen, { AKHIR as SLIDE_AKHIR, ASET_ONBOARDING } from './screens/OnboardingScreen';
@@ -50,6 +51,7 @@ const SCREENS: Record<Screen, (p: { nav: Nav }) => React.ReactNode> = {
   quest: QuestScreen,
   record: RecordScreen,
   akun: AkunScreen,
+  dashboard: DashboardScreen,
 };
 
 type Entry = { screen: Screen; params: Params };

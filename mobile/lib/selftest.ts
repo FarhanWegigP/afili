@@ -25,6 +25,27 @@ import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
 import { arahGeser, EDGE, swipeBack, swipeMaju } from '../navigation';
 import {
+  emberChart,
+  geserRentang,
+  jadwalHari,
+  jumlahHari,
+  labelPembanding,
+  labelRentang,
+  labelPendek,
+  namaPeriode,
+  pembanding,
+  rapikanRentang,
+  RENTANG_MAKS,
+  rentangDari,
+  rentangPeriode,
+  rentangSebelumnya,
+  ringkasan,
+  satuanUntuk,
+  skalaY,
+  type Pilihan,
+  type Rentang,
+} from './dashboard';
+import {
   clampBox,
   clampSpeed,
   defaultBox,
@@ -843,6 +864,207 @@ for (const [nama, isi] of [
     terbaru([{ ...r('x', 'x'), updated_at: '2026-10-04T08:00:48.1+00:00' }, { ...r('y', 'y'), updated_at: '2026-10-04T08:00:48.11309+00:00' }], null),
     '2026-10-04T08:00:48.11309+00:00',
   );
+}
+
+// --- dashboard ---------------------------------------------------------------
+// Tanggal patokan dipatok, bukan Date(): Rabu 7 Okt 2026. Minggunya Senin 5 Okt
+// sampai Minggu 11 Okt, bulannya 31 hari — jadi bulanannya 5 batang mingguan.
+{
+  const now = new Date(2026, 9, 7, 13);
+  const hariIni = '2026-10-07';
+  const R = (awal: string, akhir: string): Rentang => ({ awal, akhir });
+  const P = (periode: Pilihan['periode'], geser = 0, kustom = R(hariIni, hariIni)): Pilihan => ({ periode, geser, kustom });
+  const jam = (iso: string, h = 10) => {
+    const d = fromISO(iso);
+    d.setHours(h);
+    return d.getTime();
+  };
+
+  // Rentang preset.
+  assert.deepEqual(rentangPeriode('hari', 0, now), R('2026-10-07', '2026-10-07'));
+  assert.deepEqual(rentangPeriode('hari', -1, now), R('2026-10-06', '2026-10-06'));
+  assert.deepEqual(rentangPeriode('minggu', 0, now), R('2026-10-05', '2026-10-11'));
+  assert.deepEqual(rentangPeriode('minggu', -1, now), R('2026-09-28', '2026-10-04'));
+  assert.deepEqual(rentangPeriode('bulan', 0, now), R('2026-10-01', '2026-10-31'));
+  assert.deepEqual(rentangPeriode('bulan', -1, now), R('2026-09-01', '2026-09-30'));
+  // Geser lewat ganti tahun, dan Februari kabisat.
+  assert.deepEqual(rentangPeriode('bulan', 3, now), R('2027-01-01', '2027-01-31'));
+  assert.deepEqual(rentangPeriode('bulan', 16, now), R('2028-02-01', '2028-02-29'));
+  // Dihitung dari hari Minggu pun tetap Senin-Minggu yang sama.
+  assert.deepEqual(rentangPeriode('minggu', 0, new Date(2026, 9, 11, 23)), R('2026-10-05', '2026-10-11'));
+
+  assert.equal(jumlahHari(R('2026-10-05', '2026-10-11')), 7);
+  assert.equal(jumlahHari(R(hariIni, hariIni)), 1);
+  assert.equal(jumlahHari(R('2026-01-01', '2026-12-31')), 365);
+
+  // Rentang kustom: geser selebar dirinya, dibalik kalau kebalik, dipotong kalau kepanjangan.
+  assert.deepEqual(geserRentang(R('2026-10-01', '2026-10-10'), -1), R('2026-09-21', '2026-09-30'));
+  assert.deepEqual(geserRentang(R('2026-10-01', '2026-10-10'), 1), R('2026-10-11', '2026-10-20'));
+  assert.deepEqual(rapikanRentang('2026-10-10', '2026-10-01'), R('2026-10-01', '2026-10-10'));
+  assert.deepEqual(rapikanRentang(hariIni, hariIni), R(hariIni, hariIni));
+  const kepanjangan = rapikanRentang('2026-01-01', '2028-01-01');
+  assert.equal(kepanjangan.akhir, '2027-01-01');
+  assert.equal(jumlahHari(kepanjangan), RENTANG_MAKS);
+
+  // Pembanding: bulan sebelumnya = bulan kalender, bukan mundur 31 hari.
+  assert.deepEqual(rentangSebelumnya(P('bulan'), now), R('2026-09-01', '2026-09-30'));
+  assert.deepEqual(rentangSebelumnya(P('minggu', -1), now), R('2026-09-21', '2026-09-27'));
+  assert.deepEqual(rentangSebelumnya(P('rentang', 0, R('2026-10-01', '2026-10-10')), now), R('2026-09-21', '2026-09-30'));
+  // Mode rentang nggak peduli `geser` — yang dipakai rentangnya sendiri.
+  assert.deepEqual(rentangDari(P('rentang', 5, R('2026-10-01', '2026-10-10')), now), R('2026-10-01', '2026-10-10'));
+  assert.equal(labelPembanding(P('minggu')), 'dari minggu sebelumnya');
+  assert.equal(labelPembanding(P('hari')), 'dari hari sebelumnya');
+  assert.equal(labelPembanding(P('rentang', 0, R('2026-10-01', '2026-10-10'))), 'dari 10 hari sebelumnya');
+
+  // Nama periode cuma buat yang punya nama pendek.
+  assert.equal(namaPeriode(P('minggu')), 'Minggu ini');
+  assert.equal(namaPeriode(P('minggu', -1)), 'Minggu lalu');
+  assert.equal(namaPeriode(P('hari', 1)), 'Besok');
+  assert.equal(namaPeriode(P('bulan', -1)), 'Bulan lalu');
+  assert.equal(namaPeriode(P('bulan', -2)), null);
+  assert.equal(namaPeriode(P('rentang')), null);
+
+  // Label rentang, sependek yang masih jelas.
+  assert.equal(labelRentang(R('2026-10-05', '2026-10-11')), '5–11 Okt 2026');
+  assert.equal(labelRentang(R('2026-09-28', '2026-10-04')), '28 Sep – 4 Okt 2026');
+  assert.equal(labelRentang(R('2026-10-01', '2026-10-31')), 'Oktober 2026');
+  assert.equal(labelRentang(R('2026-10-01', '2026-10-30')), '1–30 Okt 2026');
+  assert.equal(labelRentang(R('2026-12-28', '2027-01-03')), '28 Des 2026 – 3 Jan 2027');
+  assert.equal(labelRentang(R(hariIni, hariIni)), 'Rabu, 7 Okt 2026');
+
+  // Ringkasan: tiga stempel waktu, tiga pertanyaan.
+  const minggu = rentangPeriode('minggu', 0, now);
+  const daftar = [
+    // dibuat Selasa, direkam Rabu, jadwalnya Kamis
+    mk({ createdAt: jam('2026-10-06'), shot: true, shotAt: jam('2026-10-07'), date: '2026-10-08' }),
+    // jadwal Senin, belum direkam, hari ini Rabu -> kelewat
+    mk({ createdAt: jam('2026-09-20'), date: '2026-10-05' }),
+    // jadwal Jumat, belum -> bukan kelewat
+    mk({ createdAt: jam('2026-09-20'), date: '2026-10-09' }),
+    // data lama: shot tanpa shotAt -> nggak punya hari rekam, tapi jadwalnya beres
+    mk({ createdAt: jam('2026-09-20'), shot: true, date: '2026-10-06' }),
+    // di luar minggu ini semua
+    mk({ createdAt: jam('2026-10-12'), shot: true, shotAt: jam('2026-10-12'), date: '2026-10-12' }),
+  ];
+  assert.deepEqual(ringkasan(daftar, minggu, hariIni), { dibuat: 1, direkam: 1, jadwal: 4, jadwalBeres: 2, kelewat: 1 });
+  assert.deepEqual(ringkasan([], minggu, hariIni), { dibuat: 0, direkam: 0, jadwal: 0, jadwalBeres: 0, kelewat: 0 });
+
+  // Chart seminggu: 7 batang harian, label nama hari, penanda hari ini di Rabu.
+  const cm = emberChart(daftar, minggu, hariIni);
+  assert.equal(cm.satuan, 'hari');
+  assert.deepEqual(cm.ember.map((e) => e.label), ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']);
+  assert.deepEqual(cm.ember.map((e) => e.dibuat), [0, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(cm.ember.map((e) => e.direkam), [0, 0, 1, 0, 0, 0, 0]);
+  assert.deepEqual(cm.ember.map((e) => e.adaHariIni), [false, false, true, false, false, false, false]);
+  assert.equal(cm.ember[2].labelPanjang, 'Rabu, 7 Okt 2026');
+
+  // Sebulan: per minggu, potongan minggu di dua ujung bulannya ikut.
+  const cb = emberChart(daftar, rentangPeriode('bulan', 0, now), hariIni);
+  assert.equal(cb.satuan, 'minggu');
+  assert.deepEqual(cb.ember.map((e) => e.label), ['1–4', '5–11', '12–18', '19–25', '26–31']);
+  assert.deepEqual(cb.ember.map((e) => e.dibuat), [0, 1, 1, 0, 0]);
+  assert.equal(cb.ember[1].labelPanjang, '5–11 Okt 2026');
+
+  // Lebih dari seminggu tapi masih harian: tanggal, bukan nama hari yang berulang.
+  assert.deepEqual(
+    emberChart([], R('2026-10-01', '2026-10-10'), hariIni).ember.map((e) => e.label),
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+  );
+  // Setahun: per bulan.
+  const ct = emberChart([], R('2026-01-01', '2026-12-31'), hariIni);
+  assert.equal(ct.satuan, 'bulan');
+  assert.equal(ct.ember.length, 12);
+  assert.equal(ct.ember[0].label, 'Jan');
+  assert.equal(ct.ember[0].labelPanjang, 'Januari 2026');
+  assert.equal(ct.ember[11].label, 'Des');
+  // Rentang maksimal dari tengah bulan: ujung-ujungnya bulan potongan.
+  const cp = emberChart([], rapikanRentang('2026-01-15', '2027-06-01'), hariIni);
+  assert.equal(cp.ember.length, 13);
+  assert.equal(cp.ember[0].labelPanjang, '15–31 Jan 2026');
+
+  assert.equal(satuanUntuk(14), 'hari');
+  assert.equal(satuanUntuk(15), 'minggu');
+  assert.equal(satuanUntuk(98), 'minggu');
+  assert.equal(satuanUntuk(99), 'bulan');
+
+  // Ember wajib nutup rentangnya pas: nyambung tanpa bolong, tanpa tumpang
+  // tindih, dan totalnya sama persis dengan angka ringkasan.
+  const acak: Script[] = Array.from({ length: 300 }, (_, i) => {
+    const dibuatIso = toISO(addDays(new Date(2026, 0, 1), (i * 37) % 400));
+    const rekam = i % 3 === 0 ? jam(toISO(addDays(fromISO(dibuatIso), i % 9))) : undefined;
+    return mk({ createdAt: jam(dibuatIso, i % 24), shot: !!rekam, shotAt: rekam, date: dibuatIso });
+  });
+  for (const r of [
+    minggu,
+    R('2026-10-01', '2026-10-10'),
+    R('2026-02-10', '2026-04-03'),
+    R('2026-01-15', '2027-01-15'),
+    R('2026-03-29', '2026-03-29'),
+  ]) {
+    const { ember } = emberChart(acak, r, hariIni);
+    assert.equal(ember[0].awal, r.awal);
+    assert.equal(ember[ember.length - 1].akhir, r.akhir);
+    for (let i = 1; i < ember.length; i++) {
+      assert.equal(ember[i].awal, toISO(addDays(fromISO(ember[i - 1].akhir), 1)), `bolong di ${ember[i].awal}`);
+    }
+    assert.ok(ember.length <= 15, `${ember.length} batang kebanyakan buat layar HP`);
+    const sum = ringkasan(acak, r, hariIni);
+    assert.equal(ember.reduce((t, e) => t + e.dibuat, 0), sum.dibuat);
+    assert.equal(ember.reduce((t, e) => t + e.direkam, 0), sum.direkam);
+  }
+  // Rentang rusak nggak boleh bikin loop jalan terus atau error.
+  assert.deepEqual(emberChart(acak, R('x', 'y'), hariIni).ember, []);
+
+  // Skala Y: angka bulat, maksimal 4 langkah.
+  assert.deepEqual(skalaY(0), { atas: 1, langkah: 1 });
+  assert.deepEqual(skalaY(1), { atas: 1, langkah: 1 });
+  assert.deepEqual(skalaY(4), { atas: 4, langkah: 1 });
+  assert.deepEqual(skalaY(5), { atas: 6, langkah: 2 });
+  assert.deepEqual(skalaY(9), { atas: 10, langkah: 5 });
+  assert.deepEqual(skalaY(17), { atas: 20, langkah: 5 });
+  for (let m = 0; m < 5000; m += 7) {
+    const { atas, langkah } = skalaY(m);
+    assert.ok(atas >= m && atas / langkah <= 4 && Number.isInteger(atas / langkah), `skala ${m}`);
+  }
+
+  // Pembanding yang adil. Rabu 7 Okt: minggu ini baru jalan Senin-Rabu, jadi
+  // lawannya Senin-Rabu minggu lalu, bukan seminggu penuh.
+  assert.deepEqual(pembanding(P('minggu'), hariIni, now), { rentang: R('2026-09-28', '2026-09-30'), label: 'dari 28–30\u00a0Sep' });
+  assert.deepEqual(pembanding(P('bulan'), hariIni, now), { rentang: R('2026-09-01', '2026-09-07'), label: 'dari 1–7\u00a0Sep' });
+  // Periode yang udah kelar: lawan periode lalu yang utuh.
+  assert.deepEqual(pembanding(P('minggu', -1), hariIni, now), { rentang: R('2026-09-21', '2026-09-27'), label: 'dari minggu sebelumnya' });
+  assert.deepEqual(pembanding(P('bulan', -1), hariIni, now)?.rentang, R('2026-08-01', '2026-08-31'));
+  // Hari: lawan kemarin utuh.
+  assert.deepEqual(pembanding(P('hari'), hariIni, now), { rentang: R('2026-10-06', '2026-10-06'), label: 'dari hari sebelumnya' });
+  // Periode yang belum mulai: nggak dibandingin.
+  assert.equal(pembanding(P('minggu', 1), hariIni, now), null);
+  assert.equal(pembanding(P('hari', 1), hariIni, now), null);
+  // Rentang kustom yang lewat hari ini: dipotong juga.
+  assert.deepEqual(pembanding(P('rentang', 0, R('2026-10-01', '2026-10-10')), hariIni, now)?.rentang, R('2026-09-21', '2026-09-27'));
+  // Bulan 31 hari lawan bulan 30 hari: potongannya nggak boleh lewat akhir bulan lalu.
+  assert.deepEqual(
+    pembanding(P('bulan'), '2026-10-31', new Date(2026, 9, 31, 9))?.rentang,
+    R('2026-09-01', '2026-09-30'),
+  );
+  // Hari pertama periode: lawan hari pertama periode lalu.
+  assert.deepEqual(pembanding(P('minggu'), '2026-10-05', new Date(2026, 9, 5, 9)), {
+    rentang: R('2026-09-28', '2026-09-28'),
+    label: 'dari Senin 28\u00a0Sep',
+  });
+  assert.equal(labelPendek(R('2026-09-28', '2026-10-04')), '28\u00a0Sep – 4\u00a0Okt');
+
+  // Sehari: urut jam, dengan status masing-masing.
+  const sehari = jadwalHari(
+    [
+      mk({ date: '2026-10-05', jam: '20:00' }),
+      mk({ date: '2026-10-05', jam: '08:00', shot: true, shotAt: jam('2026-10-05') }),
+      mk({ date: '2026-10-06' }),
+    ],
+    '2026-10-05',
+    hariIni,
+  );
+  assert.deepEqual(sehari.map((j) => [j.script.jam, j.status]), [['08:00', 'direkam'], ['20:00', 'kelewat']]);
+  assert.equal(jadwalHari([mk({ date: '2026-10-09' })], '2026-10-09', hariIni)[0].status, 'nanti');
 }
 
 // --- env ke-inline ke build -------------------------------------------------

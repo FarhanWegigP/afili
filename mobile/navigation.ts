@@ -1,10 +1,14 @@
-export type Screen = 'home' | 'calendar' | 'create' | 'quest' | 'record' | 'akun';
+import type { Periode } from './lib/dashboard';
+
+export type Screen = 'home' | 'calendar' | 'create' | 'quest' | 'record' | 'akun' | 'dashboard';
 
 export type Params = {
   /** 'YYYY-MM-DD' — kalender buka di tanggal ini, Create pakai ini jadi jadwal. */
   date?: string;
   /** id script yang mau langsung dibuka di kalender / direkam. */
   scriptId?: string;
+  /** Dashboard buka di periode yang tadi dipilih di kartu Home. */
+  periode?: Periode;
 };
 
 export type Nav = {

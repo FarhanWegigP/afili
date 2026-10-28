@@ -22,8 +22,9 @@ export default function MonthGrid({
   selesai,
   minIso,
   gelap,
+  rentang,
 }: {
-  /** 'YYYY-MM-DD' yang lagi kepilih. */
+  /** 'YYYY-MM-DD' yang lagi kepilih. Boleh kosong kalau yang ditandai `rentang`. */
   selected: string;
   onPick: (iso: string) => void;
   /** Berapa script per tanggal. Kosong = nggak usah nampilin lencana. */
@@ -41,13 +42,18 @@ export default function MonthGrid({
    * ketiganya emang chip terang yang udah kontras di dua latar.
    */
   gelap?: boolean;
+  /**
+   * Rentang yang ditandai (Dashboard): dua ujungnya jadi gelembung biru kayak
+   * tanggal terpilih, hari di antaranya dikasih pita biru muda yang nyambung.
+   */
+  rentang?: { awal: string; akhir: string };
 }) {
   const today = todayISO();
   const g = gelap ? gelapStyles : null;
   // Bulan yang lagi dilihat ikut tanggal terpilih waktu pertama dibuka; habis
   // itu jalan sendiri, biar bisa ngintip bulan lain tanpa mindahin pilihan.
   const [cursor, setCursor] = useState(() => {
-    const [y, m] = selected.split('-').map(Number);
+    const [y, m] = (selected || rentang?.akhir || today).split('-').map(Number);
     return { year: y, month: m - 1 };
   });
 
@@ -118,7 +124,13 @@ export default function MonthGrid({
           const iso = toISO(d);
           const luar = d.getMonth() !== cursor.month;
           const isToday = iso === today;
-          const sel = iso === selected;
+          const ujungAwal = !!rentang && iso === rentang.awal;
+          const ujungAkhir = !!rentang && iso === rentang.akhir;
+          const sel = iso === selected || ujungAwal || ujungAkhir;
+          // Pita cuma buat rentang lebih dari sehari. Di ujung, pitanya mulai/
+          // berhenti di tengah sel, biar kebaca nyambung ke gelembungnya.
+          const diPita =
+            !!rentang && rentang.awal !== rentang.akhir && iso >= rentang.awal && iso <= rentang.akhir;
           const mati = !!minIso && iso < minIso;
           const n = counts?.[iso] ?? 0;
           // Hijau = semua script tanggal ini udah direkam. Angkanya tetep TOTAL,
@@ -134,6 +146,11 @@ export default function MonthGrid({
               accessibilityLabel={`${fmtLong(d)}${n ? `, ${n} script${kelar ? ', semua udah direkam' : ''}` : ''}`}
               accessibilityState={{ selected: sel, disabled: mati }}
             >
+              {diPita ? (
+                <View
+                  style={[styles.pita, ujungAwal && styles.pitaAwal, ujungAkhir && styles.pitaAkhir]}
+                />
+              ) : null}
               <View
                 style={[
                   styles.bubble,
@@ -190,6 +207,14 @@ const styles = StyleSheet.create({
   selLencana: { height: 43 },
 
   bubble: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  /**
+   * Pita rentang di belakang gelembung. Tingginya = gelembung, dan dipatok ke
+   * atas sel: grid rentang dipakai tanpa lencana, jadi gelembungnya selalu di
+   * tengah sel 38pt — (38 - 27) / 2.
+   */
+  pita: { position: 'absolute', top: 5.5, height: 27, left: 0, right: 0, backgroundColor: '#e1edfa' },
+  pitaAwal: { left: '50%' },
+  pitaAkhir: { right: '50%' },
   bubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
   /** Hari ini yang TIDAK kepilih: cuma dilingkari, biar nggak rebutan perhatian. */
   bubbleToday: { borderWidth: 1.5, borderColor: BLUE },

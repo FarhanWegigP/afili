@@ -3,20 +3,46 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import ChartBatang, { tinggiChart, WARNA_SERI } from '../components/ChartBatang';
+import ChipStatus from '../components/ChipStatus';
+import Segmen from '../components/Segmen';
 import TabBar from '../components/TabBar';
 import Tap from '../components/Tap';
 import { KartuMasterClass, KartuNews, KartuPro } from '../components/KartuSegera';
 import { CalendarIcon, StrokeIcon } from '../components/icons';
 import { useAuth } from '../lib/auth';
 import { FITUR } from '../lib/config';
+import {
+  emberChart,
+  jadwalHari,
+  jamTampil,
+  LABEL_PERIODE,
+  labelRentang,
+  namaPeriode,
+  PERIODE_RINGKAS,
+  rentangPeriode,
+  ringkasan,
+  type PeriodePreset,
+} from '../lib/dashboard';
 import { addDays, fmtShort, fromISO, greeting, todayISO, toISO, WEEKDAYS, weekOf } from '../lib/date';
-import { countsByDate, nextToRecord, questPct, stats, useStore, weeklyQuest } from '../lib/store';
+import { countsByDate, nextToRecord, questPct, stats, useStore } from '../lib/store';
 import { geserSamping } from '../lib/swipe';
 import type { Nav } from '../navigation';
-import { CARD_RADIUS, FONT, GUTTER, PALET, RADIUS, S, SHADOW, tabBarClearance, WARNA } from '../theme';
+import { CARD_RADIUS, FONT, GUTTER, INK, PALET, RADIUS, S, SHADOW, tabBarClearance, TAP, WARNA } from '../theme';
 
 /** Tinggi kartu pendek di kolom kanan (Streak). */
 const PENDEK_H = 84;
+
+/**
+ * Tinggi area isi kartu Dashboard — chart ATAU daftar jadwal hari ini. Dipatok,
+ * bukan ngikut isi: ganti Hari/Minggu/Bulan nggak boleh bikin kartunya
+ * mengkerut-memanjang di bawah jempol.
+ */
+const AREA_DASH = 116;
+/** Area batang di dalamnya; sisanya pita label & ruang atas chart. */
+const PLOT_DASH = AREA_DASH - tinggiChart(0);
+/** Baris jadwal hari ini yang muat di AREA_DASH. Sisanya jadi "+N lagi". */
+const MAKS_SESI = 3;
 
 const PLAIN = { bg: '#ffffff', border: '#eae3d6', shadow: SHADOW.sm };
 const TODAY_STYLE = {
@@ -53,9 +79,15 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
         : hariBerikut
     : '';
 
-  // Kartu "Minggu ini": angka yang sama dengan quest mingguan (Senin-Minggu).
-  const [qDibuat, qDirekam, qTerjadwal] = weeklyQuest(scripts);
-  const rekapMinggu = { dibuat: qDibuat.now, direkam: qDirekam.now, terjadwal: qTerjadwal.now };
+  // Kartu Dashboard: ringkasan periode yang dipilih, versi pendek dari layar
+  // Dashboard. Rentang kustom cuma ada di layar penuhnya.
+  const [periode, setPeriode] = useState<PeriodePreset>('minggu');
+  const rentangDash = rentangPeriode(periode);
+  const dash = ringkasan(scripts, rentangDash, today);
+  const chartDash = periode === 'hari' ? null : emberChart(scripts, rentangDash, today);
+  const sesiHariIni = periode === 'hari' ? jadwalHari(scripts, today, today) : [];
+  const namaDash = namaPeriode({ periode, geser: 0, kustom: rentangDash }) ?? '';
+  const bukaDash = () => nav.push('dashboard', { periode });
 
   const pct = questPct(scripts);
 
@@ -196,7 +228,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
 
 
         {/* Bento: Quest tinggi di kiri, Rekam + Streak numpuk di kanan, terus
-            Minggu ini ngebentang selebar dua-duanya di bawah. Kartu "segera
+            Dashboard ngebentang selebar dua-duanya di bawah. Kartu "segera
             hadir" yang lama ada di components/KartuSegera.tsx (FITUR.kartuSegera). */}
         <View style={styles.cardsRow}>
           <Tap style={styles.questWrap} onPress={() => nav.push('quest')}>
@@ -245,9 +277,12 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
                   <Text style={styles.rekamProduk} numberOfLines={2}>
                     {berikut ? berikut.produk : 'Belum ada script'}
                   </Text>
+                  {/* Karakter yang sama dengan layar Quest & onboarding (kru syuting
+                      lengkap). Karakter baca koran yang lama tetap ada di
+                      assets/mascots/news-char.webp, dipakai kartu News. */}
                   <View style={styles.rekamCharBox}>
                     <Image
-                      source={require('../assets/mascots/news-char.webp')}
+                      source={require('../assets/mascots/rekam-char.webp')}
                       style={styles.rekamChar}
                       contentFit="contain"
                       contentPosition="bottom"
@@ -274,34 +309,88 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
         {FITUR.kartuSegera ? (
           <KartuMasterClass />
         ) : (
-          // Rekap minggu ini: tiga angka yang sama kayak quest mingguan, biar
-          // kerasa gerak tanpa harus buka layar Quest.
-          <Tap
-            style={styles.minggu}
-            onPress={() => nav.select('calendar')}
-            accessibilityLabel={`Minggu ini: ${rekapMinggu.dibuat} script dibuat, ${rekapMinggu.direkam} direkam, ${rekapMinggu.terjadwal} terjadwal`}
-          >
-            <Text style={styles.mingguTitle}>Minggu ini</Text>
-            <View style={styles.mingguAngka}>
-              {(
-                [
-                  [rekapMinggu.dibuat, 'dibuat'],
-                  [rekapMinggu.direkam, 'direkam'],
-                  [rekapMinggu.terjadwal, 'terjadwal'],
-                ] as const
-              ).map(([n, label]) => (
-                <View key={label} style={styles.mingguKolom}>
-                  <Text style={styles.mingguNum}>{n}</Text>
-                  <Text style={styles.mingguLabel}>{label}</Text>
+          // Dashboard ringkas. Sengaja BUKAN satu tombol besar: VoiceOver nggak
+          // bisa masuk ke pilihan periode di dalam tombol. Jadi yang bisa
+          // diketuk buat buka layar penuhnya: tombol "Detail" dan area angka.
+          <View style={styles.dash}>
+            <View style={styles.dashKepala}>
+              <View style={styles.dashJudulBox}>
+                <Text style={styles.dashJudul} accessibilityRole="header">
+                  Dashboard
+                </Text>
+                <Text style={styles.dashSub} numberOfLines={1}>
+                  {labelRentang(rentangDash)}
+                </Text>
+              </View>
+              <Tap style={styles.dashBuka} onPress={bukaDash} accessibilityLabel="Buka dashboard lengkap">
+                <Text style={styles.dashBukaTeks}>Detail</Text>
+                <View style={styles.balik}>
+                  <StrokeIcon name="back" size={16} color={WARNA.aksen} strokeWidth={2.4} />
                 </View>
-              ))}
+              </Tap>
             </View>
-            <Image
-              source={require('../assets/mascots/master-char.webp')}
-              style={styles.mingguChar}
-              contentFit="contain"
-            />
-          </Tap>
+
+            <View style={styles.dashSegmen}>
+              <Segmen
+                kecil
+                judul="Periode dashboard"
+                opsi={PERIODE_RINGKAS}
+                nilai={periode}
+                onPilih={setPeriode}
+                label={(p) => LABEL_PERIODE[p]}
+              />
+            </View>
+
+            <Tap
+              style={styles.dashIsi}
+              onPress={bukaDash}
+              accessibilityLabel={`${namaDash}: ${dash.dibuat} script dibuat, ${dash.direkam} video direkam, ${dash.jadwal} jadwal syuting`}
+              accessibilityHint="Buka dashboard lengkap"
+            >
+              <View style={styles.dashAngka}>
+                {(
+                  [
+                    [dash.dibuat, 'dibuat', WARNA_SERI.dibuat],
+                    [dash.direkam, 'direkam', WARNA_SERI.direkam],
+                    [dash.jadwal, 'jadwal', null],
+                  ] as const
+                ).map(([n, label, warna]) => (
+                  <View key={label} style={styles.dashKolom}>
+                    <Text style={styles.dashNum}>{n}</Text>
+                    <View style={styles.dashLabelBaris}>
+                      {/* Kotak warna = legenda chart di bawahnya. "jadwal"
+                          nggak punya batang, jadi nggak dikasih kotak. */}
+                      {warna ? <View style={[styles.dashKotak, { backgroundColor: warna }]} /> : null}
+                      <Text style={styles.dashLabel}>{label}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.dashArea}>
+                {chartDash ? (
+                  <ChartBatang ember={chartDash.ember} tinggi={PLOT_DASH} kosong="Belum ada aktivitas" />
+                ) : sesiHariIni.length ? (
+                  <>
+                    {sesiHariIni.slice(0, MAKS_SESI).map(({ script, status }) => (
+                      <View key={script.id} style={styles.dashSesi}>
+                        <Text style={styles.dashJam}>{jamTampil(script)}</Text>
+                        <Text style={styles.dashProduk} numberOfLines={1}>
+                          {script.produk}
+                        </Text>
+                        <ChipStatus status={status} />
+                      </View>
+                    ))}
+                    {sesiHariIni.length > MAKS_SESI ? (
+                      <Text style={styles.dashLagi}>+{sesiHariIni.length - MAKS_SESI} jadwal lagi</Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.dashKosong}>Belum ada jadwal syuting hari ini</Text>
+                )}
+              </View>
+            </Tap>
+          </View>
         )}
       </ScrollView>
 
@@ -580,24 +669,36 @@ const styles = StyleSheet.create({
   rekamTitle: { fontFamily: FONT.extrabold, fontSize: 32, lineHeight: 34, color: '#17708a', letterSpacing: -0.8 },
   rekamProduk: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 19, color: '#0f4f57', marginTop: S.xs },
   rekamCharBox: { flex: 1, minHeight: 96, marginTop: 6, marginHorizontal: -16 },
+  /**
+   * Kakinya mendarat di tepi BAWAH kartu, bukan di dasar kotaknya: `bottom`
+   * minus = tinggi pil jadwal (22) + padding bawah kartu (12). Pilnya numpuk di
+   * atas kaki, sama kayak susunan kartu sebelumnya. Asetnya udah dipangkas
+   * pas badan (rekam-char.webp), jadi nggak ada ruang kosong yang mesti diakalin.
+   */
   rekamChar: {
     position: 'absolute',
-    left: -4,
-    right: -4,
-    bottom: -36,
-    height: 196,
-    transform: [{ scale: 0.85 }],
-    transformOrigin: 'bottom center',
+    left: 4,
+    right: 4,
+    top: 0,
+    bottom: -34,
   },
-  /** Jadwal script berikutnya, nempel di dasar kartu. */
+  /**
+   * Jadwal script berikutnya, nempel di dasar kartu. zIndex wajib: maskotnya
+   * `absolute` dan di web elemen absolute digambar DI ATAS saudara biasa —
+   * tanpa ini sepatunya nutupin pil.
+   */
   pil: {
+    position: 'relative',
+    zIndex: 1,
     alignSelf: 'center',
     maxWidth: '100%',
     fontFamily: FONT.bold,
     fontSize: 12,
     lineHeight: 16,
     color: '#1d5f66',
-    backgroundColor: 'rgba(255,255,255,.7)',
+    // .85, bukan .7: pilnya numpuk di atas kaki maskot, dan sepatu pink yang
+    // tembus pandang di belakang teks bikin pilnya kelihatan kotor.
+    backgroundColor: 'rgba(255,255,255,.85)',
     paddingHorizontal: S.sm + 2,
     paddingVertical: 3,
     borderRadius: RADIUS.pill,
@@ -630,43 +731,50 @@ const styles = StyleSheet.create({
   },
   streakLabel: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: WARNA.labelDiOren },
 
-  // Kartu lebar (slot Master Class lama): judul, tiga angka, ilustrasi.
-  minggu: {
-    alignItems: 'center',
+  /**
+   * Kartu lebar (slot Master Class lama). PUTIH, bukan pastel kayak kartu
+   * bento di atasnya: warna batang chart diuji cuma lolos kontras di atas putih
+   * — oren "direkam" jatuh ke 2.2:1 di biru muda. Datanya yang berwarna,
+   * kartunya diem.
+   */
+  dash: {
     marginTop: S.md,
     marginHorizontal: GUTTER,
-    paddingTop: S.xl + 2,
-    paddingBottom: S.xl,
-    paddingHorizontal: S.xl + 6,
-    backgroundColor: PALET.biruMuda,
+    padding: S.lg + 2,
+    backgroundColor: '#ffffff',
     borderRadius: CARD_RADIUS,
-    overflow: 'hidden',
-    boxShadow: '0 12px 24px -12px rgba(78,130,190,.42)',
+    boxShadow: SHADOW.md,
   },
-  mingguTitle: {
-    fontFamily: FONT.extrabold,
-    fontSize: 30,
-    lineHeight: 36,
-    color: '#1c5893',
-    letterSpacing: -0.6,
-    textAlign: 'center',
+  dashKepala: { flexDirection: 'row', alignItems: 'center', gap: S.md },
+  dashJudulBox: { flex: 1, minWidth: 0 },
+  dashJudul: { fontFamily: FONT.extrabold, fontSize: 24, lineHeight: 30, color: '#1c5893', letterSpacing: -0.5 },
+  dashSub: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.muted },
+  // Tombol teks, tapi area sentuhnya tetap 44pt.
+  dashBuka: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: TAP,
+    paddingLeft: S.md,
+    paddingRight: S.sm,
+    marginRight: -S.sm,
+    borderRadius: RADIUS.pill,
   },
-  mingguAngka: { flexDirection: 'row', alignSelf: 'stretch', marginTop: S.md },
-  mingguKolom: { flex: 1, alignItems: 'center' },
-  mingguNum: {
-    fontFamily: FONT.extrabold,
-    fontSize: 28,
-    lineHeight: 32,
-    color: '#1c5893',
-    fontVariant: ['tabular-nums'],
-  },
-  mingguLabel: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: '#2a6091' },
-  // Sama kayak ilustrasi Master Class: rasio dari lebar kartu, digeser dikit
-  // ke kanan karena isi gambarnya condong ke kiri.
-  mingguChar: {
-    alignSelf: 'stretch',
-    marginTop: S.lg,
-    aspectRatio: 700 / 410,
-    transform: [{ translateX: 12 }],
-  },
+  dashBukaTeks: { fontFamily: FONT.bold, fontSize: 14, color: WARNA.aksen },
+  dashSegmen: { marginTop: S.md },
+  dashIsi: { marginTop: S.lg },
+  dashAngka: { flexDirection: 'row' },
+  dashKolom: { flex: 1, alignItems: 'center' },
+  // Angka proporsional (bawaan font), bukan tabular: angka besar yang berdiri
+  // sendiri kelihatan renggang kalau tiap digitnya dipaksa selebar "0".
+  dashNum: { fontFamily: FONT.extrabold, fontSize: 28, lineHeight: 32, color: INK.title },
+  dashLabelBaris: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  dashKotak: { width: 9, height: 9, borderRadius: 2.5 },
+  dashLabel: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.body },
+  dashArea: { height: AREA_DASH, marginTop: S.lg, justifyContent: 'center' },
+  dashSesi: { flexDirection: 'row', alignItems: 'center', gap: S.md, height: 32 },
+  dashJam: { fontFamily: FONT.bold, fontSize: 14, color: INK.title, fontVariant: ['tabular-nums'] },
+  dashProduk: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
+  dashLagi: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.muted, marginTop: 2 },
+  dashKosong: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: INK.muted, textAlign: 'center' },
 });

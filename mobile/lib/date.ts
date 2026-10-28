@@ -57,6 +57,9 @@ export const monthGrid = (year: number, month: number) => {
 
 export const monthLabel = (year: number, month: number) => `${MONTHS[month]} ${year}`;
 
+/** "Okt" — singkatan 3 huruf yang sama dengan fmtShort/fmtLong. */
+export const monthShort = (month: number) => MONTHS[month].slice(0, 3);
+
 /** "5 May 2026" */
 export const fmtLong = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
 
