@@ -65,6 +65,7 @@ import {
   useStore,
   type Script,
 } from '../lib/store';
+import * as videoTools from '../modules/video-tools';
 import type { Nav } from '../navigation';
 import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
 
@@ -904,16 +905,33 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     }
   };
 
-  const simpan = async (uri: string, trim: Trim) => {
+  const simpan = async (uri: string, trim: Trim, dipotong: boolean) => {
     if (!script) return;
     setMenyimpan(true);
     setError(null);
+    // Development build iOS punya modul potong: filenya dipotong BENERAN
+    // sebelum masuk Galeri, jadi yang di-upload ke TikTok udah bersih. Expo Go
+    // nggak punya — jatuh ke cara lama: file utuh, titik potongnya dicatat dan
+    // dipakai waktu diputer di app.
+    let file = uri;
+    let potongFisik = false;
+    if (dipotong && videoTools.tersedia) {
+      try {
+        file = await videoTools.potong(uri, trim.start, trim.end);
+        potongFisik = true;
+      } catch (e) {
+        // Gagal motong ≠ gagal nyimpen. Take-nya tetap diselamatkan utuh.
+        console.warn('Gagal motong video:', e);
+      }
+    }
     // Tandai selesai duluan: videonya udah ada walau nyimpen ke galeri gagal.
     updateScript(script.id, {
       shot: true,
-      videoUri: uri,
-      trimStart: trim.start > 0.05 ? trim.start : undefined,
-      trimEnd: trim.end,
+      videoUri: file,
+      // File yang udah kepotong nggak butuh titik potong lagi — kalau dicatat,
+      // pemutar bakal motong DUA kali.
+      trimStart: !potongFisik && trim.start > 0.05 ? trim.start : undefined,
+      trimEnd: potongFisik ? undefined : trim.end,
     });
     setJumlahRekaman((n) => n + 1);
     try {
@@ -932,7 +950,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       // Untungnya penggantinya justru yang kita butuh: dia BALIKIN id asset-nya.
       // Id itu yang bikin videonya bisa dibuka lagi nanti dari dalam app, tanpa
       // app nyimpen salinan kedua.
-      const asset = await MediaLibrary.Asset.create(uri);
+      const asset = await MediaLibrary.Asset.create(file);
       updateScript(script.id, { assetId: asset.id });
       setSaved(true);
       getarSukses();
@@ -1635,7 +1653,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             setPending(null);
             setError(null);
           }}
-          onSave={(trim) => simpan(pending, trim)}
+          onSave={(trim, dipotong) => simpan(pending, trim, dipotong)}
         />
       ) : null}
     </View>

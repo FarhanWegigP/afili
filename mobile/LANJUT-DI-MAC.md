@@ -6,6 +6,12 @@ Catatan buat kamu-yang-nanti.
 > Yang nge-blok itu **akun Apple Developer**, BUKAN MacBook. `eas build` bisa
 > ngompilasi di cloud dari Windows. Lihat "Langkahnya: dua jalur" di bawah.
 
+> **Status 2026-10-28 (pindah ke MacBook):** SDK 58, `expo-dev-client` +
+> `eas.json` udah kepasang, dan modul `modules/video-tools` (potong + sambung)
+> udah jadi — logikanya dites jalan di Mac pakai video beneran. Fitur 2 udah
+> nyantol. Yang belum: build pertama di iPhone (nunggu Xcode), fitur 1, 3, 4, 5.
+> Build lokal: `npm run ios:device`.
+
 Ada lima hal yang mentok di Expo Go, dan **semuanya mentok di satu hal yang
 sama**: nggak ada tempat buat naruh modul native. Semuanya kebuka sekali kamu
 punya development build.
@@ -208,9 +214,14 @@ mobile/
 
 ---
 
-## Yang perlu dibikin
+## Yang perlu dibikin — ✅ udah jadi
 
-Satu Expo Module lokal, kira-kira 100 baris Swift, dengan dua fungsi:
+Satu Expo Module lokal di `modules/video-tools`. Logika AVFoundation-nya di
+`ios/VideoTools.swift` (sengaja tanpa import Expo, jadi bisa dites tanpa
+Xcode: `swiftc -typecheck ios/VideoTools.swift`), lapisan Expo-nya tipis di
+`ios/VideoToolsModule.swift`. Dari JS: `import * as videoTools from
+'../modules/video-tools'` — cek `videoTools.tersedia` dulu, karena di Expo Go /
+Android modulnya nggak ada. Dua fungsi:
 
 ```ts
 // Potong satu file jadi rentang [mulai, selesai] detik.
@@ -226,7 +237,15 @@ mutunya nggak turun sama sekali.
 
 ## Tempat nyantolnya di kode sekarang
 
-### Fitur 2 — trim beneran
+### Fitur 2 — trim beneran ✅ (nunggu dites di iPhone)
+
+Udah nyantol di `simpan()`: kalau modulnya ada dan user motong, file dipotong
+dulu baru masuk Galeri, dan `trimStart`/`trimEnd` nggak dicatat (biar nggak
+kepotong dua kali). Kalau modulnya nggak ada atau motongnya gagal, jatuh ke
+cara lama. Dua field itu SENGAJA dipertahanin: masih dipakai jalur cadangan
+Expo Go/Android, dan udah ada kolomnya di tabel `script` Supabase.
+
+Catatan asli sebelum dikerjain:
 
 [`screens/RecordScreen.tsx`](screens/RecordScreen.tsx), fungsi `simpan()`:
 

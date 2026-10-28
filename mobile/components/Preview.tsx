@@ -1,14 +1,11 @@
 /**
  * Preview hasil rekaman + pilih potongan (trim).
  *
- * PENTING soal "cut": memotong FILE video butuh encoder native (AVFoundation /
- * FFmpeg) yang nggak ada di Expo Go. Yang bisa dilakukan tanpa itu ada dua, dan
- * dua-duanya dipakai di sini:
- *   1. Potong saat REKAM — durasi yang dipilih jadi maxDuration, jadi filenya
- *      memang berhenti pas di detik itu. Ini potongan sungguhan.
- *   2. Potong SETELAH rekam — titik masuk/keluar disimpan di script dan dipakai
- *      pas diputar. Filenya sendiri belum dipotong sampai ada dev build dengan
- *      modul trim native.
+ * Soal "cut": memotong FILE video butuh AVFoundation — modul lokal
+ * `modules/video-tools`, cuma ada di development build iOS. Di sana potongan
+ * yang dipilih di sini beneran motong filenya sebelum masuk Galeri (lihat
+ * `simpan()` di RecordScreen). Di Expo Go / Android modulnya nggak ada, jadi
+ * titik masuk/keluarnya cuma dicatat di script dan dipakai pas diputar.
  */
 import { useEvent } from 'expo';
 import { Image } from 'expo-image';
@@ -19,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Tap from './Tap';
 import { StrokeIcon } from './icons';
+import * as videoTools from '../modules/video-tools';
 import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
 
 const HANDLE = 22;
@@ -52,7 +50,8 @@ export default function Preview({
   busy?: boolean;
   error?: string | null;
   onRetake: () => void;
-  onSave: (trim: Trim) => void;
+  /** `dipotong` = user beneran ngegeser pegangan, bukan nyimpen utuh. */
+  onSave: (trim: Trim, dipotong: boolean) => void;
 }) {
   const insets = useSafeAreaInsets();
 
@@ -296,7 +295,9 @@ export default function Preview({
 
         <Text style={styles.hint}>
           {dipotong
-            ? 'Video di Galeri tetap utuh'
+            ? videoTools.tersedia
+              ? 'Bagian yang gelap dibuang waktu disimpan'
+              : 'Video di Galeri tetap utuh'
             : 'Geser pegangan buat motong'}
         </Text>
 
@@ -307,7 +308,7 @@ export default function Preview({
           <Tap
             style={[styles.primary, busy && styles.primaryBusy]}
             disabled={busy || !dur}
-            onPress={() => onSave({ start: trim.start, end })}
+            onPress={() => onSave({ start: trim.start, end }, dipotong)}
           >
             {busy ? <ActivityIndicator color="#fff" /> : null}
             <Text style={styles.primaryText}>Simpan</Text>
