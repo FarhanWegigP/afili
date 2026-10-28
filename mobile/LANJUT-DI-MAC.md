@@ -286,15 +286,16 @@ Nunggu 1 & 2 jalan. Sesudah itu tinggal: simpan beberapa rentang "yang disimpan"
 
 ## Catatan tambahan dari evaluasi trim
 
-Selain nggak motong file, UI trim yang sekarang punya dua masalah yang **bisa
-dibenerin sekarang juga**, nggak usah nunggu build native:
+Selain nggak motong file, UI trim dulu punya dua masalah yang nggak butuh
+build native. **Dua-duanya udah beres** (SDK 58) — dicatat biar nggak dikerjain dua kali:
 
-1. **Pegangannya lari sendiri.** [`components/Preview.tsx`](components/Preview.tsx)
+1. ✅ **Pegangannya lari sendiri.** [`components/Preview.tsx`](components/Preview.tsx)
    baca titik awal dari `trimRef.current` yang disegerin tiap render, sementara
    `g.dx` itu jarak kumulatif — jadi kejumlah dua kali tiap event. Geser 60px
    hasilnya 21 detik, harusnya 6. Fixnya: catat titik awal sekali di
    `onPanResponderGrant`, jangan dibaca ulang pas gerak.
 
-2. **Garis waktunya kosong** — nggak ada gambar videonya, jadi motongnya buta.
+2. ✅ **Garis waktunya kosong** — nggak ada gambar videonya, jadi motongnya buta.
    `expo-video` punya `generateThumbnailsAsync()`, jadi filmstrip bisa dibikin
-   **tanpa dependency baru**.
+   **tanpa dependency baru**. Sekarang ada filmstrip, dan videonya berhenti di
+   frame titik potong selama pegangan digeser.

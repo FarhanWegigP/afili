@@ -11,7 +11,8 @@
  *      modul trim native.
  */
 import { useEvent } from 'expo';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { Image } from 'expo-image';
+import { useVideoPlayer, VideoView, type VideoThumbnail } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +22,10 @@ import { StrokeIcon } from './icons';
 import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
 
 const HANDLE = 22;
+/** Tinggi track — sekaligus tinggi filmstrip & area sentuh pegangan. */
+const TRACK_H = 44;
+/** Lebar kira-kira satu frame filmstrip. Video tegak 9:16 setinggi track ≈ 25pt. */
+const FRAME_W = 28;
 /**
  * Potongan terpendek yang masuk akal. 0.1 detik = satu-dua frame, dan itu
  * memang tujuannya: buang potongan sekecil mungkin, bukan bikin videonya pendek.
@@ -92,29 +97,59 @@ export default function Preview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTime, end, dur, trim.start]);
 
+  // Filmstrip di belakang track. Tanpa gambar, motongnya buta: yang keliatan
+  // cuma garis, nggak ketauan di detik mana lagi ngomong apa.
+  const [frames, setFrames] = useState<VideoThumbnail[]>([]);
+  useEffect(() => {
+    if (!dur || !trackW) return;
+    let batal = false;
+    const n = Math.max(1, Math.ceil(trackW / FRAME_W));
+    // Diambil di TENGAH tiap irisan, bukan di ujungnya — frame 0 sering masih
+    // gelap (kamera baru nyala) dan frame terakhir bisa lewat dari durasi.
+    const times = Array.from({ length: n }, (_, i) => ((i + 0.5) * dur) / n);
+    player
+      .generateThumbnailsAsync(times, { maxHeight: TRACK_H * 2 })
+      .then((t) => {
+        if (!batal) setFrames(t);
+      })
+      // Gagal = balik ke track polos. Motongnya tetap jalan, cuma tanpa gambar.
+      .catch(() => {});
+    return () => {
+      batal = true;
+    };
+  }, [dur, trackW, player]);
+
+  // Posisi pegangan waktu jari MULAI nempel. `g.dx` itu jarak TOTAL sejak
+  // nempel, jadi dasarnya harus dibekuin sekali di sini. Dulu dibaca ulang dari
+  // trimRef tiap gerakan — yang udah ikut geser — jadi jaraknya kejumlah
+  // berkali-kali: geser 60px jadi 21 detik, harusnya 6.
+  const asal = useRef<Trim>({ start: 0, end: 0 });
+
   const drag = (which: 'start' | 'end') =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        asal.current = trimRef.current;
+        // Diam selama digeser: frame yang keliatan = persis titik potongnya.
+        player.pause();
+      },
       onPanResponderMove: (_, g) => {
         if (!perSec) return;
-        const base = which === 'start' ? trimRef.current.start : trimRef.current.end;
-        const raw = base + g.dx / perSec;
-        setTrim((t) => {
-          const e = t.end || dur;
-          return which === 'start'
-            ? { start: Math.min(Math.max(0, raw), e - MIN_LEN), end: e }
-            : { start: t.start, end: Math.max(Math.min(dur, raw), t.start + MIN_LEN) };
-        });
+        const a = asal.current;
+        const raw = (which === 'start' ? a.start : a.end) + g.dx / perSec;
+        const t =
+          which === 'start'
+            ? Math.min(Math.max(0, raw), a.end - MIN_LEN)
+            : Math.max(Math.min(dur, raw), a.start + MIN_LEN);
+        setTrim((p) => (which === 'start' ? { start: t, end: p.end || dur } : { start: p.start, end: t }));
+        seekTo(t);
       },
-      onPanResponderRelease: () => {
-        // `trimRef.current` udah disegerin tiap render — JANGAN ditimpa dari
-        // `trim` di sini. Responder ini dibikin lewat useMemo([perSec, dur]),
-        // jadi `trim` yang keliatan dari dalam sini itu nilai waktu memo dibikin
-        // (biasanya {0,0}), bukan yang barusan digeser. Nimpa dari situ bikin
-        // pemutarnya lompat ke titik awal yang lama.
-        seekTo(trimRef.current.start);
-      },
+      // Baca dari trimRef, bukan `trim`: responder ini dibikin lewat
+      // useMemo([perSec, dur]), jadi `trim` dari dalam sini itu nilai basi
+      // waktu memo dibikin (biasanya {0,0}).
+      onPanResponderRelease: () => seekTo(trimRef.current.start),
+      onPanResponderTerminate: () => seekTo(trimRef.current.start),
     });
 
   const startPan = useMemo(() => drag('start'), [perSec, dur]);
@@ -188,16 +223,41 @@ export default function Preview({
 
         {/* Track trim */}
         <View style={styles.track} onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}>
-          <View style={styles.trackBase} />
+          {frames.length ? (
+            <View style={styles.strip}>
+              {frames.map((f, i) => (
+                <Image key={i} source={f} style={styles.frame} contentFit="cover" />
+              ))}
+            </View>
+          ) : (
+            <View style={styles.trackBase} />
+          )}
           {perSec ? (
             <>
+              {frames.length ? (
+                <>
+                  {/* Bagian yang kebuang digelapin, yang disimpen dibingkai. */}
+                  <View style={[styles.dim, { left: 0, width: trim.start * perSec }]} />
+                  <View style={[styles.dim, { left: end * perSec, right: 0 }]} />
+                  <View
+                    style={[styles.frameSel, { left: trim.start * perSec, width: Math.max(2, len * perSec) }]}
+                  />
+                </>
+              ) : (
+                <View
+                  style={[
+                    styles.trackSel,
+                    { left: trim.start * perSec, width: Math.max(2, len * perSec) },
+                  ]}
+                />
+              )}
               <View
                 style={[
-                  styles.trackSel,
-                  { left: trim.start * perSec, width: Math.max(2, len * perSec) },
+                  styles.playhead,
+                  frames.length ? styles.playheadFull : null,
+                  { left: Math.min(trackW, currentTime * perSec) },
                 ]}
               />
-              <View style={[styles.playhead, { left: Math.min(trackW, currentTime * perSec) }]} />
               <View
                 style={[styles.handle, { left: trim.start * perSec - HANDLE / 2 }]}
                 {...startPan.panHandlers}
@@ -357,8 +417,25 @@ const styles = StyleSheet.create({
   time: { fontFamily: FONT.bold, fontSize: 12.5, color: '#fff', fontVariant: ['tabular-nums'] },
   timeCut: { color: '#8fd0ff' },
 
-  track: { height: 44, justifyContent: 'center' },
+  track: { height: TRACK_H, justifyContent: 'center' },
   trackBase: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.22)' },
+  strip: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,.08)',
+  },
+  frame: { flex: 1, height: '100%' },
+  dim: { position: 'absolute', top: 0, bottom: 0, backgroundColor: 'rgba(11,13,16,.62)' },
+  frameSel: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    borderWidth: 2,
+    borderRadius: 8,
+    borderColor: '#54abf2',
+  },
   trackSel: {
     position: 'absolute',
     height: 6,
@@ -372,10 +449,11 @@ const styles = StyleSheet.create({
     borderRadius: 1,
     backgroundColor: '#fff',
   },
+  playheadFull: { height: TRACK_H },
   handle: {
     position: 'absolute',
     width: HANDLE,
-    height: 44,
+    height: TRACK_H,
     alignItems: 'center',
     justifyContent: 'center',
   },
