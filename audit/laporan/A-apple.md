@@ -243,3 +243,100 @@ Sumber: `app.json` plugins → hasil prebuild `ios/Affili/Info.plist` (folder `i
 - `components/KartuSegera.tsx` (News, PRO PLAN, Master Class, label "SEGERA HADIR") hanya dirender kalau `FITUR.kartuSegera` (`lib/config.ts:82-83`, `screens/HomeScreen.tsx:256-260, 309-310`) = env `EXPO_PUBLIC_KARTU_SEGERA === '1'`. Pastikan nggak di-set di EAS production. Lebih aman lagi: hapus import-nya dari Home sebelum submit, supaya nggak ada kemungkinan bocor.
 - Tetap **FAIL**: teks "paket Pro rilis" di Quest (2.4) dan label "Segera" di Akun kalau env kosong (2.6).
 - Jalan pintas dev `lib/devJalan.ts` dijaga `__DEV__` (`App.tsx:350-352`). PASS.
+
+### 2.12 Sign in with Apple & 4.8 — **PASS**
+- Tombol native `AppleAuthenticationButton` (gaya BLACK, judul SIGN_IN/SIGN_UP diatur sistem), **di atas** Google, tinggi sama 52pt (`screens/LoginScreen.tsx:337-359`, styles `:625-627`), corner radius 26 (kapsul, diizinkan HIG), lebar penuh (> 140pt), tanpa perlu scroll setelah "atau". Meminta scope nama + email; email bisa disembunyikan (Hide My Email) karena native.
+- Teks persetujuan untuk Apple/Google ada di `:363-366`.
+- NICE: pastikan tombol Apple tetap kelihatan tanpa scroll di iPhone SE (layar 4,7") walau form email ada di atasnya. Kalau nggak, pindahkan tombol sosial ke atas form. HIG: "avoid making people scroll to see the button".
+
+### 2.13 Mode tamu — **PASS** (5.1.1(v)) dengan catatan
+- "Lewati" (`screens/LoginScreen.tsx:205`) → akun lokal. Script cuma di HP, nggak disinkron. Fitur inti (tulis manual, kalender, rekam, quest) jalan.
+- AI untuk tamu tetap lewat akun anonim server dengan batas 60 panggilan/hari (`supabase/functions/llm/index.ts:38-40`). Pesan kuota jelas (`lib/llm.ts:148-152`). Consent di 2.2 **wajib** juga buat tamu.
+- Pastikan **Anonymous Sign-Ins aktif di Supabase production**. Kalau nggak, tamu (dan reviewer yang mencet "Lewati") dapat "Bikin pakai AI butuh akun dulu" (`lib/llm.ts:101-103`), dan itu bisa dianggap fitur rusak (2.1).
+- Di Akun tamu ada ajakan daftar (`AkunScreen.tsx:305-308`), nggak memaksa. PASS.
+
+### 2.14 Lupa password — **RISK, SHOULD FIX**
+- `screens/LoginScreen.tsx:170-177, 277-278` → `lupaPassword` (`lib/auth.ts:172-185`) pakai `redirectTo: Linking.createURL('reset-password')` = `affili://reset-password`. Link dibuka → `bukaLinkReset` (`:200-221`) → layar password baru (`App.tsx` `pulih`). Validasi email kosong ada. Pesan errornya ramah.
+- **Buntu 1:** kalau email dibuka di laptop/PC, `affili://` nggak bisa dibuka sama sekali (halaman error browser). Dibuka di HP lain → error PKCE (pesannya sudah menjelaskan).
+  **Fix:** `redirectTo` ke halaman https (mis. `https://farhanwegigp.github.io/afili/reset.html`). Halaman itu meneruskan `?code=` ke `affili://reset-password?code=…` dan menampilkan: *"Buka link ini dari HP yang ada app Affili-nya. Kalau app-nya nggak kebuka, balik ke Affili dan minta link baru dari layar Masuk."*
+- **Buntu 2:** pastikan `affili://reset-password` (dan URL https-nya) ada di **Redirect URLs** Supabase production. Kalau nggak ada, link jatuh ke Site URL `localhost`.
+- Toast konfirmasi cuma 2,4 detik (`LoginScreen.tsx:470-478`). NICE: pakai `Alert` seperti `AkunScreen.tsx:175` ("Cek email kamu…").
+
+### 2.15 Kebijakan privasi — **RISK, SHOULD FIX** (5.1.1(i))
+- Sudah bagus: OpenAI, lokasi server, retensi, cara hapus (`legal/kebijakan-privasi.html:33,54,60-63`).
+- Kurang: **Sign in with Apple** sama sekali nggak disebut (cuma Google di `:33,55`). Akun anonim untuk tamu yang pakai AI juga nggak disebut. Belum ada cara **mencabut consent AI** (Akun → Privasi & AI).
+- **Fix (teks):** tambahkan baris tabel *"Kalau masuk pakai Apple, kami menerima email (bisa berupa alamat relay Apple) dan nama dari Apple ID-mu."* Di daftar pihak ketiga: *"**Apple**: hanya kalau kamu memilih masuk dengan Apple."* Di bagian AI: *"Kamu bisa mencabut izin pengiriman ke AI kapan saja di Akun → Privasi & AI."*
+
+### 2.16 Privacy manifest & App Privacy label — **SHOULD**
+- `ios/Affili/PrivacyInfo.xcprivacy` punya `NSPrivacyCollectedDataTypes` kosong. Label "App Privacy" di ASC harus jujur: Contact Info (Email, Name) untuk App Functionality, User Content (Other User Content: input produk/catatan/script) untuk App Functionality dan dikirim ke pihak ketiga (OpenAI), Identifiers (User ID). Semuanya "Not used for tracking".
+- Tambahkan juga ke privacy manifest via `app.json` → `ios.privacyManifests.NSPrivacyCollectedDataTypes`.
+
+### 2.17 Galeri: izin baca penuh untuk memilih foto — **SHOULD** (5.1.1(iv), HIG "request only when needed")
+- `lib/image.ts:76` memanggil `requestMediaLibraryPermissionsAsync()` sebelum `launchImageLibraryAsync`. Di iOS 14+ picker (PHPicker) **nggak butuh izin** sama sekali.
+- **Fix:** hapus permintaan izin di `pilihDariGaleri` untuk iOS. Izin baca cukup diminta di `lib/video.ts:34` saat muter ulang video (sudah in-context).
+
+### 2.18 4.2 Minimum Functionality & 4.0 Design — **PASS**
+- Fitur asli dan banyak: generator script, kalender + sinkron Kalender iOS, teleprompter + kamera, quest/streak, dashboard. Bukan web wrapper.
+- `supportsTablet: false` (`app.json:13`), jadi reviewer iPad menjalankan mode kompatibel iPhone. Pastikan layout nggak rusak di sana.
+- Teks onboarding berupa gambar (`assets/onboarding/text*.webp`). NICE: kasih `accessibilityLabel` biar VoiceOver bisa baca.
+
+### 2.19 2.1 App Completeness — catatan proses
+- Siapkan **akun demo** (email+password) di Review Notes. Login Apple/Google nggak bisa dipakai reviewer dengan akunmu.
+- Pastikan edge function `llm` & `hapus-akun` aktif dan kuota OpenAI cukup saat review (`supabase/functions/llm/index.ts:188-194` mengembalikan error kalau billing habis).
+- Review Notes: jelaskan consent AI, tombol lapor, mode tamu, dan lokasi hapus akun.
+
+---
+
+## 3. Daftar prioritas
+
+### MUST FIX (risiko reject)
+1. **Ganti ikon app & splash template Expo**: `assets/icon.png` (`app.json:8`), `assets/splash-icon.png`, tambah plugin `expo-splash-screen`. (2.1, 2.3.8, 4.1(c))
+2. **Sheet consent AI sebelum panggilan pertama ke OpenAI** + saklar cabut di Akun + teks kecil di bawah CTA: `screens/CreateScriptScreen.tsx:252` (sebelum `:268-269`), `screens/AkunScreen.tsx:372`. Berlaku juga untuk tamu (`lib/llm.ts:92-108`). (5.1.2(i))
+3. **Tombol "Laporkan hasil" di kartu script AI + moderasi di edge function `llm`** + pasal di S&K: `screens/CreateScriptScreen.tsx:780-870`, `supabase/functions/llm/index.ts`, tabel `laporan`. (1.2 sejak 16 Okt 2026)
+4. **Hapus janji "dituker pas paket Pro rilis" / kupon**: `screens/QuestScreen.tsx:155, 163-165, 192`. (2.1, 2.3.1, 3.1.1)
+5. **Cabut token Sign in with Apple saat hapus akun**: `lib/auth.ts:423-430`, `supabase/functions/hapus-akun/index.ts:42-57`. (5.1.1(v) + halaman Account deletion)
+6. **Pastikan env EAS production berisi URL privasi/S&K/support** dan `EXPO_PUBLIC_KARTU_SEGERA` kosong, atau hard-code fallback: `lib/config.ts:70-73, 82-83`. Kalau nggak, muncul "Segera" (`AkunScreen.tsx:126`) dan nggak ada link privasi (`LoginScreen.tsx:384-391`). (5.1.1(i), 2.1)
+
+### SHOULD FIX
+7. Purpose string foto yang menyesatkan dan kamera yang nggak lengkap: `app.json:47, 55-56, 63` (teks usulan ada di §2.7).
+8. String Reminders: isi `remindersPermission` versi Indonesia yang jujur di `app.json:66-71`.
+9. Izin notifikasi in-context, bukan otomatis: `App.tsx:322-327`, `lib/notify.ts:121-127`.
+10. Gerbang izin rekam saat mic ditolak permanen: `screens/RecordScreen.tsx:789`.
+11. Kebijakan privasi: tambah Apple, akun anonim, dan cara cabut consent AI: `legal/kebijakan-privasi.html:33, 54-55`.
+12. Picker galeri tanpa minta izin penuh: `lib/image.ts:75-78`.
+13. Lupa password: redirect https + Redirect URLs Supabase: `lib/auth.ts:180-184`.
+14. Privacy manifest & label App Privacy di ASC: `ios/Affili/PrivacyInfo.xcprivacy` (via `app.json`).
+15. Pastikan Anonymous Sign-In Supabase aktif + akun demo di Review Notes.
+
+### NICE
+16. Ganti "Kasih izin" jadi "Lanjut" (`RecordScreen.tsx:798`).
+17. Override/hilangkan `NSLocalNetworkUsageDescription` Expo Dev Launcher dari build production.
+18. `accessibilityLabel` untuk gambar teks onboarding.
+19. Pastikan tombol Apple kelihatan tanpa scroll di iPhone SE; toast reset password diganti Alert.
+20. Metadata ASC: jangan pakai "TikTok" di nama/subjudul/keyword/screenshot (2.3.7, 5.2.1).
+
+---
+
+## Sources
+- App Review Guidelines (current): https://developer.apple.com/app-store/review/guidelines/
+- Apple news, Nov 2025 update: https://developer.apple.com/news/?id=ey6d8onl
+- Apple news, NCII & bait-and-switch (Okt 2026): https://developer.apple.com/news?id=vvzx6cul
+- 9to5Mac, Okt 2026 rules: https://9to5mac.com/2026/10/16/apples-new-app-store-rules-crack-down-on-ai-nudification-and-bait-and-switch-apps/
+- MacRumors, Juni 2026 update: https://macrumors.com/2026/06/09/app-store-guidelines-low-quality-apps/
+- 9to5Mac, Juni 2026: https://9to5mac.com/2026/06/09/apple-tightens-app-review-guidelines/
+- TechCrunch, 5.1.2(i) AI (Nov 2025): https://techcrunch.com/2025/11/13/apples-new-app-review-guidelines-clamp-down-on-apps-sharing-personal-data-with-third-party-ai
+- Forum Apple, penolakan 5.1.2(i) AI: https://developer.apple.com/forums/thread/815109
+- Forum Apple, consent AI app anak: https://developer.apple.com/forums/thread/815715
+- DEV Community, pola consent 5.1.2(i): https://dev.to/arshtechpro/apples-guideline-512i-the-ai-data-sharing-rule-that-will-impact-every-ios-developer-1b0p
+- Product Hunt, "Your 'we use AI' line is now a consent screen": https://www.producthunt.com/p/murror/your-we-use-ai-line-is-now-a-consent-screen-apple-s-rule-5-1-2-i-has-been-live-since-november
+- Offering account deletion in your app: https://developer.apple.com/support/offering-account-deletion-in-your-app/
+- TN3194, account deletion & revoking SIWA tokens: https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple
+- SIWA REST API, revoke tokens: https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens
+- HIG, Sign in with Apple: https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple (diambil via `/tutorials/data/design/human-interface-guidelines/sign-in-with-apple.json`)
+- HIG, Onboarding: https://developer.apple.com/design/human-interface-guidelines/onboarding
+- HIG, Privacy: https://developer.apple.com/design/human-interface-guidelines/privacy
+- Expo SDK 58 Calendar: https://docs.expo.dev/versions/v58.0.0/sdk/calendar/
+- ITMS-90683 di Expo/React Native (latar belakang): https://vp0.com/blogs/react-native-expo-missing-purpose-string-rejection-fix/
+- Kebijakan privasi Affili (live): https://farhanwegigp.github.io/afili/kebijakan-privasi.html
+- S&K Affili (live): https://farhanwegigp.github.io/afili/syarat-ketentuan.html
+- Source lokal yang diperiksa: `node_modules/expo-calendar/plugin/build/withCalendar.js`, `node_modules/@expo/config-plugins/build/ios/Permissions.js:43-45`

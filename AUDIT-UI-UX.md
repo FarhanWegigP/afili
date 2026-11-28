@@ -143,12 +143,29 @@ Tiap kerusakan: screenshot, perbaikan, screenshot sesudah.
 
 ---
 
-## 8. Hasil kepatuhan Apple
-_(diisi selama audit)_
+## 8. Hasil kepatuhan Apple (dari laporan A, lengkapnya di audit/laporan/A-apple.md)
+
+**Status 29 Nov:** riset dan screenshot before selesai, perbaikan baru 1 (Reminders).
+
+MUST FIX (risiko reject), belum dikerjakan kecuali yang ditandai:
+1. ❌ Ikon app dan splash masih gambar template Expo (`mobile/assets/icon.png`, `splash-icon.png`). Perlu logo asli.
+2. ⏳ Belum ada izin sebelum data dikirim ke OpenAI. Komponen `components/IzinAI.tsx` sudah jadi tapi belum dipasang. Masih perlu: pasang di CreateScriptScreen.generate, saklar cabut di Akun, dan copy foto (foto TIDAK dikirim).
+3. ❌ Belum ada tombol "Laporkan" untuk hasil AI (guideline 1.2).
+4. ❌ Quest menjanjikan kupon "pas paket Pro rilis" (`QuestScreen.tsx:192`).
+5. ❌ Hapus akun belum mencabut token Sign in with Apple (`supabase/functions/hapus-akun`). Butuh kunci .p8 Apple dari user.
+6. ❌ Link privasi/syarat/support kosong kalau env EAS kosong, lalu Akun menampilkan "Segera". Kasih fallback URL di `lib/config.ts`.
+7. ❌ Izin notifikasi muncul tiba-tiba tanpa konteks (lihat shots/before 10–15). Mestinya ditanya saat user menyalakan pengingat.
+8. ✅ Izin Reminders bawaan Inggris dihapus (commit f8f189e).
+
+Urutan kerja berikutnya: poin 2 → 7 → 4 → 6 → 3 → copy (laporan D) → gerak (laporan B) → visual (C, sebagian) → screenshot after.
 
 ## 9. Log perubahan
 | # | Commit | Area | Ringkas | Besar? |
 |---|--------|------|---------|--------|
+| 1 | f8f189e | Apple 5.1.1 | Hapus izin Reminders yang tidak dipakai | – |
+| 2 | ce266ef | Alat | Jalan pintas dev + skrip screenshot + IzinAI (belum dipasang) | – |
+| 3 | 410c70b, 265a0e6 | Laporan | Laporan B (gerak), E (referensi), F (library) | – |
+| 4 | ff89a8d | Screenshot | before, 22 layar | – |
 
 ## 10. Referensi
 - Apple, Updated App Review Guidelines (AI pihak ketiga, 5.1.2(i)): https://developer.apple.com/news/?id=ey6d8onl
