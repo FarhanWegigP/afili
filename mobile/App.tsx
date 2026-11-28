@@ -352,6 +352,28 @@ export default function App() {
     [],
   );
 
+  // Jalan pintas screenshot/uji tampilan. Cuma ada di DEV — lihat lib/devJalan.ts.
+  useEffect(() => {
+    if (!__DEV__) return;
+    const { jalanDev } = require('./lib/devJalan') as typeof import('./lib/devJalan');
+    const aksi = { pintu: setPintu, select: actions.select, push: actions.push };
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      jalanDev(url, aksi).catch((e) => console.warn('dev', e));
+    });
+    // Simulator tanpa jendela nggak bisa mencet dialog "Open in Affili?", jadi
+    // perintahnya juga bisa diambil dari server kecil di Mac (port 8099).
+    const t = setInterval(() => {
+      fetch('http://localhost:8099/cmd')
+        .then((r) => (r.status === 200 ? r.text() : ''))
+        .then((cmd) => (cmd ? jalanDev(`affili://dev/${cmd}`, aksi) : false))
+        .catch(() => {});
+    }, 500);
+    return () => {
+      sub.remove();
+      clearInterval(t);
+    };
+  }, [actions]);
+
   /** Balik ke Home dari layar tab: tumpukannya nggak berubah panjang, tapi ini
    *  MUNDUR — makanya nggak lewat `select` yang arahnya nol. */
   const keHome = useMemo(

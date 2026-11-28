@@ -37,3 +37,6 @@ Thumbs.db
 
 # Supabase CLI (lokal)
 supabase/.temp/
+audit/tools/*.log
+audit/tools/.venv/
+audit/laporan/tmp/
