@@ -66,7 +66,8 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Affili nyimpen jadwal shooting kamu ke kalender HP biar nggak kelewat."
+          "calendarPermission": "Affili nyimpen jadwal shooting kamu ke kalender HP biar nggak kelewat.",
+          "remindersPermission": false
         }
       ],
       "expo-video",
