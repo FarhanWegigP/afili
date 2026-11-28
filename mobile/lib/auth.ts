@@ -5,6 +5,8 @@
  * Layar nggak perlu tau yang mana yang lagi jalan.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
@@ -25,8 +27,12 @@ export type User = {
   /** true = akun lokal, belum kesambung ke Supabase */
   local: boolean;
   /** Masuk lewat apa. Ditampilin di layar Akun; ganti password cuma buat 'email'. */
-  penyedia?: 'google' | 'email' | 'lokal';
+  penyedia?: 'google' | 'apple' | 'email' | 'lokal';
 };
+
+/** Penyedia dari metadata Supabase. Yang nggak dikenal dianggap email. */
+const penyediaDari = (p: unknown): User['penyedia'] =>
+  p === 'google' ? 'google' : p === 'apple' ? 'apple' : 'email';
 
 type State = {
   ready: boolean;
@@ -69,7 +75,7 @@ export function loadAuth() {
             email: s.user.email,
             name: displayName(s.user.email, s.user.user_metadata),
             local: false,
-            penyedia: s.user.app_metadata?.provider === 'google' ? 'google' : 'email',
+            penyedia: penyediaDari(s.user.app_metadata?.provider),
           };
           set({ ready: true, user: u });
           await persist(u);
@@ -269,6 +275,67 @@ export async function signInWithGoogle(): Promise<User | null> {
     name: displayName(email, su.user_metadata),
     local: false,
     penyedia: 'google',
+  };
+  return masukRemote(u);
+}
+
+/** Sign in with Apple cuma ada di iOS 13+ dan di dev/production build. */
+export const appleTersedia = () => AppleAuthentication.isAvailableAsync().catch(() => false);
+
+/**
+ * Masuk pakai Apple: lembar native (Face ID), token-nya ditukar ke Supabase.
+ *
+ * Nonce: Apple dikasih hash SHA-256-nya, Supabase dikasih aslinya. Supabase
+ * nyocokin dua-duanya, jadi token curian dari app lain nggak bisa dipakai.
+ *
+ * Apple cuma ngasih nama SEKALI, waktu pertama kali user masuk. Kalau nggak
+ * disimpen ke metadata saat itu juga, namanya ilang selamanya.
+ *
+ * Balikin null kalau user batal dari lembarnya sendiri.
+ */
+export async function signInWithApple(): Promise<User | null> {
+  if (!isRemote || !supabase) {
+    throw new AuthError('Masuk dengan Apple butuh akun online. Server belum disetel.');
+  }
+  const nonce = Crypto.randomUUID();
+  const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
+
+  let cred: AppleAuthentication.AppleAuthenticationCredential;
+  try {
+    cred = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      nonce: hash,
+    });
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return null;
+    throw new AuthError('Gagal masuk dengan Apple. Coba lagi.');
+  }
+  if (!cred.identityToken) throw new AuthError('Apple nggak ngirim token. Coba lagi.');
+
+  const { data, error } = await supabase.auth.signInWithIdToken({
+    provider: 'apple',
+    token: cred.identityToken,
+    nonce,
+  });
+  if (error) throw new AuthError(translate(error.message));
+
+  const su = data.user;
+  const email = su.email ?? cred.email ?? '';
+  const namaApple = cred.fullName
+    ? AppleAuthentication.formatFullName(cred.fullName).trim()
+    : '';
+  if (namaApple && !su.user_metadata?.name) {
+    await supabase.auth.updateUser({ data: { name: namaApple } }).catch(() => {});
+  }
+  const u: User = {
+    id: su.id,
+    email,
+    name: namaApple || displayName(email, su.user_metadata),
+    local: false,
+    penyedia: 'apple',
   };
   return masukRemote(u);
 }

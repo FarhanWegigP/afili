@@ -43,7 +43,7 @@ import { FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
 
 const VERSI = Constants.expoConfig?.version ?? '';
 
-const PENYEDIA = { google: 'Google', email: 'Email', lokal: 'Tanpa akun' } as const;
+const PENYEDIA = { google: 'Google', apple: 'Apple', email: 'Email', lokal: 'Tanpa akun' } as const;
 
 /** "barusan" / "5 menit lalu" / "2 jam lalu" — buat status sinkron. */
 function lalu(ms: number, kini = Date.now()) {

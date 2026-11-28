@@ -639,8 +639,34 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
         posisi.current = v;
         scroll.setValue(v);
       },
-      onPanResponderRelease: () => {
-        if (kini.current.rekam && !kini.current.jeda) lanjutGulung();
+      onPanResponderRelease: (_e, g) => {
+        if (kini.current.rekam && !kini.current.jeda) {
+          lanjutGulung();
+          return;
+        }
+        // Di luar rekaman, lemparan jari diterusin kayak scroll iOS: teksnya
+        // meluncur ke titik yang DIPROYEKSI dari kecepatan jari, bukan berhenti
+        // mati di tempat jari lepas. Rumus proyeksinya punya Apple
+        // (decelerationRate 0.998 = rasa scroll normal); vy dalam px/ms.
+        const lempar = (g.vy * 0.998) / (1 - 0.998);
+        const tujuan = Math.min(0, Math.max(-kini.current.jarak, posisi.current + lempar));
+        const jauh = Math.abs(tujuan - posisi.current);
+        const v = Math.abs(g.vy);
+        if (jauh < 2 || v < 0.05) return;
+        // Ease-out cubic mulai dengan kecepatan 3·jarak/durasi. Durasinya
+        // dihitung biar kecepatan awal itu SAMA dengan kecepatan jari, jadi
+        // nggak ada sambungan yang keliatan antara nyeret dan meluncur.
+        const durasi = Math.min(1200, Math.max(220, (3 * jauh) / v));
+        // Bisa dipegang lagi kapan aja: onPanResponderGrant di atas nge-stop
+        // animasi ini dan baca posisi yang beneran kepasang di layar.
+        Animated.timing(scroll, {
+          toValue: tujuan,
+          duration: durasi,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) posisi.current = tujuan;
+        });
       },
     }),
   ).current;

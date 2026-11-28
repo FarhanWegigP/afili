@@ -7,6 +7,7 @@
  * ngunci fitur di balik registrasi padahal fiturnya jalan tanpa akun, dan
  * semua script di app ini emang disimpan di HP.
  */
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -27,7 +28,16 @@ import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Tap from '../components/Tap';
-import { AuthError, lupaPassword, signIn, signInLocal, signInWithGoogle, signUp } from '../lib/auth';
+import {
+  appleTersedia,
+  AuthError,
+  lupaPassword,
+  signIn,
+  signInLocal,
+  signInWithApple,
+  signInWithGoogle,
+  signUp,
+} from '../lib/auth';
 import { durasiGerak, useGerakPelan } from '../lib/gerakPelan';
 import { LINK } from '../lib/config';
 import { BUKA_TUTUP, GERAK } from '../lib/motion';
@@ -133,6 +143,26 @@ export default function LoginScreen({
       if (!(await signInWithGoogle())) setBusy(false);
     } catch (e) {
       kabari(e instanceof AuthError ? e.message : 'Gagal masuk pakai Google. Coba lagi.');
+      setBusy(false);
+    }
+  };
+
+  // Tombol Apple cuma muncul kalau beneran bisa dipakai (iOS, dev/production
+  // build). Tombol yang dipencet terus bilang "nggak bisa" itu lebih jelek
+  // dari nggak ada.
+  const [bisaApple, setBisaApple] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'ios') appleTersedia().then(setBisaApple);
+  }, []);
+
+  const apple = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      // null = user batal dari lembar Apple. Bukan error.
+      if (!(await signInWithApple())) setBusy(false);
+    } catch (e) {
+      kabari(e instanceof AuthError ? e.message : 'Gagal masuk dengan Apple. Coba lagi.');
       setBusy(false);
     }
   };
@@ -277,6 +307,7 @@ export default function LoginScreen({
               )}
 
               <Tap
+                tekan
                 style={[styles.kirim, { backgroundColor: daftar ? OREN : WARNA.aksenIsi }]}
                 onPress={kirim}
                 disabled={busy}
@@ -294,24 +325,43 @@ export default function LoginScreen({
               <View style={styles.garis} />
             </View>
 
-            {/* Google lewat browser in-app, jalan di Expo Go.
-                Tombol Apple SENGAJA belum dipasang. Tombol hitam paling menonjol
-                di layar yang cuma bilang "belum tersedia" itu lebih jelek dari
-                nggak ada, dan reviewer App Store nolak tombol mati. Sign in with
-                Apple WAJIB ada sebelum submit (pedoman 4.8) — butuh dev build. */}
-            <View style={styles.sosial}>
+            {/* Apple WAJIB ada begitu ada Google (pedoman 4.8), dan ditaruh
+                paling atas dengan ukuran setara. Pakai tombol native Apple:
+                gaya & teksnya diatur Apple sendiri (HIG), jadi aman di review. */}
+            {/* Selama satu jalur masuk lagi jalan, dua tombol ini diredupin dan
+                nggak nerima ketukan — sama kayak tombol Masuk. Tanpa itu dia
+                keliatan aktif tapi diam aja waktu dipencet. */}
+            <View
+              style={[styles.sosial, busy && styles.sosialSibuk]}
+              pointerEvents={busy ? 'none' : 'auto'}
+              accessibilityState={{ disabled: busy, busy }}
+            >
+              {bisaApple ? (
+                <AppleAuthentication.AppleAuthenticationButton
+                  buttonType={
+                    daftar
+                      ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP
+                      : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
+                  }
+                  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                  cornerRadius={26}
+                  style={styles.apple}
+                  onPress={apple}
+                />
+              ) : null}
               <Tap
                 style={styles.google}
                 onPress={google}
+                disabled={busy}
               >
                 <LogoGoogle />
                 <Text style={styles.googleText}>{daftar ? 'Daftar' : 'Masuk'} dengan Google</Text>
               </Tap>
             </View>
-            {/* Jalur Google nggak lewat centang S&K di atas, jadi persetujuannya
+            {/* Jalur Apple/Google nggak lewat centang S&K di atas, jadi persetujuannya
                 dinyatain di sini — standar "dengan melanjutkan, kamu setuju". */}
             <Text style={styles.setujuGoogle}>
-              Dengan lanjut pakai Google, kamu setuju <Tautan url={LINK.syarat}>{'Syarat & Ketentuan'}</Tautan> dan{' '}
+              Dengan lanjut pakai {bisaApple ? 'Apple atau Google' : 'Google'}, kamu setuju <Tautan url={LINK.syarat}>{'Syarat & Ketentuan'}</Tautan> dan{' '}
               <Tautan url={LINK.privasi}>{'Kebijakan Privasi'}</Tautan> Affili.
             </Text>
 
@@ -571,6 +621,8 @@ const styles = StyleSheet.create({
   atauText: { fontFamily: FONT.medium, fontSize: 12, letterSpacing: 0.6, color: COKLAT },
 
   sosial: { gap: 12 },
+  sosialSibuk: { opacity: 0.5 },
+  apple: { height: 52 },
   google: {
     height: 52,
     borderRadius: 999,

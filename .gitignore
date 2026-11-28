@@ -34,3 +34,6 @@ Thumbs.db
 
 # Build artefak lokal
 *.tsbuildinfo
+
+# Supabase CLI (lokal)
+supabase/.temp/

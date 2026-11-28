@@ -1181,7 +1181,16 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   detailTop: { flexDirection: 'row', gap: S.md, marginTop: S.lg + 2 },
-  detailFoto: { width: 126, height: 156, borderRadius: RADIUS.field, backgroundColor: 'rgba(255,255,255,.35)' },
+  // Garis tipis hitam 10% biar foto produk berlatar putih tetap punya tepi.
+  detailFoto: {
+    width: 126,
+    height: 156,
+    borderRadius: RADIUS.field,
+    backgroundColor: 'rgba(255,255,255,.35)',
+    outlineWidth: 1,
+    outlineColor: 'rgba(0,0,0,0.1)',
+    outlineOffset: -1,
+  },
   // Ada foto = fakta ditumpuk ke bawah di sebelahnya; nggak ada foto = berjajar.
   detailFacts: { flex: 1, gap: 8 },
   // Tanpa foto: berjajar dan boleh turun ke baris kedua kalau labelnya panjang.

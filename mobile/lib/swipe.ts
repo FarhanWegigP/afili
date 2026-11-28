@@ -39,7 +39,12 @@ export const geserSamping = (maju: (arah: 1 | -1) => void) =>
     onMoveShouldSetPanResponderCapture: (_e, g) =>
       Math.abs(g.dx) > MULAI && Math.abs(g.dx) > Math.abs(g.dy) * DOMINAN,
     onPanResponderRelease: (_e, g) => {
-      if (g.dx < -JADI) maju(1);
-      else if (g.dx > JADI) maju(-1);
+      // Yang dinilai titik yang DITUJU jari, bukan titik jari lepas: posisi
+      // ditambah proyeksi kecepatannya (rumus Apple, decelerationRate 0.99 =
+      // rasa yang lebih tegas). Jadi jentikan cepat yang pendek tetap kehitung,
+      // dan tarikan jauh yang dibalikin arahnya di akhir nggak ikut kehitung.
+      const ujung = g.dx + (g.vx * 0.99) / (1 - 0.99);
+      if (ujung < -JADI && g.dx < 0) maju(1);
+      else if (ujung > JADI && g.dx > 0) maju(-1);
     },
   });

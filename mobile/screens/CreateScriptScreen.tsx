@@ -761,7 +761,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View onLayout={(e) => (anchor.current = e.nativeEvent.layout.y)} />
-          <Tap onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
+          <Tap tekan onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
             <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={[styles.cta, !!busy && styles.ctaBusy]}>
               {busy ? <ActivityIndicator color="#fff" /> : <SparkleIcon />}
               <Text style={styles.ctaText}>
@@ -1079,7 +1079,16 @@ const styles = StyleSheet.create({
     borderColor: '#e8eef5',
     backgroundColor: '#fff',
   },
-  fotoPreview: { width: 92, height: 92, borderRadius: RADIUS.control, backgroundColor: '#eef2f7' },
+  // Garis tipis hitam 10% biar foto produk berlatar putih tetap punya tepi.
+  fotoPreview: {
+    width: 92,
+    height: 92,
+    borderRadius: RADIUS.control,
+    backgroundColor: '#eef2f7',
+    outlineWidth: 1,
+    outlineColor: 'rgba(0,0,0,0.1)',
+    outlineOffset: -1,
+  },
   fotoSide: { flex: 1, justifyContent: 'center', gap: S.sm },
   fotoNote: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: INK.muted },
   fotoAksi: { flexDirection: 'row', alignItems: 'center', gap: S.lg },

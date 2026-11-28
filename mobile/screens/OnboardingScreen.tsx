@@ -306,7 +306,7 @@ export default function OnboardingScreen({
 
         {ke < AKHIR ? (
           <View style={[styles.barisTombol, styles.nextWrap]}>
-            <Tap style={styles.next} onPress={() => pindah(ke + 1)}>
+            <Tap tekan style={styles.next} onPress={() => pindah(ke + 1)}>
               <Text style={styles.nextText}>Lanjut</Text>
             </Tap>
           </View>
