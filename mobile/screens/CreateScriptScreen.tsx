@@ -22,6 +22,7 @@ import Marquee from '../components/Marquee';
 import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
 import IzinAI from '../components/IzinAI';
+import { KerangkaScript, Muncul } from '../components/Kerangka';
 import Tap from '../components/Tap';
 import {
   CalendarIcon,
@@ -820,19 +821,21 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             </LinearGradient>
           </Tap>
 
-          {hasil.length ? (
+          {hasil.length || (busy && mode === 'ai') ? (
             <View style={styles.results}>
-              <Text style={styles.savedNote}>
-                {hasil.length} script masuk jadwal {fmtShort(fromISO(tanggal))}
-              </Text>
+              {hasil.length ? (
+                <Text style={styles.savedNote}>
+                  {hasil.length} script masuk jadwal {fmtShort(fromISO(tanggal))}
+                </Text>
+              ) : null}
 
               {hasil.map((s) => {
                 const buka = aktif === s.id;
                 const edit = editId === s.id;
                 return (
+                  <Muncul key={s.id}>
                   <Tap
                     dim={1}
-                    key={s.id}
                     // Pas lagi ngedit, pencetan di luar kotak isian jangan nutup
                     // kartunya — user masih di tengah ngetik.
                     onPress={() => !edit && setAktif(buka ? null : s.id)}
@@ -935,8 +938,14 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                       </Tap>
                     ) : null}
                   </Tap>
+                  </Muncul>
                 );
               })}
+              {busy && mode === 'ai'
+                ? Array.from({ length: Math.max(0, Math.min(3, progress.total - hasil.length)) }, (_, k) => (
+                    <KerangkaScript key={`k${k}`} />
+                  ))
+                : null}
             </View>
           ) : null}
         </View>
