@@ -149,7 +149,7 @@ export async function signUp(email: string, password: string, name: string) {
     });
     if (error) throw new AuthError(translate(error.message));
     if (!data.session) {
-      throw new AuthError('Cek emailmu buat konfirmasi, terus login lagi ya.');
+      throw new AuthError('Cek emailmu buat konfirmasi, lalu masuk lagi.');
     }
     const u: User = {
       id: data.user!.id,
@@ -245,7 +245,7 @@ export async function simpanPasswordBaru(password: string) {
  */
 export async function signInWithGoogle(): Promise<User | null> {
   if (!isRemote || !supabase) {
-    throw new AuthError('Login Google butuh akun online. Server belum disetel.');
+    throw new AuthError('Masuk pakai Google lagi nggak bisa sekarang. Coba cara lain dulu.');
   }
   const balik = Linking.createURL('auth');
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -261,7 +261,7 @@ export async function signInWithGoogle(): Promise<User | null> {
   const code = typeof queryParams?.code === 'string' ? queryParams.code : '';
   if (!code) {
     const alasan = queryParams?.error_description ?? queryParams?.error;
-    throw new AuthError(typeof alasan === 'string' ? alasan : 'Login Google gagal. Coba lagi.');
+    throw new AuthError(typeof alasan === 'string' ? alasan : 'Masuk pakai Google gagal. Coba lagi.');
   }
 
   const tukar = await supabase.auth.exchangeCodeForSession(code);
@@ -462,8 +462,12 @@ function hash(s: string) {
 function translate(msg: string) {
   const m = msg.toLowerCase();
   if (m.includes('invalid login')) return 'Email atau passwordnya salah.';
-  if (m.includes('already registered')) return 'Email ini udah kedaftar. Coba login aja.';
+  if (m.includes('already registered')) return 'Email ini udah kedaftar. Coba masuk aja.';
   if (m.includes('email not confirmed')) return 'Emailnya belum dikonfirmasi. Cek inbox kamu.';
-  if (m.includes('network')) return 'Nggak bisa nyambung ke server. Cek koneksimu.';
-  return msg;
+  if (m.includes('network') || m.includes('fetch')) return 'Nggak bisa nyambung ke server. Cek koneksimu.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Kebanyakan percobaan. Tunggu beberapa menit, lalu coba lagi.';
+  if (m.includes('password') && m.includes('least')) return 'Password minimal 8 karakter.';
+  // Sisanya teks Inggris teknis dari server — jangan ditunjukin mentah.
+  console.warn('auth', msg);
+  return 'Belum bisa masuk. Cek koneksimu, lalu coba lagi.';
 }

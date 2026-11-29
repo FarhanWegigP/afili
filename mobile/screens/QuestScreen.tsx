@@ -152,7 +152,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           })}
           <Text style={styles.dailyNote}>
             {daily.done
-              ? `${reward.sisa === STREAK_MILESTONE ? STREAK_MILESTONE : reward.sisa} hari lagi ke kupon berikutnya`
+              ? `${reward.sisa === STREAK_MILESTONE ? STREAK_MILESTONE : reward.sisa} hari lagi ke lencana berikutnya`
               : 'Beresin dua-duanya biar streak nambah'}
           </Text>
         </View>
@@ -160,9 +160,9 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
         {/* Progres ke hadiah mingguan */}
         <View style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>Hadiah streak</Text>
+            <Text style={styles.sectionTitle}>Lencana streak</Text>
             <Text style={styles.sectionSub}>
-              {reward.tercapai > 0 ? `${reward.tercapai} kupon kekumpul` : 'belum ada kupon'}
+              {reward.tercapai > 0 ? `${reward.tercapai} lencana kekumpul` : 'belum ada lencana'}
             </Text>
           </View>
           <View style={styles.stepper}>
@@ -186,10 +186,9 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
               })}
             </View>
             <Text style={styles.rewardNote}>
-              {/* Jangan janjiin diskon langganan yang belum ada — itu menyesatkan
-                  dan alasan klasik ditolak App Store. Begitu paket Pro rilis,
-                  kalimat ini boleh balik nyebut diskonnya. */}
-              Tiap {STREAK_MILESTONE} hari beruntun dapet 1 kupon, bisa dituker pas paket Pro rilis.
+              {/* Lencana, bukan kupon: janji hadiah dari paket berbayar yang belum
+                  rilis = 2.1/3.1.1, alasan klasik ditolak App Store. */}
+              Tiap {STREAK_MILESTONE} hari beruntun, kamu dapet 1 lencana.
             </Text>
           </View>
         </View>

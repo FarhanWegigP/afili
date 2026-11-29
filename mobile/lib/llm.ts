@@ -160,13 +160,16 @@ async function lewatServer(messages: Message[], signal?: AbortSignal): Promise<s
     case 'openai':
       // Alasan asli ikut dibawa — generateV3 juga nyari "Failed to generate
       // JSON" di sini buat mutusin perlu ulang atau nggak.
-      throw new LlmError(`AI error ${String(body.status ?? res.status)}${body.sebab ? `: ${String(body.sebab)}` : ''}`);
+      // Kode & sebab mentah cuma buat log — user dapet kalimat yang bisa ditindaklanjuti.
+      console.warn('llm', body.status ?? res.status, body.sebab);
+      throw new LlmError('Script belum jadi. Coba lagi sebentar, atau pakai Tulis sendiri.');
     case 'kuota_global':
     case 'billing':
     case 'belum_siap':
       throw new LlmError(TIDAK_TERSEDIA);
     default:
-      throw new LlmError(`Server AI error ${res.status}. Coba lagi.`);
+      console.warn('llm http', res.status);
+      throw new LlmError('Script belum jadi. Coba lagi sebentar, atau pakai Tulis sendiri.');
   }
 }
 
@@ -237,7 +240,7 @@ async function sekaliJalan(messages: Message[], signal?: AbortSignal): Promise<{
   try {
     return { data: JSON.parse(isi) };
   } catch {
-    throw new LlmError('Jawaban AI bukan JSON yang valid.');
+    throw new LlmError('Script belum jadi. Coba lagi sebentar, atau pakai Tulis sendiri.');
   }
 }
 
@@ -285,7 +288,7 @@ export async function generateV3(a: V3Args & { signal?: AbortSignal }): Promise<
     }
     msgs.push({ role: 'user', content: 'Balas ulang. JSON valid saja, sesuai skema, tanpa teks lain.' });
   }
-  throw new LlmError('Model balikin script yang nggak lengkap.');
+  throw new LlmError('Script yang ditulis AI kepotong. Coba lagi, ya.');
 }
 
 /** TAHAP 1: sekali per batch, hasilnya dipakai semua variasi. */
@@ -349,7 +352,7 @@ export async function generateScripts({
 }: GenerateArgs): Promise<{ scripts: Draft[]; gagal?: string; paham?: Paham }> {
   if (!aiTersedia) throw new LlmError(TIDAK_TERSEDIA);
   const slots = premisBuat(kategori, variasi);
-  if (!slots.length) throw new LlmError('Nggak ada premis buat kategori ini.');
+  if (!slots.length) throw new LlmError('Kategori ini belum bisa dibikinin pakai AI. Coba kategori lain.');
   const ctas = ctaBuat(slots.length);
 
   // TAHAP 1 sekali di depan. Kalau gagal, generate tetep jalan tanpa grounding —
@@ -420,7 +423,7 @@ export async function generateScripts({
           `kalimatnya jadi kejadian yang bisa dilihat. Balas JSON dengan bentuk yang sama.`,
       });
     }
-    throw new LlmError('Model balikin script yang nggak lengkap.');
+    throw new LlmError('Script yang ditulis AI kepotong. Coba lagi, ya.');
   };
 
   onProgress?.(0, slots.length);
@@ -447,7 +450,7 @@ export async function generateScripts({
     scripts,
     paham,
     gagal: `Baru ${scripts.length} dari ${slots.length} script yang jadi. ${
-      e instanceof LlmError ? e.message : 'Gagal generate.'
+      e instanceof LlmError ? e.message : 'Sisanya bisa kamu coba lagi.'
     }`,
   };
 }
