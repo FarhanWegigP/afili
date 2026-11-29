@@ -35,10 +35,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MonthGrid from '../components/MonthGrid';
 import Preview, { type Trim } from '../components/Preview';
 import ScriptSections from '../components/ScriptSections';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import Tap from '../components/Tap';
 import { Coret, MERAH_REKAM, Shutter, TitikRec } from '../components/KameraUI';
 import { StrokeIcon } from '../components/icons';
 import { getarGagal, getarKuat, getarRingan, getarSukses } from '../lib/getar';
+import { useGerakPelan } from '../lib/gerakPelan';
+import { GERAK } from '../lib/motion';
 import { fmtLong, fmtShort, fromISO, todayISO } from '../lib/date';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, toneLabel } from '../lib/options';
 import {
@@ -88,6 +92,8 @@ const BAR_H = 42;
 
 /** Tebal garis progres di tepi atas layar. */
 const GARIS = 4;
+const KUNCI_HITUNG = 'affili.kamera.hitung';
+const PILIHAN_HITUNG = [0, 3, 5, 10];
 /** Oren brand = jeda / lewat target. Dulu kuning #ffc63f DAN oren lain. */
 const OREN_JEDA = '#F0A054';
 
@@ -282,6 +288,28 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * Tetap disediain buat yang mau ngedit dulu di luar.
    */
   const [kualitas, setKualitas] = useState<VideoQuality>('1080p');
+  /**
+   * Hitung mundur sebelum rekam (laporan G #1): waktu buat naruh HP, ambil
+   * produk, tarik napas. Pilihan Mati/3/5/10, default 3 (Reels 3, TikTok
+   * 3/10, BIGVU 5), disimpan per HP. `hitung` = angka yang lagi tampil.
+   */
+  const [lamaHitung, setLamaHitung] = useState<number>(3);
+  const [hitung, setHitung] = useState<number | null>(null);
+  const hitungTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(KUNCI_HITUNG).then((v: string | null) => {
+      const n = Number(v);
+      if (v !== null && PILIHAN_HITUNG.includes(n)) setLamaHitung(n);
+    });
+    return () => {
+      if (hitungTimer.current) clearInterval(hitungTimer.current);
+    };
+  }, []);
+  const gantiLamaHitung = () => {
+    const n = PILIHAN_HITUNG[(PILIHAN_HITUNG.indexOf(lamaHitung) + 1) % PILIHAN_HITUNG.length];
+    setLamaHitung(n);
+    AsyncStorage.setItem(KUNCI_HITUNG, String(n)).catch(() => {});
+  };
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   /**
@@ -822,15 +850,46 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * hasil yang mungkin udah bagus. Yang belum direkam langsung jalan, nggak
    * ada dialog yang bikin alur normal jadi dua ketukan.
    */
-  const mulai = () => {
+  /** Hitung mundur dulu (kalau nyala), baru rekam. */
+  const mulaiHitung = () => {
+    if (!lamaHitung) return mulaiRekam();
+    setPanel(null);
+    setAturSpeed(false);
+    setHitung(lamaHitung);
+    getarRingan();
+    let n = lamaHitung;
+    hitungTimer.current = setInterval(() => {
+      n -= 1;
+      if (n <= 0) {
+        if (hitungTimer.current) clearInterval(hitungTimer.current);
+        hitungTimer.current = null;
+        setHitung(null);
+        // Prompter & rekaman mulai BARENG di nol (mulaiRekam ngurus dua-duanya).
+        mulaiRekam();
+        return;
+      }
+      setHitung(n);
+      getarRingan();
+    }, 1000);
+  };
+  /** Ketuk tombol rekam lagi saat hitung mundur = batal, nggak nyentuh take lama. */
+  const batalHitung = () => {
+    if (hitungTimer.current) clearInterval(hitungTimer.current);
+    hitungTimer.current = null;
+    setHitung(null);
+  };
+
+  const mulai = (langsung = false) => {
     if (!cameraRef.current || recording) return;
-    if (!script?.shot) return mulaiRekam();
+    if (hitung !== null) return batalHitung();
+    const jalan = langsung ? mulaiRekam : mulaiHitung;
+    if (!script?.shot) return jalan();
     Alert.alert(
       'Udah pernah direkam',
       `"${script.produk}" udah kerekam. Mau rekam ulang?`,
       [
         { text: 'Batal', style: 'cancel' },
-        { text: 'Rekam ulang', style: 'destructive', onPress: mulaiRekam },
+        { text: 'Rekam ulang', style: 'destructive', onPress: jalan },
       ],
     );
   };
@@ -1127,7 +1186,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             tombol rekam — pencet lagi, semuanya nongol. */}
         <View style={styles.topBar}>
           <Tap
-            style={[styles.roundBtn, recording && styles.lenyap]}
+            style={[styles.roundBtn, (recording || hitung !== null) && styles.lenyap]}
             hitSlop={8}
             disabled={recording}
             onPress={() => (nav.canBack ? nav.back() : nav.select('home'))}
@@ -1140,7 +1199,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               di depan kamera makin sedikit tombol makin bagus, dan yang lagi
               dilihat user emang barisan ini. */}
           <Tap
-            style={[styles.source, recording && styles.lenyap]}
+            style={[styles.source, (recording || hitung !== null) && styles.lenyap]}
             hitSlop={6}
             disabled={recording}
             onPress={() => setPilihHari((v) => !v)}
@@ -1301,7 +1360,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                   ubah-ukuran di kanan-bawah — dua sudut yang sama-sama nggak
                   kepakai teks. Dikunci pas ngerekam. */}
               <Tap
-                style={[styles.ubahBtn, ubah && styles.ubahBtnOn, recording && styles.lenyap]}
+                style={[styles.ubahBtn, ubah && styles.ubahBtnOn, (recording || hitung !== null) && styles.lenyap]}
                 hitSlop={8}
                 disabled={recording}
                 accessibilityLabel={ubah ? 'Selesai ubah teks' : 'Ubah teks script'}
@@ -1483,7 +1542,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           ref={barisRef}
           style={[
             styles.setelan,
-            recording && styles.lenyap,
+            (recording || hitung !== null) && styles.lenyap,
             { transform: [{ translateY: -angkat }] },
           ]}
           pointerEvents={recording ? 'none' : 'auto'}
@@ -1598,6 +1657,16 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             </Tap>
 
             <Tap
+              onPress={gantiLamaHitung}
+              style={[styles.chip, lamaHitung > 0 && styles.chipOn]}
+              accessibilityLabel={`Hitung mundur: ${lamaHitung ? `${lamaHitung} detik` : 'mati'}`}
+              accessibilityHint="Ketuk buat ganti"
+            >
+              <StrokeIcon name="timer" size={14} color="#fff" />
+              <Text style={styles.chipText}>{lamaHitung ? `${lamaHitung}s` : 'Mati'}</Text>
+            </Tap>
+
+            <Tap
               onPress={() => bukaPanel('kualitas')}
               style={[styles.chip, panel === 'kualitas' && styles.chipBuka]}
             >
@@ -1647,7 +1716,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           <Shutter
             merekam={recording && !jeda}
             disabled={!script}
-            label={!recording ? 'Mulai rekam' : jeda ? 'Lanjut rekam' : 'Berhenti rekam'}
+            label={hitung !== null ? 'Batal hitung mundur' : !recording ? 'Mulai rekam' : jeda ? 'Lanjut rekam' : 'Berhenti rekam'}
             /*
               Tiga arti, satu tombol — dan tiap saat cuma ada satu yang masuk
               akal di bawah jempol:
@@ -1658,7 +1727,9 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               tetep stop pas dijeda, jadi yang paling gampang kepencet justru
               yang nutup take — padahal yang dimau hampir selalu nerusin.
             */
-            onPress={!recording ? mulai : jeda ? toggleJeda : selesaiRekam}
+            onPress={!recording ? () => mulai() : jeda ? toggleJeda : selesaiRekam}
+            // Tahan = langsung rekam tanpa hitung mundur (buat yang udah siap).
+            onLongPress={!recording && hitung === null ? () => mulai(true) : undefined}
           />
 
           {/* Cermin bersebelahan sama flip, bukan di baris setelan. Dua-duanya
@@ -1694,7 +1765,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               />
             </Tap>
             <Tap
-              style={[styles.roundBtn, recording && styles.lenyap]}
+              style={[styles.roundBtn, (recording || hitung !== null) && styles.lenyap]}
               hitSlop={8}
               disabled={recording}
               onPress={() => setFacing((f) => (f === 'front' ? 'back' : 'front'))}
@@ -1714,6 +1785,8 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           {jeda ? 'Dijeda' : ubah ? 'Lagi ngedit teks' : ' '}
         </Text>
       </View>
+
+      {hitung !== null ? <AngkaHitung n={hitung} /> : null}
 
       {pending ? (
         <Preview
@@ -2113,6 +2186,26 @@ const styles = StyleSheet.create({
   /** Ilang tapi TETAP makan ruang. Tiap elemen di bawah panggung itu penahan
    *  tinggi: di-unmount = tombol rekam melorot ke tepi bawah. */
   lenyap: { opacity: 0 },
+  hitungLapis: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,.25)',
+  },
+  hitungAngka: {
+    fontFamily: FONT.extrabold,
+    fontSize: 120,
+    lineHeight: 132,
+    color: '#F5F2EC',
+    fontVariant: ['tabular-nums'],
+    textShadowColor: 'rgba(0,0,0,.45)',
+    textShadowRadius: 12,
+  },
+  hitungBatal: { fontFamily: FONT.semibold, fontSize: 14, color: '#fff', marginTop: S.sm, textShadowColor: 'rgba(0,0,0,.6)', textShadowRadius: 4 },
 
   bottomBar: {
     flexDirection: 'row',
@@ -2195,3 +2288,33 @@ const styles = StyleSheet.create({
   },
   kosongBtnText: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff' },
 });
+
+/**
+ * Angka hitung mundur di tengah layar: 120pt krem, tiap angka "pop" masuk
+ * (skala 1.15 -> 1 + pudar, 250ms halus). Kurangi Gerakan = pudar aja.
+ */
+function AngkaHitung({ n }: { n: number }) {
+  const pelan = useGerakPelan();
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 250, easing: GERAK.halus, useNativeDriver: true }).start();
+  }, [n, a]);
+  return (
+    <View style={styles.hitungLapis} pointerEvents="none">
+      <Animated.Text
+        style={[
+          styles.hitungAngka,
+          {
+            opacity: a,
+            transform: pelan ? [] : [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1.15, 1] }) }],
+          },
+        ]}
+        accessibilityLiveRegion="assertive"
+      >
+        {n}
+      </Animated.Text>
+      <Text style={styles.hitungBatal}>Ketuk tombol rekam buat batal</Text>
+    </View>
+  );
+}

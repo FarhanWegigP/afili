@@ -72,6 +72,8 @@ export const ICON_PATHS = {
   pause: ['M9.5 5.5v13', 'M14.5 5.5v13'],
   /** Petir — lampu kamera (torch). */
   bolt: ['M13 2.5 5.5 13.4h5.2L11 21.5 18.5 10.6h-5.2z'],
+  // Stopwatch (SF Symbol timer): lingkaran + jarum + tombol atas.
+  timer: ['M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M12 9v4l2.5 2', 'M10 2.5h4'],
   /**
    * Dua bidang yang saling berhadapan lewat sumbu tengah — cermin kamera depan.
    *
