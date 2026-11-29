@@ -862,18 +862,31 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                     // kartunya — user masih di tengah ngetik.
                     onPress={() => !edit && setAktif(buka ? null : s.id)}
                     style={[styles.card, buka && styles.cardOn]}
+                    // Kartu sepencet buat mata, tapi buat VoiceOver satu Pressable
+                    // = satu elemen, dan tombol + kotak isian di dalamnya nggak
+                    // kejangkau. Jadi kartunya dibuka; buka-tutupnya dipegang judul.
+                    accessible={false}
                   >
-                    {/* Judul di baris sendiri: dulu dia diapit tombol-tombol,
-                        kotaknya jadi sempit banget, dan kata panjang kepotong di
-                        tengah. Sekarang selebar kartu, maksimal dua baris. */}
-                    <View style={styles.tag}>
-                      <Text style={styles.tagText} numberOfLines={2}>
-                        {s.premis}
-                      </Text>
+                    <View
+                      accessible
+                      accessibilityRole="button"
+                      accessibilityLabel={`${s.premis}${s.sasaran ? `, buat ${s.sasaran}` : ''}`}
+                      accessibilityHint={buka ? 'Tutup script' : 'Buka script'}
+                      accessibilityState={{ expanded: buka }}
+                      onAccessibilityTap={() => !edit && setAktif(buka ? null : s.id)}
+                    >
+                      {/* Judul di baris sendiri: dulu dia diapit tombol-tombol,
+                          kotaknya jadi sempit banget, dan kata panjang kepotong di
+                          tengah. Sekarang selebar kartu, maksimal dua baris. */}
+                      <View style={styles.tag}>
+                        <Text style={styles.tagText} numberOfLines={2}>
+                          {s.premis}
+                        </Text>
+                      </View>
+                      {/* Angle ini ngomong ke siapa. Ditampilin biar user tau apa
+                          yang lagi dia uji, bukan cuma dapet teks jadi. */}
+                      {s.sasaran ? <Text style={styles.tagSasaran}>buat {s.sasaran}</Text> : null}
                     </View>
-                    {/* Angle ini ngomong ke siapa. Ditampilin biar user tau apa
-                        yang lagi dia uji, bukan cuma dapet teks jadi. */}
-                    {s.sasaran ? <Text style={styles.tagSasaran}>buat {s.sasaran}</Text> : null}
 
                     {buka ? (
                       <View style={styles.cardActions}>
