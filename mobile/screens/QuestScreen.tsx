@@ -204,9 +204,16 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
             return (
               <View key={g.index} style={styles.goal}>
                 <View style={styles.goalMain}>
-                  <Text style={styles.goalTitle} numberOfLines={1}>
-                    {g.title}
-                  </Text>
+                  {/* Angka di sebelah judul, bukan di dalam bar: di dalam, teksnya
+                      numpuk di batas isian dan kontrasnya jatuh ke 1.1:1. */}
+                  <View style={styles.goalHead}>
+                    <Text style={styles.goalTitle} numberOfLines={1}>
+                      {g.title}
+                    </Text>
+                    <Text style={styles.goalValue}>
+                      {Math.min(g.now, g.target)}/{g.target}
+                    </Text>
+                  </View>
                   <View style={styles.goalTrack}>
                     <View
                       style={[
@@ -214,9 +221,6 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
                         { width: `${pct}%`, backgroundColor: selesai ? GREEN : PURPLE },
                       ]}
                     />
-                    <Text style={[styles.goalValue, pct > 55 && styles.goalValueOn]}>
-                      {Math.min(g.now, g.target)}/{g.target}
-                    </Text>
                   </View>
                 </View>
                 <View style={[styles.goalTick, selesai && styles.goalTickOn]}>
@@ -401,19 +405,18 @@ const styles = StyleSheet.create({
     paddingVertical: S.lg,
   },
   goalMain: { flex: 1 },
-  goalTitle: { fontFamily: FONT.extrabold, fontSize: 17, color: '#26262e', letterSpacing: -0.3 },
+  goalHead: { flexDirection: 'row', alignItems: 'baseline', gap: S.sm },
+  goalTitle: { flex: 1, fontFamily: FONT.extrabold, fontSize: 17, color: '#26262e', letterSpacing: -0.3 },
   goalTrack: {
     marginTop: S.sm + 2,
-    height: 20,
-    borderRadius: 10,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: '#e8eaf2',
     overflow: 'hidden',
     justifyContent: 'center',
   },
-  goalFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 10 },
-  // Angkanya di dalam bar biar barisnya pendek dan matanya cuma baca satu titik.
-  goalValue: { fontFamily: FONT.bold, fontSize: 12, color: '#5b6376', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  goalValueOn: { color: '#fff' },
+  goalFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4 },
+  goalValue: { fontFamily: FONT.bold, fontSize: 13, color: '#5b6376', textAlign: 'center', fontVariant: ['tabular-nums'] },
   goalTick: {
     width: 28,
     height: 28,
