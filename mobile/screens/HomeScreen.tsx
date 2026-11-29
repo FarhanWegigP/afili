@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import AngkaGulir from '../components/AngkaGulir';
 import ChartBatang, { tinggiChart, WARNA_SERI } from '../components/ChartBatang';
 import ChipStatus from '../components/ChipStatus';
 import Segmen from '../components/Segmen';
@@ -308,7 +309,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
                   onPress={() => nav.push('quest')}
                   accessibilityLabel={streak ? `Streak ${streak} hari beruntun` : 'Belum ada streak. Buka quest'}
                 >
-                  <Text style={styles.streakAngka}>{streak}</Text>
+                  <AngkaGulir nilai={streak} ingat="affili.streak.home" getar style={styles.streakAngka} />
                   <Text style={styles.streakLabel}>{streak ? 'hari\nberuntun' : 'mulai\nstreak'}</Text>
                 </Tap>
               </>

@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import AngkaGulir from '../components/AngkaGulir';
 import BackButton from '../components/BackButton';
 import Tap from '../components/Tap';
 import CentangGambar from '../components/CentangGambar';
@@ -104,7 +105,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           contentPosition="bottom"
         />
         <View style={[styles.streakBadge, { top: ATAS + S.sm }]}>
-          <Text style={styles.streakNum}>{streak}</Text>
+          <AngkaGulir nilai={streak} ingat="affili.streak.quest" style={styles.streakNum} />
           <Text style={styles.streakLabel}>hari{'\n'}beruntun</Text>
         </View>
       </View>
