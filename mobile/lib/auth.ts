@@ -10,7 +10,9 @@ import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
+import { GOOGLE } from './config';
 import { kunciFoto } from './image';
 import { migrasiKunci } from './migrasiKunci';
 import { catatPindah, jalankanPindah } from './pindahLokal';
@@ -247,6 +249,10 @@ export async function signInWithGoogle(): Promise<User | null> {
   if (!isRemote || !supabase) {
     throw new AuthError('Masuk pakai Google lagi nggak bisa sekarang. Coba cara lain dulu.');
   }
+  // Native dulu (lembar Google, nggak ada pop-up "pakai supabase.co"). Modul
+  // atau client ID iOS belum ada = jalur web lama di bawah.
+  const native = Platform.OS === 'ios' && GOOGLE.ios ? muatGoogleNative() : null;
+  if (native) return googleNative(native);
   const balik = Linking.createURL('auth');
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -273,6 +279,55 @@ export async function signInWithGoogle(): Promise<User | null> {
     email,
     // Google ngisi `name` (nama lengkap) di metadata — displayName udah baca itu.
     name: displayName(email, su.user_metadata),
+    local: false,
+    penyedia: 'google',
+  };
+  return masukRemote(u);
+}
+
+type ModulGoogle = typeof import('@react-native-google-signin/google-signin');
+
+/**
+ * Dimuat MALAS & dibungkus try: di Expo Go atau build lama modul native-nya
+ * belum ada, dan import biasa bakal bikin app crash pas dibuka.
+ */
+function muatGoogleNative(): ModulGoogle | null {
+  try {
+    return require('@react-native-google-signin/google-signin') as ModulGoogle;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Masuk pakai Google native: id token dari lembar Google ditukar ke Supabase
+ * (kayak Apple). Supabase: Google provider harus nyantumin client ID iOS & web
+ * di "Client IDs", dan "Skip nonce check" nyala — SDK Google iOS nggak bisa
+ * dikasih nonce sendiri.
+ */
+async function googleNative(G: ModulGoogle): Promise<User | null> {
+  if (!supabase) throw new AuthError('Masuk pakai Google lagi nggak bisa sekarang. Coba cara lain dulu.');
+  G.GoogleSignin.configure({ iosClientId: GOOGLE.ios, webClientId: GOOGLE.web });
+  let res: Awaited<ReturnType<typeof G.GoogleSignin.signIn>>;
+  try {
+    res = await G.GoogleSignin.signIn();
+  } catch (e) {
+    if (G.isErrorWithCode(e) && e.code === G.statusCodes.SIGN_IN_CANCELLED) return null;
+    console.warn('google native', e);
+    throw new AuthError('Masuk pakai Google gagal. Coba lagi.');
+  }
+  if (!G.isSuccessResponse(res)) return null;
+  const token = res.data.idToken;
+  if (!token) throw new AuthError('Google nggak ngirim token. Coba lagi.');
+
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token });
+  if (error) throw new AuthError(translate(error.message));
+  const su = data.user;
+  const email = su.email ?? res.data.user.email ?? '';
+  const u: User = {
+    id: su.id,
+    email,
+    name: res.data.user.name || displayName(email, su.user_metadata),
     local: false,
     penyedia: 'google',
   };
@@ -364,6 +419,8 @@ async function localSession(email: string, name?: string) {
 
 export async function signOut(opsi?: { keDaftar?: boolean }) {
   if (isRemote && supabase) await supabase.auth.signOut().catch(() => {});
+  // Lupain akun Google di HP ini juga, biar masuk berikutnya bisa milih akun lain.
+  if (Platform.OS === 'ios' && GOOGLE.ios) await muatGoogleNative()?.GoogleSignin.signOut().catch(() => {});
   set({ ready: true, user: null, keDaftar: opsi?.keDaftar });
   await persist(null);
 }

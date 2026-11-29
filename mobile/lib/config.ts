@@ -161,6 +161,18 @@ export const LINK = {
  * App Store nolak fitur placeholder. Nyalain cuma buat ngecek tampilannya
  * atau begitu fiturnya beneran jalan.
  */
+/**
+ * Login Google NATIVE (lembar Google, bukan browser ke domain Supabase).
+ * Client ID OAuth itu bukan rahasia — memang ikut tertanam di app. Yang rahasia
+ * (client secret) cuma ada di dashboard Supabase.
+ *   ios: client tipe iOS (bundle com.affili.app). Kosong = jatuh ke login web lama.
+ *   web: client tipe Web yang dipasang di Supabase; jadi audience id token.
+ */
+export const GOOGLE = {
+  ios: '',
+  web: '713491150973-gcmrrjvhl7j344186pdtavba8hr58ol2.apps.googleusercontent.com',
+} as const;
+
 export const FITUR = {
   kartuSegera: (env.EXPO_PUBLIC_KARTU_SEGERA ?? '').trim() === '1',
 } as const;
