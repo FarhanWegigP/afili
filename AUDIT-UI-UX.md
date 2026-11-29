@@ -183,15 +183,18 @@ Catatan: ikon & splash baru butuh **build ulang** (EAS) — dev client lama di s
 ⚠️ Aturan baru: **jangan pakai Simulator** (Mac crash karena chip audio). Verifikasi pakai `npx tsc --noEmit`.
 Screenshot after yang ada = sebelum commit-commit di atas; ambil ulang hanya kalau user izinkan.
 
-## 9c. LANGKAH BERIKUTNYA (urut)
-1. C #1: kartu hasil di CreateScriptScreen = satu Pressable → tombol di dalamnya nggak kejangkau VoiceOver. Jadikan View, toggle pindah ke header.
-2. C #5: `height` tetap → `minHeight` di kontrol berteks (Dynamic Type besar kepotong); batasi `maxFontSizeMultiplier` judul besar.
-3. C §3.3: token `WARNA.garisKontrol '#7f8894'` buat tepi checkbox/chip/input (≥3:1).
-4. C §3.2 sisa: penghitung target Quest keluar dari bar (sekarang teks numpuk di batas isian, 1.1:1).
-5. F-library shortlist: centang yang menggambar diri (quest beres), angka streak bergulir. Skeleton udah (f155c0d).
-6. B MEDIUM/LOW sisa (haptic gagal di Login, VideoBox Reduce Motion, tick haptic roda jam).
-7. Token Apple di hapus akun: nunggu kunci .p8 + Key ID + Team ID dari user.
-8. Onboarding: teks dalam gambar ("2026", "kalian") — perlu aset baru.
+## 9c. Selesai setelah itu (49db5d0 … 6184657) — tsc + selftest lolos
+- C #1 kartu hasil bisa dijangkau VoiceOver · C #5 minHeight buat Dynamic Type
+- C §3.3 token garisKontrol (checkbox/centang ≥3:1) · Quest: angka keluar dari bar
+- F: centang menggambar diri (Quest + Salin) · angka streak bergulir (Home + Quest)
+- B: getar gagal login, VideoBox Kurangi Gerakan + Tap
+
+## 9d. SISA (urut prioritas)
+1. **Butuh kamu:** kunci .p8 + Key ID + Team ID → cabut token Apple saat hapus akun.
+2. **Butuh kamu:** build EAS baru → ikon/splash baru kelihatan; cek UI di HP (Simulator dilarang).
+3. Onboarding: teks dalam gambar ("2026", "kalian") — perlu aset baru.
+4. Kecil: getar tik di roda jam (B-P4), tombol rekam bulat→kotak (B-P5), switch iOS 26 agak naik (bug RN).
+5. Home first-run: belum ada satu jalur "mulai di sini" (laporan D).
 
 ## 10. Referensi
 - Apple, Updated App Review Guidelines (AI pihak ketiga, 5.1.2(i)): https://developer.apple.com/news/?id=ey6d8onl
