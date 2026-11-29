@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   newsSub: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: '#266a71', marginTop: S.sm - 2 },
   newsCharBox: { flex: 1, minHeight: 96, marginTop: 6, marginHorizontal: -16 },
   newsChar: {
-    position: 'absolute',
+    position: 'absolute', pointerEvents: 'none',
     left: -4,
     right: -4,
     bottom: -36,

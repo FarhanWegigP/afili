@@ -944,7 +944,7 @@ const styles = StyleSheet.create({
    * `bottom` INI knob naik-turunnya: minus = tenggelam, plus = naik.
    */
   mascot: {
-    position: 'absolute',
+    position: 'absolute', pointerEvents: 'none',
     alignSelf: 'center',
     width: 292,
     height: 390,

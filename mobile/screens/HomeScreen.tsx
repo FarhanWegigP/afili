@@ -133,15 +133,6 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
               {dibuat ? `${dibuat} script kebuat, ${direkam} udah direkam` : 'yuk bikin script pertamamu'}
             </Text>
           </View>
-          {/* Plus, BUKAN kaca pembesar: tombol ini bikin script baru. Ikon cari
-              janjiin fitur pencarian yang nggak ada, dan user bakal nyari terus. */}
-          <Tap
-            style={styles.searchBtn}
-            onPress={() => nav.push('create')}
-            accessibilityLabel="Bikin script baru"
-          >
-            <StrokeIcon name="plus" size={24} color="#2a2a2a" strokeWidth={2.2} />
-          </Tap>
         </View>
 
         {/* Hero. Maskotnya DI DALAM kartu — kaki nempel tepi bawah, kepala
@@ -421,8 +412,6 @@ const styles = StyleSheet.create({
     paddingTop: S.md,
     paddingBottom: S.sm,
   },
-  // Avatar & tombol cari sengaja SAMA persis ukurannya (52): dua lingkaran yang
-  // ngapit judul, beda 2px doang udah bikin barisnya kelihatan miring.
   avatarRing: { width: 52, height: 52, borderRadius: 26, padding: 2, backgroundColor: '#c7a15a', zIndex: 2 },
   avatar: {
     flex: 1,
@@ -432,7 +421,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontFamily: FONT.extrabold, fontSize: 20, color: '#8d7a4f' },
-  greeting: { flex: 1, alignItems: 'center' },
+  // Rata kiri, nempel avatar: tanpa tombol di kanan, teks di tengah bikin
+  // barisnya kelihatan miring dan nama panjang kepotong sia-sia.
+  greeting: { flex: 1, alignItems: 'flex-start' },
   hello: {
     // Turun dari 23: sekarang ada nama user di belakangnya, dan di iPhone
     // kecil "Selamat malam, Nama" kepotong di ukuran lama.
@@ -443,16 +434,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   helloSub: { fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 17, color: '#67625a', marginTop: 2 },
-  searchBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    flexShrink: 0,
-    backgroundColor: '#fbf9f4',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: SHADOW.sm,
-  },
 
   hero: {
     marginTop: 26,
@@ -516,6 +497,9 @@ const styles = StyleSheet.create({
    */
   heroChar: {
     position: 'absolute',
+    // Dekorasi: kotak gambarnya (diskalakan 1.52x) menjulur ke atas kartu dan
+    // dulu nutupin tombol di header sampai nggak bisa dipencet. Tembus sentuh.
+    pointerEvents: 'none',
     // right & bottom = di mana KAKINYA mendarat. Geser dua angka ini buat
     // mindahin maskotnya; skalanya nggak usah disentuh.
     right: 12,
@@ -651,7 +635,7 @@ const styles = StyleSheet.create({
   // nggak ngefek sama sekali. transformOrigin bawah biar dia tetep duduk di
   // garis potong yang sama, cuma jadi lebih kecil.
   questChar: {
-    position: 'absolute',
+    position: 'absolute', pointerEvents: 'none',
     left: -18,
     right: -18,
     bottom: -46,
@@ -687,7 +671,7 @@ const styles = StyleSheet.create({
    * pas badan (rekam-char.webp), jadi nggak ada ruang kosong yang mesti diakalin.
    */
   rekamChar: {
-    position: 'absolute',
+    position: 'absolute', pointerEvents: 'none',
     left: 4,
     right: 4,
     top: 0,

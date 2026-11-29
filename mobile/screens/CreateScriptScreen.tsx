@@ -1054,7 +1054,7 @@ const styles = StyleSheet.create({
    * Rasio kotak dijaga sama persis (0.584) supaya `contain` ngasih hasil yang
    * identik: kepala nempel tepi atas, naik-turun tetap dari `top` di JSX.
    */
-  mascot: { position: 'absolute', alignSelf: 'center', width: 389, height: 667 },
+  mascot: { position: 'absolute', pointerEvents: 'none', alignSelf: 'center', width: 389, height: 667 },
 
   /** Isi ScrollView minimal setinggi layar — lihat `body`. */
   isi: { flexGrow: 1 },
