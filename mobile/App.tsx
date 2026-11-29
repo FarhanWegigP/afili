@@ -558,6 +558,39 @@ export default function App() {
     });
   }, [geser, majuLagi]);
 
+  /**
+   * Tombol back = swipe-back yang dijalanin sendiri. Dulu cuma pop tumpukan:
+   * layar atas lenyap dalam satu frame, padahal masuknya geser dari kanan
+   * (choreograph: keluar harus cermin masuk). Pakai dua lapis yang sama persis
+   * kayak gesture, jadi serah terimanya juga sama mulusnya.
+   */
+  const backHalus = useMemo(
+    () => () => {
+      const b = kini.current.geserBalik;
+      // Kamera nggak punya swipe-back (geserBalik kosong); Kurangi Gerakan
+      // atau lagi ada geseran jalan = pindah langsung.
+      if (!b || kini.current.pelan || sedang.current) return (b ?? actions.back)();
+      sedang.current = 'balik';
+      lagiJalan.current = true;
+      basis.current = 0;
+      geser.setValue(0);
+      setMenggeser('balik');
+      Animated.timing(geser, {
+        toValue: kini.current.width,
+        duration: DURASI.sedang,
+        easing: GERAK.halus,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        lagiJalan.current = false;
+        if (!finished) return;
+        b();
+        sedang.current = null;
+        setMenggeser(null);
+      });
+    },
+    [geser, actions],
+  );
+
   if (!loaded || !auth.ready || (!auth.user && !pintu)) {
     return (
       <SafeAreaProvider>
@@ -652,7 +685,7 @@ export default function App() {
               geserAktif={!!menggeser}
               lebar={width}
             >
-              <Comp nav={{ ...actions, canBack: dalam, params: entry.params }} />
+              <Comp nav={{ ...actions, back: backHalus, canBack: dalam, params: entry.params }} />
             </Layar>
           );
         })}

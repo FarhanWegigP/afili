@@ -967,7 +967,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         }}
       />
       <BackButton
-        onPress={nav.canBack ? nav.back : () => nav.select('home')}
+        onPress={nav.back}
         top={insets.top + S.sm}
       />
     </KeyboardAvoidingView>

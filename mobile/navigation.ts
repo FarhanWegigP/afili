@@ -14,6 +14,7 @@ export type Params = {
 export type Nav = {
   /** Buka layar di atas layar sekarang (back balik ke sini). */
   push: (s: Screen, p?: Params) => void;
+  /** Mundur dengan animasi keluar. Dari layar tab (tumpukan 1) = balik ke Home. */
   back: () => void;
   /** Pindah tab — ganti stack, bukan numpuk. */
   select: (s: Screen, p?: Params) => void;

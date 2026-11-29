@@ -345,7 +345,7 @@ export default function DashboardScreen({ nav }: { nav: Nav }) {
         locations={[0, 0.6, 1]}
         style={[styles.pudar, { height: insets.top + 76 }]}
       />
-      <BackButton onPress={nav.canBack ? nav.back : () => nav.select('home')} top={insets.top + S.sm} />
+      <BackButton onPress={nav.back} top={insets.top + S.sm} />
     </View>
   );
 }

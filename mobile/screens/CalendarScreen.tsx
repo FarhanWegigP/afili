@@ -195,8 +195,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
       setEdit(false);
       setCaptionCopied(false);
       setView('agenda');
-    } else if (nav.canBack) nav.back();
-    else nav.select('home');
+    } else nav.back(); // tab tanpa tumpukan juga: App.tsx menggeser balik ke Home
   };
 
   /**

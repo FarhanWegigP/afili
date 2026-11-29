@@ -234,7 +234,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
     <BackButton
       variant="warm"
       top={insets.top + S.sm}
-      onPress={nav.canBack ? nav.back : () => nav.select('home')}
+      onPress={nav.back}
     />
     </View>
   );
