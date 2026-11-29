@@ -49,6 +49,7 @@ import {
   asPlainText,
   countsByDate,
   removeScript,
+  scriptSekarang,
   shotByDate,
   updateScript,
   useStore,
@@ -57,6 +58,7 @@ import {
 import type { Nav } from '../navigation';
 import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
 import { getSetelan, ubahSetelan } from '../lib/setelan';
+import { tawarkanPengingat } from '../lib/notify';
 import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
 
 const GRAD = BLUE_SOFT;
@@ -310,6 +312,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       if (dibuat.length) getarSukses();
       else if (gagal) getarGagal();
       if (sinkron && !ctrl.signal.aborted) await keKalenderHp(dibuat);
+      if (dibuat.length && !ctrl.signal.aborted) tawarkanPengingat(scriptSekarang());
     } catch (e) {
       if (ctrl.signal.aborted) return;
       setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
@@ -354,6 +357,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         manual: true,
       });
       setHasil([s]);
+      getarSukses();
+      tawarkanPengingat(scriptSekarang());
       if (sinkron) await keKalenderHp([s]);
       setAktif(null);
       setEditId(null);

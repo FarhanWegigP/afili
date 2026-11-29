@@ -35,6 +35,8 @@ import {
   useAuth,
 } from '../lib/auth';
 import { LINK } from '../lib/config';
+import { nyalakanPengingat } from '../lib/notify';
+import { scriptSekarang } from '../lib/store';
 import { DURASI, TONE, VARIASI } from '../lib/options';
 import { PILIHAN_MENIT, ubahSetelan, useSetelan } from '../lib/setelan';
 import { useStatusSync } from '../lib/sync';
@@ -317,7 +319,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
             <Text style={styles.barisLabel}>Ingetin sebelum syuting</Text>
             <Switch
               value={setelan.pengingat}
-              onValueChange={(v) => ubahSetelan({ pengingat: v })}
+              onValueChange={(v) => (v ? nyalakanPengingat(scriptSekarang()) : ubahSetelan({ pengingat: false }))}
               trackColor={{ true: WARNA.aksenIsi }}
               accessibilityLabel="Ingetin sebelum syuting"
             />

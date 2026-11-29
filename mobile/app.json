@@ -52,7 +52,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Affili pakai foto produk yang kamu pilih sebagai sampul script, biar gampang dikenali di jadwal.",
+          "photosPermission": "Affili pakai foto produk yang kamu pilih sebagai sampul script, dan nyimpen hasil rekamanmu ke galeri.",
           "cameraPermission": "Affili pakai kamera buat ngerekam video sambil kamu baca script, dan buat motret produk."
         }
       ],
@@ -60,7 +60,7 @@
         "expo-media-library",
         {
           "savePhotosPermission": "Affili nyimpen hasil rekamanmu ke galeri.",
-          "photosPermission": "Affili nyimpen hasil rekamanmu ke galeri."
+          "photosPermission": "Affili pakai foto produk yang kamu pilih sebagai sampul script, dan nyimpen hasil rekamanmu ke galeri."
         }
       ],
       [

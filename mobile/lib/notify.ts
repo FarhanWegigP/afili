@@ -6,12 +6,13 @@
  * notifnya dikirim sejam sebelum itu.
  */
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { REMINDER } from './config';
 import { menitJam, pada } from './date';
 import type { Script } from './script';
-import { getSetelan } from './setelan';
+import { getSetelan, ubahSetelan } from './setelan';
 
 /** Jam syuting default (24h) dari .env. Diubah pas jalan lewat setShootHour(). */
 let shootHour = REMINDER.shootHour;
@@ -118,7 +119,10 @@ async function syncSekarang(scripts: Script[]) {
     await Notifications.cancelAllScheduledNotificationsAsync();
     return 0;
   }
-  if (!(await ensurePermission())) return 0;
+  // NGGAK nanya di sini. Fungsi ini jalan dari efek global (tiap jadwal
+  // berubah), jadi kalau dia yang nanya, pop-up izinnya nongol tanpa konteks
+  // di layar mana pun user lagi berada. Yang nanya: `tawarkanPengingat`.
+  if (!(await Notifications.getPermissionsAsync()).granted) return 0;
   await setupAndroidChannel();
   await Notifications.cancelAllScheduledNotificationsAsync();
 
@@ -148,3 +152,52 @@ async function syncSekarang(scripts: Script[]) {
 }
 
 export const cancelAll = () => Notifications.cancelAllScheduledNotificationsAsync();
+
+const KUNCI_TAWAR = 'affili.notif.ditawarkan';
+
+/**
+ * Tawaran pengingat, SEKALI, tepat setelah user nyimpen script yang punya
+ * jadwal — momen di mana "diingetin sebelum syuting" langsung masuk akal (HIG:
+ * minta izin pas fiturnya dipakai). Penjelasan duluan, baru dialog sistem:
+ * dialog sistem cuma bisa ditolak sekali, dan setelah itu jalannya lewat
+ * Pengaturan.
+ */
+export async function tawarkanPengingat(scripts: Script[]) {
+  if (!getSetelan().pengingat) return;
+  const izin = await Notifications.getPermissionsAsync();
+  if (izin.granted || !izin.canAskAgain) return;
+  if (await AsyncStorage.getItem(KUNCI_TAWAR)) return;
+  await AsyncStorage.setItem(KUNCI_TAWAR, '1');
+  Alert.alert(
+    'Mau diingetin sebelum syuting?',
+    `Affili kirim notif ${jedaTeks(getSetelan().menitSebelum)} sebelum jadwal syutingmu, biar nggak kelewat.`,
+    [
+      { text: 'Nanti aja', style: 'cancel', onPress: () => ubahSetelan({ pengingat: false }) },
+      {
+        text: 'Ingetin aku',
+        onPress: async () => {
+          if ((await Notifications.requestPermissionsAsync()).granted) await syncReminders(scripts);
+          else ubahSetelan({ pengingat: false });
+        },
+      },
+    ],
+  );
+}
+
+/**
+ * Saklar pengingat di Akun dinyalain. Belum pernah ditanya = tanya sekarang;
+ * udah pernah ditolak = cuma Pengaturan iOS yang bisa ngebuka lagi, jadi
+ * diarahkan ke sana, bukan saklar yang nyala tapi diam.
+ */
+export async function nyalakanPengingat(scripts: Script[]) {
+  ubahSetelan({ pengingat: true });
+  if (await ensurePermission()) {
+    await syncReminders(scripts);
+    return;
+  }
+  ubahSetelan({ pengingat: false });
+  Alert.alert('Notifikasi Affili mati', 'Nyalain dulu di Pengaturan iPhone, lalu balik ke sini.', [
+    { text: 'Batal', style: 'cancel' },
+    { text: 'Buka Pengaturan', onPress: () => Linking.openSettings() },
+  ]);
+}
