@@ -36,6 +36,7 @@ import MonthGrid from '../components/MonthGrid';
 import Preview, { type Trim } from '../components/Preview';
 import ScriptSections from '../components/ScriptSections';
 import Tap from '../components/Tap';
+import { Coret, MERAH_REKAM, Shutter, TitikRec } from '../components/KameraUI';
 import { StrokeIcon } from '../components/icons';
 import { getarGagal, getarKuat, getarRingan, getarSukses } from '../lib/getar';
 import { fmtLong, fmtShort, fromISO, todayISO } from '../lib/date';
@@ -85,7 +86,9 @@ const TEPI = 22;
 const BAR_H = 42;
 
 /** Tebal garis progres di tepi atas layar. */
-const GARIS = 7;
+const GARIS = 4;
+/** Oren brand = jeda / lewat target. Dulu kuning #ffc63f DAN oren lain. */
+const OREN_JEDA = '#F0A054';
 
 /** Resolusi yang ditawarin, urut naik. Diputer, bukan dropdown: tiga pilihan
  *  nggak butuh menu, dan di depan kamera menu itu satu ketukan kebanyakan. */
@@ -865,7 +868,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     try {
       // maxDuration = potongan sungguhan: filenya berhenti persis di detik itu.
       const video = await cameraRef.current.recordAsync({ maxDuration: durasiTake });
-      if (video?.uri) setPending(video.uri);
+      if (video?.uri) {
+        setPending(video.uri);
+        getarSukses();
+      }
       else setError('Rekaman batal, nggak ada file yang jadi.');
     } catch {
       setError('Gagal merekam. Coba tutup app lain yang lagi pakai kamera.');
@@ -887,7 +893,9 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * buat mastiin filenya kelar dengan rapi.
    */
   const selesaiRekam = async () => {
-    getarKuat();
+    // Nggak getar di sini: selama sesi audio merekam, iOS membisukan haptic
+    // app (dan kalau lolos, getarnya kerekam mic). Getarnya pindah ke saat
+    // Preview muncul — lihat setPending di mulaiRekam.
     if (kini.current.jeda) {
       await cameraRef.current?.toggleRecordingAsync().catch(() => {});
     }
@@ -908,7 +916,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       setError('Kameranya nggak bisa dijeda di HP ini.');
       return;
     }
-    getarRingan();
+    // Umpan baliknya visual (pil & garis jadi oren), bukan getar: lagi merekam.
     if (jeda) {
       mulaiTimer();
       lanjutGulung();
@@ -1147,11 +1155,20 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             </Text>
           </Tap>
 
-          <View style={[styles.timer, recording && styles.timerOn, lewatTarget && styles.timerOver]}>
-            {recording ? <View style={styles.recDot} /> : null}
-            <Text style={styles.timerText}>
-              {mmss(elapsed)}/{mmss(durasiTake)}
-            </Text>
+          {/* Diam: cuma target di kanan. Merekam: pil merah di tengah, titik
+              berkedip 1 Hz (2.5.14: indikator rekam yang jelas). Dijeda atau
+              lewat target: oren. */}
+          <View style={recording ? styles.timerTengah : null} pointerEvents="none">
+            <View
+              style={[styles.timer, recording && styles.timerOn, (lewatTarget || jeda) && recording && styles.timerOver]}
+              accessibilityLiveRegion="polite"
+              accessibilityLabel={recording ? `${jeda ? 'Dijeda' : 'Merekam'} ${mmss(elapsed)} dari ${mmss(durasiTake)}` : `Target ${mmss(durasiTake)}`}
+            >
+              {recording ? <TitikRec jalan={!jeda} /> : null}
+              <Text style={[styles.timerText, (lewatTarget || jeda) && recording && styles.timerTeksGelap]}>
+                {recording ? `${mmss(elapsed)} / ${mmss(durasiTake)}` : mmss(durasiTake)}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -1549,6 +1566,8 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               ]}
             >
               <StrokeIcon name="bolt" size={15} color={lampu ? '#fff' : 'rgba(255,255,255,.85)'} />
+              {/* Mati = dicoret (bolt.slash), bukan cuma lebih redup. */}
+              {!lampu ? <Coret size={15} color="rgba(255,255,255,.85)" /> : null}
             </Tap>
 
             <Tap
@@ -1598,10 +1617,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             ) : null}
           </View>
 
-          <Tap
-            style={[styles.shutterRing, !script && styles.lenyap]}
+          <Shutter
+            merekam={recording && !jeda}
             disabled={!script}
-            accessibilityLabel={!recording ? 'Mulai rekam' : jeda ? 'Lanjut rekam' : 'Berhenti rekam'}
+            label={!recording ? 'Mulai rekam' : jeda ? 'Lanjut rekam' : 'Berhenti rekam'}
             /*
               Tiga arti, satu tombol — dan tiap saat cuma ada satu yang masuk
               akal di bawah jempol:
@@ -1613,9 +1632,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               yang nutup take — padahal yang dimau hampir selalu nerusin.
             */
             onPress={!recording ? mulai : jeda ? toggleJeda : selesaiRekam}
-          >
-            <View style={recording && !jeda ? styles.shutterStop : styles.shutter} />
-          </Tap>
+          />
 
           {/* Cermin bersebelahan sama flip, bukan di baris setelan. Dua-duanya
               soal kameranya sendiri — yang satu milih lensa, yang satu ngatur
@@ -1747,24 +1764,25 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     transformOrigin: 'left',
-    backgroundColor: '#ff4d4d',
+    backgroundColor: BLUE,
   },
-  garisJeda: { backgroundColor: '#ffc63f' },
+  // Satu warna per arti: oren = berhenti sementara / lewat target.
+  garisJeda: { backgroundColor: OREN_JEDA },
   /** Sekat jeda. Digambar DI ATAS isi, jadi tetep kelihatan waktu kelewatan. */
   garisSekat: {
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: 3,
-    marginLeft: -1.5,
-    backgroundColor: 'rgba(0,0,0,.6)',
+    width: 2,
+    marginLeft: -1,
+    backgroundColor: 'rgba(255,255,255,.9)',
   },
 
   topBar: { flexDirection: 'row', alignItems: 'center', gap: S.md },
   roundBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(0,0,0,.6)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1808,9 +1826,12 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     backgroundColor: 'rgba(0,0,0,.6)',
   },
-  timerOn: { backgroundColor: 'rgba(200,40,40,.65)' },
-  timerOver: { backgroundColor: 'rgba(220,120,20,.78)' },
-  recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff4d4d' },
+  timerOn: { backgroundColor: 'rgba(255,59,48,.92)' },
+  timerOver: { backgroundColor: OREN_JEDA },
+  timerTeksGelap: { color: '#3a1f00' },
+  /** Saat merekam pil-nya pindah ke TENGAH atas (Apple Camera): titik paling
+   *  kelihatan, nggak ketutup jempol. */
+  timerTengah: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   // Angka lebar-tetap: tanpa ini timernya goyang kiri-kanan tiap detik.
   timerText: { fontFamily: FONT.bold, fontSize: 12.5, color: '#fff', fontVariant: ['tabular-nums'] },
 
@@ -2078,7 +2099,7 @@ const styles = StyleSheet.create({
    * — dan itu tombol yang paling nggak boleh pindah di layar ini.
    */
   side: {
-    width: 42 * 2 + S.sm,
+    width: 44 * 2 + S.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
