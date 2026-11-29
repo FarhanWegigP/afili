@@ -22,6 +22,7 @@ import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
 import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
+import CentangGambar from '../components/CentangGambar';
 import IzinAI from '../components/IzinAI';
 import { KerangkaScript, Muncul } from '../components/Kerangka';
 import Tap from '../components/Tap';
@@ -920,7 +921,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                           <StrokeIcon name="trash" size={18} color={WARNA.bahaya} />
                         </Tap>
                         <Tap style={styles.copyBtn} onPress={() => copy(s)}>
-                          <CopyIcon />
+                          {copied === s.id ? (
+                            <CentangGambar aktif gambarSaatMuncul size={16} color={WARNA.sukses} />
+                          ) : (
+                            <CopyIcon />
+                          )}
                           <Text style={styles.copyText}>{copied === s.id ? 'Tersalin' : 'Salin'}</Text>
                         </Tap>
                       </View>

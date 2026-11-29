@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Tap from '../components/Tap';
+import CentangGambar from '../components/CentangGambar';
 import { CalendarIcon, CheckIcon, GiftIcon, GoalBoardIcon } from '../components/icons';
 import {
   dailyQuest,
@@ -141,7 +142,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
                 accessibilityLabel={`${i.title}, ${Math.min(i.now, i.target)} dari ${i.target}${ok ? ', beres' : ''}`}
               >
                 <View style={[styles.tick, ok && styles.tickOn]}>
-                  {ok ? <CheckIcon size={14} color="#fff" /> : null}
+                  <CentangGambar aktif={ok} size={14} />
                 </View>
                 <Text style={[styles.taskText, ok && styles.taskTextOn]}>{i.title}</Text>
                 <Text style={styles.taskCount}>
