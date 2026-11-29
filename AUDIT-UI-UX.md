@@ -196,6 +196,14 @@ Screenshot after yang ada = sebelum commit-commit di atas; ambil ulang hanya kal
 4. Kecil: getar tik di roda jam (B-P4), tombol rekam bulat→kotak (B-P5), switch iOS 26 agak naik (bug RN).
 5. Home first-run: belum ada satu jalur "mulai di sini" (laporan D).
 
+## 9e. Putaran 30 Nov: Onboarding, transisi, kamera (semua disetujui user)
+- Onboarding: karakter melayang terus, titik ikut jari & bisa diseret, tombol pudar silang (56d1436)
+- Transisi pintu (GantiLayar): Onboarding<->Masuk push/pop, sisanya pudar; Masuk ditahan sampai data siap (2ee3d20, 8a206f1, 77eae02)
+- Kamera paket kecil: shutter morph, pil REC tengah berkedip, warna seragam, garis 4pt, -/+ kecepatan, prompter 42%/24pt, kontrol memudar, label tombol, lampu dicoret, Simpan ke Galeri (1730868, 45863b2, ec296f3, 503e155)
+- A hitung mundur 3-2-1 (37fdee4) · B rekam per bagian + hapus bagian terakhir (5593aec) · C tombol volume/remote (3510a46, Swift ter-compile)
+- Laporan baru: G-kamera, H-transisi, I-review
+- **Butuh build EAS baru** (C pakai kode native; ikon & splash juga)
+
 ## 10. Referensi
 - Apple, Updated App Review Guidelines (AI pihak ketiga, 5.1.2(i)): https://developer.apple.com/news/?id=ey6d8onl
 - HIG Tab bars: https://developer.apple.com/design/human-interface-guidelines/tab-bars
