@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import GantiLayar from './components/GantiLayar';
 import PasswordBaru from './components/PasswordBaru';
 import { AuthError, bukaLinkReset, loadAuth, useAuth } from './lib/auth';
 import { useGerakPelan, durasiGerak } from './lib/gerakPelan';
@@ -272,6 +273,7 @@ export default function App() {
     });
   }, []);
   const { ready: storeReady, scripts } = useStore();
+  const pintuTerakhir = useRef('splash');
   const [{ entries: stack, arah, maju: antre }, setStack] = useState<Tumpuk>(AWAL);
   const { width } = useWindowDimensions();
 
@@ -591,49 +593,43 @@ export default function App() {
     [geser, actions],
   );
 
-  if (!loaded || !auth.ready || (!auth.user && !pintu)) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <Splash />
-      </SafeAreaProvider>
-    );
+  /**
+   * Pintu yang lagi kebuka. Semua cabang dulu `return` sendiri-sendiri dan
+   * ganti layarnya mendadak; sekarang lewat GantiLayar biar ada transisinya.
+   */
+  let pintuKunci: string;
+  let isiPintu: React.ReactNode = null;
+  if (!loaded || !auth.ready || (!auth.user && !pintu) || (auth.user && !storeReady)) {
+    pintuKunci = 'splash';
+    isiPintu = <Splash />;
+  } else if (!auth.user) {
+    if (pintu?.layar === 'onboarding') {
+      pintuKunci = `onb-${pintu.slide}`;
+      isiPintu = (
+        <OnboardingScreen
+          mulai={pintu.slide}
+          onMasuk={(mode) => {
+            tandaiOnboarding();
+            setPintu({ layar: 'masuk', mode });
+          }}
+        />
+      );
+    } else {
+      const mode = pintu?.layar === 'masuk' ? pintu.mode : 'masuk';
+      pintuKunci = `masuk-${mode}`;
+      isiPintu = (
+        <LoginScreen mode={mode} onKembali={() => setPintu({ layar: 'onboarding', slide: SLIDE_AKHIR })} />
+      );
+    }
+  } else {
+    pintuKunci = 'app';
   }
-
-  if (!auth.user) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        {pintu?.layar === 'onboarding' ? (
-          <OnboardingScreen
-            // key: balik dari layar masuk harus mulai lagi di slide yang diminta,
-            // bukan nyambung posisi gulungan instance lama.
-            key={`onb-${pintu.slide}`}
-            mulai={pintu.slide}
-            onMasuk={(mode) => {
-              tandaiOnboarding();
-              setPintu({ layar: 'masuk', mode });
-            }}
-          />
-        ) : (
-          <LoginScreen
-            key={`masuk-${pintu?.layar === 'masuk' ? pintu.mode : 'masuk'}`}
-            mode={pintu?.layar === 'masuk' ? pintu.mode : 'masuk'}
-            onKembali={() => setPintu({ layar: 'onboarding', slide: SLIDE_AKHIR })}
-          />
-        )}
-      </SafeAreaProvider>
-    );
-  }
-
-  if (!storeReady) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <Splash />
-      </SafeAreaProvider>
-    );
-  }
+  // Onboarding -> Masuk = maju (geser kayak push), baliknya mundur, sisanya pudar.
+  const jenis = (k: string) => (k.startsWith('onb') ? 'onb' : k.startsWith('masuk') ? 'masuk' : k);
+  const dari = jenis(pintuTerakhir.current);
+  const tuju = jenis(pintuKunci);
+  const arahPintu: -1 | 0 | 1 = dari === 'onb' && tuju === 'masuk' ? 1 : dari === 'masuk' && tuju === 'onb' ? -1 : 0;
+  pintuTerakhir.current = pintuKunci;
 
   /**
    * Dua lapis selama jari nempel — biar yang kelihatan waktu digeser itu
@@ -644,7 +640,7 @@ export default function App() {
    *   maju  -> yang di belakang layar SEKARANG, yang di depan layar yang tadi
    *            ditinggal, masuk lagi dari luar kanan.
    */
-  const majuKe = menggeser === 'maju' ? antre[antre.length - 1] : null;
+  const majuKe = pintuKunci === 'app' && menggeser === 'maju' ? antre[antre.length - 1] : null;
   const bawah = majuKe
     ? top
     : menggeser === 'balik' && geserBalik
@@ -667,10 +663,8 @@ export default function App() {
     { key: kunci(depanIdx, depan.screen), entry: depan, posisi: 'atas' as const },
   ];
 
-  return (
-    // Latar dikasih warna biar sela sepiksel pun nggak kebaca sebagai lubang.
-    <SafeAreaProvider style={{ backgroundColor: PALET.bg }}>
-      <StatusBar style={top.screen === 'record' ? 'light' : 'dark'} />
+  if (pintuKunci === 'app') {
+    isiPintu = (
       <View style={{ flex: 1 }} {...navGeser.panHandlers}>
         {lapisan.map(({ key, entry, posisi }) => {
           const Comp = SCREENS[entry.screen];
@@ -690,7 +684,22 @@ export default function App() {
           );
         })}
       </View>
-      {auth.pulih ? <PasswordBaru /> : null}
+    );
+  }
+
+  return (
+    <SafeAreaProvider style={{ backgroundColor: PALET.bg }}>
+      <StatusBar style={pintuKunci === 'app' && top.screen === 'record' ? 'light' : 'dark'} />
+      <GantiLayar
+        kunci={pintuKunci}
+        arah={arahPintu}
+        latar={PALET.bg}
+        // Layar app yang ditinggal keluar-akun baca user yang udah null.
+        buangLama={(k) => k === 'app'}
+      >
+        {isiPintu}
+      </GantiLayar>
+      {auth.user && auth.pulih ? <PasswordBaru /> : null}
     </SafeAreaProvider>
   );
 }
