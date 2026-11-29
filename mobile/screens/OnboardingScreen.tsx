@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   barisTombol: { width: '100%', maxWidth: 390, height: 62, justifyContent: 'center' },
   nextWrap: { paddingHorizontal: 62 },
   next: {
-    height: 56,
+    minHeight: 56,
     borderRadius: 999,
     backgroundColor: WARNA.aksenIsi,
     alignItems: 'center',

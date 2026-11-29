@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     // 46 & 58%, bukan 52 & 66%: di acuan, pil-nya jelas lebih ramping dari
     // judulnya. Yang gede sendiri bikin kartunya kebaca penuh sesak.
-    height: 46,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

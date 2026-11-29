@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: S.md, marginTop: S.lg },
   ghost: {
     flex: 1,
-    height: 52,
+    minHeight: 52,
     borderRadius: RADIUS.card,
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,.5)',
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   ghostText: { fontFamily: FONT.bold, fontSize: 15.5, color: '#fff' },
   primary: {
     flex: 1,
-    height: 52,
+    minHeight: 52,
     borderRadius: RADIUS.card,
     backgroundColor: BLUE,
     flexDirection: 'row',

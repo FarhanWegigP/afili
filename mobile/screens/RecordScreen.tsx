@@ -2137,7 +2137,7 @@ const styles = StyleSheet.create({
   },
   kosongBtn: {
     marginTop: S.sm,
-    height: 52,
+    minHeight: 52,
     paddingHorizontal: S.xxl + 2,
     borderRadius: RADIUS.card,
     backgroundColor: BLUE,

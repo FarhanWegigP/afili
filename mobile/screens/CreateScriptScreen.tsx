@@ -1170,7 +1170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: S.sm,
-    height: 52,
+    minHeight: 52,
     borderRadius: RADIUS.field,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -1259,7 +1259,7 @@ const styles = StyleSheet.create({
 
   cta: {
     marginTop: S.xxl,
-    height: 58,
+    minHeight: 58,
     borderRadius: RADIUS.field,
     flexDirection: 'row',
     alignItems: 'center',

@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   tautan: { minHeight: TAP, justifyContent: 'center', alignSelf: 'flex-start' },
   tautanText: { fontFamily: FONT.semibold, fontSize: 14, color: WARNA.aksen },
   setuju: {
-    height: 56,
+    minHeight: 56,
     borderRadius: RADIUS.pill,
     backgroundColor: WARNA.aksenIsi,
     alignItems: 'center',

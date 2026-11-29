@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   form: { gap: 16 },
   label: { fontFamily: FONT.medium, fontSize: 13, color: COKLAT, marginBottom: 7 },
   input: {
-    height: 54,
+    minHeight: 54,
     paddingHorizontal: 18,
     borderRadius: 16,
     borderWidth: 1.5,
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
 
   kirim: {
     marginTop: 8,
-    height: 56,
+    minHeight: 56,
     borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
   sosialSibuk: { opacity: 0.5 },
   apple: { height: 52 },
   google: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: '#e2d8c7',

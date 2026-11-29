@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   sub: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: INK.muted, marginTop: S.sm },
   kolom: { marginTop: S.xxl },
   input: {
-    height: 54,
+    minHeight: 54,
     paddingHorizontal: 18,
     paddingRight: 96,
     borderRadius: RADIUS.field,
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   salah: { fontFamily: FONT.medium, fontSize: 13, color: WARNA.bahaya, marginTop: S.sm },
   simpan: {
     marginTop: S.xl,
-    height: 56,
+    minHeight: 56,
     borderRadius: RADIUS.pill,
     backgroundColor: WARNA.aksenIsi,
     alignItems: 'center',

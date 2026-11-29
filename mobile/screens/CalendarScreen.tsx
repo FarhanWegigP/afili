@@ -1141,7 +1141,7 @@ const styles = StyleSheet.create({
   // recordBtn 24 vs addBtnWide 26 — dua tombol sebaris, radius beda 2px.
   // Dua-duanya emang bentuk pil, jadi dinyatain sebagai pil, bukan angka.
   recordBtn: {
-    height: 52,
+    minHeight: 52,
     paddingHorizontal: S.xxl + 2,
     borderRadius: RADIUS.pill,
     borderWidth: 1.5,
