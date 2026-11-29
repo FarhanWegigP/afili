@@ -315,6 +315,27 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     AsyncStorage.setItem(KUNCI_HITUNG, String(n)).catch(() => {});
   };
   const [recording, setRecording] = useState(false);
+  /**
+   * Kontrol yang minggir selama merekam/hitung mundur MEMUDAR, bukan lenyap
+   * (laporan G #8): keluar 150ms (dismissal), balik 220ms. Kurangi Gerakan =
+   * langsung.
+   */
+  const krom = useRef(new Animated.Value(1)).current;
+  const sembunyiKrom = recording || hitung !== null;
+  const pelanKrom = useGerakPelan();
+  useEffect(() => {
+    if (pelanKrom) {
+      krom.setValue(sembunyiKrom ? 0 : 1);
+      return;
+    }
+    Animated.timing(krom, {
+      toValue: sembunyiKrom ? 0 : 1,
+      duration: sembunyiKrom ? 150 : 220,
+      easing: GERAK.halus,
+      useNativeDriver: true,
+    }).start();
+  }, [sembunyiKrom, pelanKrom, krom]);
+
   const [elapsed, setElapsed] = useState(0);
   /**
    * Pengali kecepatan gulung. Angka, bukan tiga label: "Cepat" nggak ngasih tau
@@ -1340,23 +1361,28 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             sama sisa waktunya. Semua yang keilangan punya jalan balik lewat
             tombol rekam — pencet lagi, semuanya nongol. */}
         <View style={styles.topBar}>
+          <Animated.View style={{ opacity: krom }} pointerEvents={sembunyiKrom ? 'none' : 'auto'}>
           <Tap
-            style={[styles.roundBtn, (recording || hitung !== null) && styles.lenyap]}
+            style={styles.roundBtn}
             hitSlop={8}
-            disabled={recording}
+            disabled={sembunyiKrom}
             onPress={() => (nav.canBack ? nav.back() : nav.select('home'))}
             accessibilityLabel="Tutup kamera"
+            accessibilityElementsHidden={sembunyiKrom}
           >
             <StrokeIcon name="close" size={20} color="#fff" />
           </Tap>
+          </Animated.View>
 
           {/* Ketuk = ganti hari. Ditaruh di judul, bukan tombol terpisah:
               di depan kamera makin sedikit tombol makin bagus, dan yang lagi
               dilihat user emang barisan ini. */}
+          <Animated.View style={{ flex: 1, opacity: krom }} pointerEvents={sembunyiKrom ? 'none' : 'auto'}>
           <Tap
-            style={[styles.source, (recording || hitung !== null) && styles.lenyap]}
+            style={styles.source}
             hitSlop={6}
-            disabled={recording}
+            disabled={sembunyiKrom}
+            accessibilityElementsHidden={sembunyiKrom}
             onPress={() => setPilihHari((v) => !v)}
             accessibilityHint="Ganti hari"
           >
@@ -1369,6 +1395,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               hari
             </Text>
           </Tap>
+          </Animated.View>
 
           {/* Diam: cuma target di kanan. Merekam: pil merah di tengah, titik
               berkedip 1 Hz (2.5.14: indikator rekam yang jelas). Dijeda atau
@@ -1699,14 +1726,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           nambah tinggi di bawah panggung bikin tombol rekam naik-turun — dan
           tombol rekam nggak boleh gerak seujung piksel pun.
         */}
-        <View
+        <Animated.View
           ref={barisRef}
           style={[
             styles.setelan,
-            (recording || hitung !== null) && styles.lenyap,
-            { transform: [{ translateY: -angkat }] },
+            { opacity: krom, transform: [{ translateY: -angkat }] },
           ]}
-          pointerEvents={recording ? 'none' : 'auto'}
+          pointerEvents={sembunyiKrom ? 'none' : 'auto'}
+          accessibilityElementsHidden={sembunyiKrom}
         >
           {panel ? (
             <View style={styles.panelWrap} pointerEvents="box-none">
@@ -1835,7 +1862,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             </Tap>
 
           </View>
-        </View>
+        </Animated.View>
 
         {/* Bar bawah: video terakhir · shutter · flip */}
         <View style={styles.bottomBar}>
