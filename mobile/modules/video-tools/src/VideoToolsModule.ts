@@ -1,8 +1,12 @@
 import { NativeModule, requireOptionalNativeModule } from 'expo';
 
-declare class VideoToolsModule extends NativeModule<{}> {
+type Peristiwa = { onTombolFisik: () => void };
+
+declare class VideoToolsModule extends NativeModule<Peristiwa> {
   potong(uri: string, mulai: number, selesai: number): Promise<string>;
   sambung(uris: string[]): Promise<string>;
+  pasangTombolFisik(): boolean;
+  lepasTombolFisik(): void;
 }
 
 /**

@@ -19,3 +19,25 @@ export function sambung(uris: string[]): Promise<string> {
   if (!Native) return Promise.reject(new Error('Sambung video belum tersedia di versi app ini.'));
   return Native.sambung(uris);
 }
+
+/**
+ * Tombol volume / remote Bluetooth jadi tombol rana selama `onTekan` dipasang.
+ * Balikin fungsi buat melepas. iOS < 17.2 atau tanpa modul = nggak ngapa-ngapain
+ * (tombol volume tetap ngatur volume, nggak ada yang rusak).
+ */
+export function dengarTombolFisik(onTekan: () => void): () => void {
+  const modul = Native;
+  if (!modul) return () => {};
+  let ok = false;
+  try {
+    ok = modul.pasangTombolFisik();
+  } catch {
+    return () => {};
+  }
+  if (!ok) return () => {};
+  const sub = modul.addListener('onTombolFisik', onTekan);
+  return () => {
+    sub.remove();
+    modul.lepasTombolFisik();
+  };
+}

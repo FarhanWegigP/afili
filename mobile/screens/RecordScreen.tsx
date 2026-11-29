@@ -569,6 +569,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const alasanStop = useRef<'jeda' | 'selesai' | null>(null);
   const ujungJeda = useRef({ posisi: 0, garis: 0 });
   const [menyambung, setMenyambung] = useState(false);
+  /**
+   * Tombol volume / remote Bluetooth = tombol rana (laporan G #17). Selama
+   * layar kamera kebuka, tekan volume = sama persis kayak ngetuk tombol rekam
+   * besar (mulai / stop / lanjut / batal hitung). Ref, karena aksinya
+   * berubah tiap render tapi pendengarnya dipasang sekali.
+   */
+  const tekanRana = useRef<() => void>(() => {});
+  useEffect(() => videoTools.dengarTombolFisik(() => tekanRana.current()), []);
   const sejak = useRef(0);
   const mulaiTimer = () => {
     // Bersihin dulu. Tanpa ini, dua kali nyalain (misal ketuk rekam dua kali
@@ -1212,6 +1220,12 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     lebar: lebarLayar,
   };
   const lewatTarget = elapsed > durasiTake;
+  tekanRana.current = () => {
+    if (pending || menyambung || !script) return;
+    if (!recording) return mulai();
+    if (jeda) return toggleJeda();
+    selesaiRekam();
+  };
   /** Mode segmen butuh modul sambung (development build / build EAS iOS). */
   const modeSegmen = videoTools.tersedia;
   const bisaJedaEfektif = bisaJeda || modeSegmen;
