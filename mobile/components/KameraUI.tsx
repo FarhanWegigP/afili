@@ -5,7 +5,7 @@
  * Tombol rekam ala Apple Camera: satu bentuk merah yang menyusut jadi kotak
  * membulat waktu merekam, bukan dua view yang ditukar — mata ngikutin satu
  * benda yang berubah, jadi keadaannya kebaca tanpa mikir. Ditekan = mengecil
- * 0.92 TANPA meredup (dulu meredup ke .55 dan kelihatan kayak tombol mati
+ * (Tap tekan, 0.96) TANPA meredup (dulu meredup ke .55 dan kelihatan kayak tombol mati
  * persis di momen terpenting).
  */
 import { useEffect, useRef } from 'react';

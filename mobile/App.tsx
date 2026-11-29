@@ -602,12 +602,14 @@ export default function App() {
   if (!loaded || !auth.ready || (!auth.user && !pintu)) {
     pintuKunci = 'splash';
     isiPintu = <Splash />;
-  } else if (auth.user && !storeReady) {
-    // Masih pintu 'app': dari Masuk pudar SEKALI ke app, bukan Masuk ->
-    // splash -> app (dua pudar beruntun). Laci script kebuka sekejap.
-    pintuKunci = 'app';
+  } else if (auth.user && !storeReady && !pintuTerakhir.current.startsWith('masuk')) {
+    // Buka app dengan sesi tersimpan: splash sampai laci script kebuka.
+    pintuKunci = 'splash';
     isiPintu = <Splash />;
-  } else if (!auth.user) {
+  } else if (!auth.user || !storeReady) {
+    // `!storeReady` di sini = baru aja berhasil masuk: layar Masuk DITAHAN
+    // (kunci sama = instansi sama) sampai laci kebuka, lalu pudar sekali ke
+    // Home. Dulu: pudar ke splash, terus potong keras ke Home.
     if (pintu?.layar === 'onboarding') {
       pintuKunci = `onb-${pintu.slide}`;
       isiPintu = (
@@ -634,7 +636,11 @@ export default function App() {
   const dari = jenis(pintuTerakhir.current);
   const tuju = jenis(pintuKunci);
   const arahPintu: -1 | 0 | 1 = dari === 'onb' && tuju === 'masuk' ? 1 : dari === 'masuk' && tuju === 'onb' ? -1 : 0;
-  pintuTerakhir.current = pintuKunci;
+  // Dicatat SETELAH commit, bukan di tengah render: render yang diulang
+  // (StrictMode, concurrent) nggak boleh ngilangin arahnya.
+  useEffect(() => {
+    pintuTerakhir.current = pintuKunci;
+  });
 
   /**
    * Dua lapis selama jari nempel — biar yang kelihatan waktu digeser itu
@@ -668,7 +674,7 @@ export default function App() {
     { key: kunci(depanIdx, depan.screen), entry: depan, posisi: 'atas' as const },
   ];
 
-  if (pintuKunci === 'app' && storeReady) {
+  if (pintuKunci === 'app') {
     isiPintu = (
       <View style={{ flex: 1 }} {...navGeser.panHandlers}>
         {lapisan.map(({ key, entry, posisi }) => {

@@ -94,6 +94,9 @@ const BAR_H = 42;
 /** Tebal garis progres di tepi atas layar. */
 const GARIS = 4;
 const KUNCI_HITUNG = 'affili.kamera.hitung';
+/** Batas Dynamic Type buat teks di atas kamera: kotaknya tinggi tetap & numpuk
+ *  di atas gambar; teks raksasa nutup frame & kepotong (laporan I, break-ui). */
+const SKALA_OVERLAY = 1.4;
 const PILIHAN_HITUNG = [0, 3, 5, 10];
 /** Oren brand = jeda / lewat target. Dulu kuning #ffc63f DAN oren lain. */
 const OREN_JEDA = '#F0A054';
@@ -1343,10 +1346,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             onPress={() => setPilihHari((v) => !v)}
             accessibilityHint="Ganti hari"
           >
-            <Text style={styles.sourceTitle} numberOfLines={1}>
+            <Text style={styles.sourceTitle} numberOfLines={1} maxFontSizeMultiplier={SKALA_OVERLAY}>
               {script?.produk ?? 'Nggak ada script'}
             </Text>
-            <Text style={styles.sourceMeta} numberOfLines={1}>
+            <Text style={styles.sourceMeta} numberOfLines={1} maxFontSizeMultiplier={SKALA_OVERLAY}>
               {fmtShort(fromISO(tanggal))}
               {script ? ` · ${index + 1}/${antrean.length} · ${toneLabel(script.tone)}` : ''} · ganti
               hari
@@ -1359,11 +1362,12 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
           <View style={recording ? styles.timerTengah : null} pointerEvents="none">
             <View
               style={[styles.timer, recording && styles.timerOn, (lewatTarget || jeda) && recording && styles.timerOver]}
+              accessible
               accessibilityLiveRegion="polite"
               accessibilityLabel={recording ? `${jeda ? 'Dijeda' : 'Merekam'} ${mmss(elapsed)} dari ${mmss(durasiTake)}` : `Target ${mmss(durasiTake)}`}
             >
               {recording ? <TitikRec jalan={!jeda} /> : null}
-              <Text style={[styles.timerText, (lewatTarget || jeda) && recording && styles.timerTeksGelap]}>
+              <Text style={[styles.timerText, (lewatTarget || jeda) && recording && styles.timerTeksGelap]} maxFontSizeMultiplier={SKALA_OVERLAY}>
                 {recording ? `${mmss(elapsed)} / ${mmss(durasiTake)}` : mmss(durasiTake)}
               </Text>
             </View>
@@ -1442,21 +1446,25 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                   urusan sebelum mulai; yang ini justru baru ketauan salahnya
                   setelah teksnya jalan, dan ngulang take cuma gara-gara
                   kecepetan itu ongkos yang nggak perlu. */}
-              <View style={[styles.speedBtnWrap, styles.speedBaris]} {...speedPan.panHandlers}>
+              <View style={[styles.speedBtnWrap, styles.speedBaris]}>
                 {/* −/+ 0.1×: ketukan pasti buat koreksi kecil SAMBIL merekam
                     (BIGVU). Penggaris tetap ada buat lompatan jauh. */}
                 <Tap
                   style={styles.speedBtn}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 2 }}
                   onPress={() => {
-                    const v = clampSpeed(speed - 0.1);
+                    const v = clampSpeed(kini.current.speed - 0.1);
                     setSpeed(v);
                     kunciSpeed(v);
                   }}
                   accessibilityLabel="Pelanin gulungan"
                 >
-                  <Text style={styles.speedBtnText}>−</Text>
+                  <Text style={styles.speedBtnText} maxFontSizeMultiplier={SKALA_OVERLAY}>−</Text>
                 </Tap>
+                {/* Cuma label kecepatan yang bisa di-scrub. −/+ di luar pan: ketukan
+                    yang meleset dikit nggak boleh kebaca geser (dulu kecepatan
+                    anjlok ke 0.5× gara-gara X absolut di pojok kiri). */}
+                <View {...speedPan.panHandlers}>
                 <Tap
                   style={[styles.speedBtn, aturSpeed && styles.speedBtnOn]}
                   hitSlop={8}
@@ -1464,19 +1472,20 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                   accessibilityLabel={`Kecepatan gulung ${labelSpeed}`}
                   accessibilityState={{ expanded: aturSpeed }}
                 >
-                  <Text style={styles.speedBtnText}>{labelSpeed}</Text>
+                  <Text style={styles.speedBtnText} maxFontSizeMultiplier={SKALA_OVERLAY}>{labelSpeed}</Text>
                 </Tap>
+                </View>
                 <Tap
                   style={styles.speedBtn}
                   hitSlop={{ top: 8, bottom: 8, left: 2, right: 8 }}
                   onPress={() => {
-                    const v = clampSpeed(speed + 0.1);
+                    const v = clampSpeed(kini.current.speed + 0.1);
                     setSpeed(v);
                     kunciSpeed(v);
                   }}
                   accessibilityLabel="Cepetin gulungan"
                 >
-                  <Text style={styles.speedBtnText}>+</Text>
+                  <Text style={styles.speedBtnText} maxFontSizeMultiplier={SKALA_OVERLAY}>+</Text>
                 </Tap>
               </View>
 
@@ -1769,7 +1778,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               onPress={() => bukaPanel('durasi')}
               style={[styles.chip, panel === 'durasi' && styles.chipBuka]}
             >
-              <Text style={styles.chipText}>{durasiTake}s</Text>
+              <Text style={styles.chipText} maxFontSizeMultiplier={SKALA_OVERLAY}>{durasiTake}s</Text>
             </Tap>
 
             {/* Flash & cermin nggak punya panel: dua-duanya cuma nyala/mati,
@@ -1801,14 +1810,14 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               accessibilityHint="Ketuk buat ganti"
             >
               <StrokeIcon name="timer" size={14} color="#fff" />
-              <Text style={styles.chipText}>{lamaHitung ? `${lamaHitung}s` : 'Mati'}</Text>
+              <Text style={styles.chipText} maxFontSizeMultiplier={SKALA_OVERLAY}>{lamaHitung ? `${lamaHitung}s` : 'Mati'}</Text>
             </Tap>
 
             <Tap
               onPress={() => bukaPanel('kualitas')}
               style={[styles.chip, panel === 'kualitas' && styles.chipBuka]}
             >
-              <Text style={styles.chipText}>{kualitas}</Text>
+              <Text style={styles.chipText} maxFontSizeMultiplier={SKALA_OVERLAY}>{kualitas}</Text>
             </Tap>
 
           </View>
@@ -2482,6 +2491,7 @@ function AngkaHitung({ n }: { n: number }) {
           },
         ]}
         accessibilityLiveRegion="assertive"
+        allowFontScaling={false}
       >
         {n}
       </Animated.Text>
@@ -2496,7 +2506,7 @@ function TombolBerlabel({ label, children }: { label: string; children: React.Re
   return (
     <View style={styles.berlabel}>
       {children}
-      <Text style={styles.berlabelTeks} importantForAccessibility="no" accessibilityElementsHidden>
+      <Text style={styles.berlabelTeks} importantForAccessibility="no" accessibilityElementsHidden maxFontSizeMultiplier={SKALA_OVERLAY}>
         {label}
       </Text>
     </View>
