@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as MediaLibrary from 'expo-media-library';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   Easing,
@@ -553,6 +554,18 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * padahal videonya berhenti.
    */
   const terkumpul = useRef(0);
+  /**
+   * Mode SEGMEN (laporan G #12, disetujui): tiap jeda = file sendiri, selesai =
+   * disambung lewat modul video-tools. Itu yang bikin "hapus segmen terakhir"
+   * mungkin — salah ngomong satu kalimat, buang bagian itu aja, bukan ulang
+   * semua. Tiap segmen nyatet titik akhirnya (detik, posisi gulungan, garis)
+   * biar hapus = semuanya mundur ke ujung segmen sebelumnya.
+   */
+  const segmen = useRef<{ uri: string; sampai: number; posisi: number; garis: number }[]>([]);
+  const [jumlahSegmen, setJumlahSegmen] = useState(0);
+  const alasanStop = useRef<'jeda' | 'selesai' | null>(null);
+  const ujungJeda = useRef({ posisi: 0, garis: 0 });
+  const [menyambung, setMenyambung] = useState(false);
   const sejak = useRef(0);
   const mulaiTimer = () => {
     // Bersihin dulu. Tanpa ini, dua kali nyalain (misal ketuk rekam dua kali
@@ -925,6 +938,13 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       }).start();
     }
 
+    if (modeSegmen) {
+      segmen.current = [];
+      setJumlahSegmen(0);
+      alasanStop.current = null;
+      return rekamSegmen();
+    }
+
     try {
       // maxDuration = potongan sungguhan: filenya berhenti persis di detik itu.
       const video = await cameraRef.current.recordAsync({ maxDuration: durasiTake });
@@ -952,10 +972,101 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * dan yang dipertaruhkan take yang udah jadi — dua baris ini ongkos murah
    * buat mastiin filenya kelar dengan rapi.
    */
+  /** Rekam satu segmen sampai di-stop (jeda/selesai) atau sisa durasinya habis. */
+  const rekamSegmen = async () => {
+    const sisa = Math.max(1, durasiTake - terkumpul.current);
+    let uri: string | undefined;
+    try {
+      uri = (await cameraRef.current?.recordAsync({ maxDuration: sisa }))?.uri;
+    } catch {
+      setError('Gagal merekam. Coba tutup app lain yang lagi pakai kamera.');
+      alasanStop.current = 'selesai';
+    }
+    const alasan = alasanStop.current;
+    alasanStop.current = null;
+    if (uri) {
+      if (alasan !== 'jeda') jedaTimer();
+      segmen.current.push({
+        uri,
+        sampai: terkumpul.current,
+        posisi: alasan === 'jeda' ? ujungJeda.current.posisi : posisi.current,
+        garis: alasan === 'jeda' ? ujungJeda.current.garis : garisPos.current,
+      });
+      setJumlahSegmen(segmen.current.length);
+    }
+    // Dijeda = diem nunggu, kameranya udah lepas. Selain itu (selesai / durasi
+    // habis / gagal) = tutup take.
+    if (alasan === 'jeda') return;
+    await tutupSegmen();
+  };
+
+  /** Sambung semua segmen jadi satu file, lalu ke Preview. */
+  const tutupSegmen = async () => {
+    stopTimer();
+    scroll.stopAnimation();
+    garis.stopAnimation();
+    setRecording(false);
+    setJeda(false);
+    const uris = segmen.current.map((x) => x.uri);
+    if (!uris.length) {
+      setError('Rekaman batal, nggak ada file yang jadi.');
+      return;
+    }
+    try {
+      let jadi = uris[0];
+      if (uris.length > 1) {
+        setMenyambung(true);
+        jadi = await videoTools.sambung(uris);
+      }
+      setPending(jadi);
+      getarSukses();
+    } catch (e) {
+      console.warn('Gagal nyambung segmen:', e);
+      // Nyambung gagal = jangan buang apa-apa: segmen pertama tetap dipakai.
+      setPending(uris[0]);
+      setError('Bagian rekamannya gagal disambung. Yang tampil cuma bagian pertama.');
+    } finally {
+      setMenyambung(false);
+    }
+  };
+
+  /** Hapus segmen terakhir (cuma pas dijeda). Semuanya mundur ke ujung segmen sebelumnya. */
+  const hapusSegmen = () => {
+    if (!segmen.current.length) return;
+    Alert.alert('Hapus bagian terakhir?', 'Bagian yang terakhir direkam dibuang. Kamu lanjut lagi dari ujung bagian sebelumnya.', [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus bagian',
+        style: 'destructive',
+        onPress: () => {
+          segmen.current.pop();
+          const sebelum = segmen.current[segmen.current.length - 1] ?? { sampai: 0, posisi: 0, garis: 0 };
+          terkumpul.current = sebelum.sampai;
+          setElapsed(sebelum.sampai);
+          posisi.current = sebelum.posisi;
+          scroll.setValue(sebelum.posisi);
+          garisPos.current = sebelum.garis;
+          garis.setValue(sebelum.garis);
+          setPotong((p) => p.slice(0, -1));
+          setJumlahSegmen(segmen.current.length);
+          getarRingan();
+        },
+      },
+    ]);
+  };
+
   const selesaiRekam = async () => {
     // Nggak getar di sini: selama sesi audio merekam, iOS membisukan haptic
     // app (dan kalau lolos, getarnya kerekam mic). Getarnya pindah ke saat
     // Preview muncul — lihat setPending di mulaiRekam.
+    if (modeSegmen) {
+      // Dijeda = kamera udah lepas, tinggal sambung. Jalan = stop, nanti
+      // rekamSegmen yang nutup.
+      if (kini.current.jeda) return tutupSegmen();
+      alasanStop.current = 'selesai';
+      cameraRef.current?.stopRecording();
+      return;
+    }
     if (kini.current.jeda) {
       await cameraRef.current?.toggleRecordingAsync().catch(() => {});
     }
@@ -969,7 +1080,31 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
    * lebih jelek daripada tombol yang nggak ada.
    */
   const toggleJeda = async () => {
-    if (!recording || !bisaJeda) return;
+    if (!recording || !bisaJedaEfektif) return;
+    if (modeSegmen) {
+      if (jeda) {
+        setJeda(false);
+        mulaiTimer();
+        lanjutGulung();
+        jalanGaris(garisPos.current);
+        rekamSegmen();
+      } else {
+        jedaTimer();
+        setPotong((p) => [...p, terkumpul.current]);
+        garis.stopAnimation((v) => {
+          garisPos.current = v;
+          ujungJeda.current.garis = v;
+        });
+        scroll.stopAnimation((v) => {
+          posisi.current = v;
+          ujungJeda.current.posisi = v;
+        });
+        setJeda(true);
+        alasanStop.current = 'jeda';
+        cameraRef.current?.stopRecording();
+      }
+      return;
+    }
     try {
       await cameraRef.current?.toggleRecordingAsync();
     } catch {
@@ -1074,6 +1209,9 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     lebar: lebarLayar,
   };
   const lewatTarget = elapsed > durasiTake;
+  /** Mode segmen butuh modul sambung (development build / build EAS iOS). */
+  const modeSegmen = videoTools.tersedia;
+  const bisaJedaEfektif = bisaJeda || modeSegmen;
   /** Durasi sekarang bukan salah satu preset = hasil ketikan sendiri. */
   const bukanPreset = !DURASI.includes(durasiTake as (typeof DURASI)[number]);
   const labelSpeed = `${speed.toFixed(1)}×`;
@@ -1685,20 +1823,22 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             {/* Jalan  -> jeda. Dijeda -> selesai.
                 Nggak pernah dua tombol yang artinya sama: begitu "lanjut"
                 pindah ke tombol besar, slot ini kebagian "selesai". */}
-            {recording && bisaJeda ? (
-              <Tap
-                style={[styles.roundBtn, jeda && styles.roundBtnOn]}
-                hitSlop={8}
-                onPress={jeda ? selesaiRekam : toggleJeda}
-                accessibilityLabel={jeda ? 'Selesai rekam' : 'Jeda rekaman'}
-              >
-                <StrokeIcon
-                  name={jeda ? 'check' : 'pause'}
-                  size={17}
-                  color={jeda ? '#16181c' : '#fff'}
-                  strokeWidth={2.6}
-                />
-              </Tap>
+            {/* Jalan: kiri = jeda. Dijeda (pola TikTok): kiri = hapus bagian
+                terakhir, kanan = Selesai ✓ — tombol besar di tengah = lanjut. */}
+            {recording && bisaJedaEfektif && !jeda ? (
+              <TombolBerlabel label="Jeda">
+                <Tap style={styles.roundBtn} hitSlop={8} onPress={toggleJeda} accessibilityLabel="Jeda rekaman">
+                  <StrokeIcon name="pause" size={17} color="#fff" strokeWidth={2.6} />
+                </Tap>
+              </TombolBerlabel>
+            ) : recording && jeda ? (
+              modeSegmen && jumlahSegmen > 0 ? (
+                <TombolBerlabel label="Hapus">
+                  <Tap style={styles.roundBtn} hitSlop={8} onPress={hapusSegmen} accessibilityLabel="Hapus bagian terakhir">
+                    <StrokeIcon name="trash" size={18} color="#fff" />
+                  </Tap>
+                </TombolBerlabel>
+              ) : null
             ) : jumlahRekaman ? (
               <Tap
                 style={styles.thumb}
@@ -1738,6 +1878,19 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
               take-nya (durasi, resolusi). Flip tetep paling pinggir biar posisi
               yang udah biasa dipencet nggak pindah. */}
           <View style={styles.side}>
+            {recording && jeda ? (
+              <TombolBerlabel label="Selesai">
+                <Tap
+                  style={[styles.roundBtn, styles.roundBtnOn]}
+                  hitSlop={8}
+                  onPress={selesaiRekam}
+                  accessibilityLabel="Selesai rekam"
+                >
+                  <StrokeIcon name="check" size={18} color="#16181c" strokeWidth={2.6} />
+                </Tap>
+              </TombolBerlabel>
+            ) : (
+            <>
             <Tap
               // Diredupin di lensa belakang, bukan diilangin: kalau di-unmount,
               // tinggi bar ini berubah tiap flip dan tombol rekam ikut geser.
@@ -1773,6 +1926,8 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
             >
               <StrokeIcon name="flip" size={20} color="#fff" strokeWidth={2} />
             </Tap>
+            </>
+            )}
           </View>
         </View>
 
@@ -1787,6 +1942,12 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
       </View>
 
       {hitung !== null ? <AngkaHitung n={hitung} /> : null}
+      {menyambung ? (
+        <View style={styles.hitungLapis} accessibilityLiveRegion="polite">
+          <ActivityIndicator color="#fff" />
+          <Text style={styles.hitungBatal}>Nyambungin bagian rekaman…</Text>
+        </View>
+      ) : null}
 
       {pending ? (
         <Preview
@@ -2186,6 +2347,16 @@ const styles = StyleSheet.create({
   /** Ilang tapi TETAP makan ruang. Tiap elemen di bawah panggung itu penahan
    *  tinggi: di-unmount = tombol rekam melorot ke tepi bawah. */
   lenyap: { opacity: 0 },
+  berlabel: { alignItems: 'center' },
+  berlabelTeks: {
+    position: 'absolute',
+    top: 48,
+    fontFamily: FONT.semibold,
+    fontSize: 11,
+    color: '#fff',
+    textShadowColor: 'rgba(0,0,0,.6)',
+    textShadowRadius: 4,
+  },
   hitungLapis: {
     position: 'absolute',
     top: 0,
@@ -2315,6 +2486,19 @@ function AngkaHitung({ n }: { n: number }) {
         {n}
       </Animated.Text>
       <Text style={styles.hitungBatal}>Ketuk tombol rekam buat batal</Text>
+    </View>
+  );
+}
+
+/** Tombol bulat + label 11pt di bawahnya (laporan G #11) — tanpa label, ikon
+ *  jeda/hapus/centang di kamera gampang ketuker. */
+function TombolBerlabel({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.berlabel}>
+      {children}
+      <Text style={styles.berlabelTeks} importantForAccessibility="no" accessibilityElementsHidden>
+        {label}
+      </Text>
     </View>
   );
 }
