@@ -1494,6 +1494,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                           autoFocus
                           maxLength={3}
                           placeholder="detik"
+                          accessibilityLabel="Durasi lain, dalam detik"
                           placeholderTextColor="rgba(255,255,255,.5)"
                           style={styles.customInput}
                           onSubmitEditing={terapkanCustom}

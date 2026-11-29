@@ -225,6 +225,9 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
   return (
     <View style={styles.screen}>
       <ScrollView
+        // Keyboard nggak boleh nutupin kotak isian (Ubah nama / edit script).
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + S.sm + 56,
           paddingBottom: insets.bottom + S.xxxl,

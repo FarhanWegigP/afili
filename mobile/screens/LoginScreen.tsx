@@ -24,6 +24,7 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
+import { umumkan } from '../lib/umumkan';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -113,6 +114,7 @@ export default function LoginScreen({
     if (busy) return;
     const s = periksa();
     setSalah(s);
+    umumkan(Object.values(s).filter(Boolean).join(' '));
     if (Object.values(s).some(Boolean)) return;
     setBusy(true);
     try {
@@ -286,7 +288,8 @@ export default function LoginScreen({
                         setSetuju((v) => !v);
                         if (salah.setuju) setSalah((s) => ({ ...s, setuju: '' }));
                       }}
-                      accessibilityLabel="Setuju syarat"
+                      accessibilityRole="checkbox"
+                      accessibilityLabel="Setuju dengan Syarat & Ketentuan dan Kebijakan Privasi"
                       accessibilityState={{ checked: setuju }}
                     >
                       <View style={[styles.centang, setuju && styles.centangOn]}>
@@ -419,6 +422,9 @@ function Kolom({
       <View>
         <TextInput
           {...rest}
+          // Label di atas cuma Text tetangga — tanpa ini VoiceOver bacain placeholder.
+          accessibilityLabel={label}
+          accessibilityHint={salah || bantu}
           onFocus={(e) => {
             setFokus(true);
             rest.onFocus?.(e);
@@ -453,6 +459,7 @@ function useToast(set: (v: string) => void) {
   }, []);
   return (pesan: string) => {
     set(pesan);
+    umumkan(pesan);
     if (t.current) clearTimeout(t.current);
     t.current = setTimeout(() => set(''), 2400);
   };

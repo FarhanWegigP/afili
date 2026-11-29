@@ -185,6 +185,8 @@ export default function Preview({
       {/* Tap di mana aja buat play/pause */}
       <Pressable
         style={StyleSheet.absoluteFill}
+        accessibilityRole="button"
+        accessibilityLabel={isPlaying ? 'Jeda pratinjau' : 'Putar pratinjau'}
         onPress={() => {
           if (isPlaying) player.pause();
           else {

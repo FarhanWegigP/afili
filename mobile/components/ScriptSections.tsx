@@ -29,7 +29,10 @@ function AutoInput({
   placeholder,
   placeholderTextColor,
   style,
+  label,
 }: {
+  /** Nama buat VoiceOver — tanpa ini yang dibacain cuma placeholder-nya. */
+  label?: string;
   value: string;
   onChangeText: (v: string) => void;
   placeholder: string;
@@ -39,6 +42,7 @@ function AutoInput({
   const [tinggi, setTinggi] = useState(0);
   return (
     <TextInput
+      accessibilityLabel={label}
       value={value}
       onChangeText={onChangeText}
       multiline
@@ -119,6 +123,7 @@ export function CaptionBox({
       <Text style={labelStyle}>Caption</Text>
       {edit ? (
         <AutoInput
+          label="Caption"
           value={caption ?? ''}
           onChangeText={(v) => onCaption?.(v)}
           placeholder="Maksimal 2 kalimat, jangan ngulang hook…"
@@ -133,6 +138,7 @@ export function CaptionBox({
         <Text style={labelStyle}>Hashtag</Text>
         {edit ? (
           <AutoInput
+            label="Hashtag"
             value={tagTeks}
             onChangeText={(v) => {
               setTagTeks(v);
@@ -180,6 +186,7 @@ export default function ScriptSections({
   if (script.teks?.trim() || (edit && script.teks !== undefined)) {
     return edit ? (
       <AutoInput
+        label="Isi script"
         value={script.teks ?? ''}
         onChangeText={(v) => onChange?.('teks', v)}
         placeholder="Tulis scriptmu di sini."
@@ -203,6 +210,7 @@ export default function ScriptSections({
           <Text style={labelStyle}>{label}</Text>
           {edit ? (
             <AutoInput
+              label={label}
               value={script[field]}
               onChangeText={(v) => onChange?.(field, v)}
               placeholder={`Isi ${label.toLowerCase()}…`}
@@ -219,6 +227,7 @@ export default function ScriptSections({
         <View style={{ marginTop: gap }}>
           <Text style={labelStyle}>Visual</Text>
           <AutoInput
+            label="Arahan visual"
             value={script.visual ?? ''}
             onChangeText={(v) => onChange?.('visual', v)}
             placeholder="Arahan kamera singkat…"

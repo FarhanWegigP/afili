@@ -15,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { umumkan } from '../lib/umumkan';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
@@ -83,7 +84,13 @@ function Pill({
     </>
   );
   return (
-    <Tap onPress={onPress} disabled={active}>
+    // Bukan `disabled`: yang kepilih jadi dibacain "redup" sama VoiceOver.
+    <Tap
+      onPress={() => !active && onPress()}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+    >
       {active ? (
         <LinearGradient {...DIAG135} colors={GRAD} style={[styles.pill, styles.pillOn]}>
           {body}
@@ -199,6 +206,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [tanyaIzin, setTanyaIzin] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  // Error dibacain VoiceOver begitu muncul.
+  useEffect(() => umumkan(error), [error]);
   const [hasil, setHasil] = useState<Script[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   /** Kartu yang lagi dibuka: cuma dia yang nampilin tombol-tombolnya. */
@@ -512,6 +521,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               return (
                 <Tap
                   key={id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
                   style={[styles.modeCard, on && styles.modeCardOn]}
                   onPress={() => {
                     setMode(id);
@@ -546,6 +557,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 value={draft.premis}
                 onChangeText={(v) => setDraft((p) => ({ ...p, premis: v }))}
                 placeholder="Opsional"
+                accessibilityLabel="Judul script"
                 maxLength={120}
                 placeholderTextColor={INK.muted}
                 style={[styles.input, styles.textfield]}
@@ -563,6 +575,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 onChangeText={(v) => setDraft((p) => ({ ...p, teks: v }))}
                 multiline
                 placeholder="Tulis scriptmu…"
+                accessibilityLabel="Isi script"
                 maxLength={10000}
                 placeholderTextColor={INK.muted}
                 style={[styles.input, styles.textarea, styles.manualTeks]}
@@ -577,6 +590,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             onChangeText={setProduk}
             multiline
             placeholder="Kaos oversized katun, 89rb"
+            accessibilityLabel="Produk"
             maxLength={300}
             placeholderTextColor={INK.muted}
             style={[styles.input, styles.textarea]}
@@ -650,6 +664,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   value={kategori}
                   onChangeText={setKategori}
                   placeholder="Tulis kategorinya"
+                  accessibilityLabel="Kategori lain"
                   maxLength={40}
                   placeholderTextColor="#ffffff"
                   style={styles.pillInput}
@@ -702,6 +717,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   value={tone}
                   onChangeText={setTone}
                   placeholder="Tulis tone-nya"
+                  accessibilityLabel="Tone lain"
                   maxLength={40}
                   placeholderTextColor="#ffffff"
                   style={styles.pillInput}
@@ -739,6 +755,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 onChangeText={setNotes}
                 multiline
                 placeholder="Bahan, ukuran, yang bikin beda"
+                accessibilityLabel="Catatan produk"
                 maxLength={1000}
                 placeholderTextColor={INK.muted}
                 style={[styles.input, styles.textarea]}
@@ -783,7 +800,12 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
             {/* Ceklis di sini, bukan tombol di detail script: waktu milih tanggal
                 & jam itu satu-satunya momen kamu emang lagi mikirin jadwal. */}
-            <Tap style={styles.sinkron} onPress={() => setSinkron((v) => !v)}>
+            <Tap
+              style={styles.sinkron}
+              onPress={() => setSinkron((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: sinkron }}
+            >
               <View style={[styles.kotakCek, sinkron && styles.kotakCekOn]}>
                 {sinkron ? <CheckIcon size={13} color="#fff" /> : null}
               </View>

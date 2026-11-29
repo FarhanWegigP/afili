@@ -341,6 +341,9 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   return (
     <View style={styles.screen}>
       <ScrollView
+        // Keyboard nggak boleh nutupin kotak isian (Ubah nama / edit script).
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         // flexGrow bikin sheet ngisi sisa layar pas isinya pendek; tanpa ini
         // ada pita warna latar di bawah sheet yang kebaca kayak kepotong.
         contentContainerStyle={styles.scroll}
