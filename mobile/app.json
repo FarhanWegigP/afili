@@ -44,7 +44,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Affili pakai kamera buat ngerekam video sambil kamu baca script.",
+          "cameraPermission": "Affili pakai kamera buat ngerekam video sambil kamu baca script, dan buat motret produk.",
           "microphonePermission": "Affili pakai mikrofon buat ngerekam suara di videomu.",
           "recordAudioAndroid": true
         }
@@ -52,8 +52,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Affili baca foto produkmu buat bikin scriptnya lebih nyambung sama barangnya.",
-          "cameraPermission": "Affili pakai kamera buat motret produk yang mau kamu bikinin script."
+          "photosPermission": "Affili pakai foto produk yang kamu pilih sebagai sampul script, biar gampang dikenali di jadwal.",
+          "cameraPermission": "Affili pakai kamera buat ngerekam video sambil kamu baca script, dan buat motret produk."
         }
       ],
       [
@@ -66,7 +66,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Affili nyimpen jadwal shooting kamu ke kalender HP biar nggak kelewat.",
+          "calendarPermission": "Affili nyimpen jadwal syuting kamu ke kalender HP biar nggak kelewat.",
           "remindersPermission": false
         }
       ],

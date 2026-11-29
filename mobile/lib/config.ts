@@ -145,11 +145,14 @@ export const FORM = {
  * dipencet — lebih jujur daripada tautan yang buka halaman kosong.
  * App Store minta kebijakan privasi & kontak support sebelum submit.
  */
+// Cadangan kalau env build kosong. Halaman legal & email support WAJIB ada di
+// build App Store (5.1.1(i)); env yang lupa diisi di EAS dulu bikin barisnya
+// jadi "Segera" — persis yang ditolak reviewer.
 export const LINK = {
-  privasi: (env.EXPO_PUBLIC_PRIVACY_URL ?? '').trim(),
-  syarat: (env.EXPO_PUBLIC_TERMS_URL ?? '').trim(),
+  privasi: str(env.EXPO_PUBLIC_PRIVACY_URL, 'https://farhanwegigp.github.io/afili/kebijakan-privasi.html'),
+  syarat: str(env.EXPO_PUBLIC_TERMS_URL, 'https://farhanwegigp.github.io/afili/syarat-ketentuan.html'),
   /** Email support. Dibuka lewat mailto:. */
-  support: (env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '').trim(),
+  support: str(env.EXPO_PUBLIC_SUPPORT_EMAIL, 'affili.app.id@gmail.com'),
 } as const;
 
 /**

@@ -26,6 +26,11 @@ export type Setelan = {
   durasi: number;
   tone: string;
   variasi: number;
+  /**
+   * Izin kirim isian formulir ke OpenAI (App Review 5.1.2(i)). Disimpan per HP,
+   * BUKAN per akun: reviewer yang pasang ulang harus ketemu pertanyaannya lagi.
+   */
+  izinAI: boolean;
 };
 
 /** Pilihan "berapa lama sebelumnya". Di luar ini nggak kepake di lapangan. */
@@ -37,6 +42,7 @@ export const BAWAAN: Setelan = {
   durasi: DEFAULT_DURASI,
   tone: DEFAULT_TONE,
   variasi: DEFAULT_VARIASI,
+  izinAI: false,
 };
 
 let state: Setelan = BAWAAN;
@@ -55,6 +61,7 @@ function rapikan(x: Partial<Setelan>): Setelan {
     durasi: typeof x.durasi === 'number' && DURASI.includes(x.durasi) ? x.durasi : BAWAAN.durasi,
     tone: TONE.some((t) => t.id === x.tone) ? (x.tone as string) : BAWAAN.tone,
     variasi: typeof x.variasi === 'number' && VARIASI.includes(x.variasi) ? x.variasi : BAWAAN.variasi,
+    izinAI: x.izinAI === true,
   };
 }
 

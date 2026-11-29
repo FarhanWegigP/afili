@@ -20,6 +20,7 @@ import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
 import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
+import IzinAI from '../components/IzinAI';
 import Tap from '../components/Tap';
 import {
   CalendarIcon,
@@ -55,7 +56,7 @@ import {
 } from '../lib/store';
 import type { Nav } from '../navigation';
 import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
-import { getSetelan } from '../lib/setelan';
+import { getSetelan, ubahSetelan } from '../lib/setelan';
 import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
 
 const GRAD = BLUE_SOFT;
@@ -190,6 +191,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const selesai = shotByDate(semuaScript);
 
   const [busy, setBusy] = useState<'analisa' | 'nulis' | null>(null);
+  /** Sheet izin AI (5.1.2(i)) — muncul sekali sebelum data pertama ke OpenAI. */
+  const [tanyaIzin, setTanyaIzin] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [hasil, setHasil] = useState<Script[]>([]);
@@ -247,6 +250,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     // kolam angle. Dikosongin bikin dua-duanya jatuh ke yang paling umum.
     if (!kategori.trim()) {
       setError('Kategorinya masih kosong. Tulis barangnya apa, misal: stik golf.');
+      return;
+    }
+    // Belum pernah setuju = belum boleh ada satu byte pun yang berangkat.
+    if (!getSetelan().izinAI) {
+      setTanyaIzin(true);
       return;
     }
     setError(null);
@@ -893,6 +901,19 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
 
       {/* Di luar ScrollView biar nggak ikut ketarik pas halaman di-bounce.
           Lihat catatan kembarannya di CalendarScreen. */}
+      <IzinAI
+        visible={tanyaIzin}
+        onSetuju={() => {
+          ubahSetelan({ izinAI: true });
+          setTanyaIzin(false);
+          generate();
+        }}
+        onTolak={() => {
+          setTanyaIzin(false);
+          setMode('manual');
+          setError(null);
+        }}
+      />
       <BackButton
         onPress={nav.canBack ? nav.back : () => nav.select('home')}
         top={insets.top + S.sm}

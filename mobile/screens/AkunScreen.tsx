@@ -369,6 +369,25 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
           </View>
         </View>
 
+        {/* Privasi & AI — tempat mencabut izin 5.1.2(i) yang ditanya di Buat Script. */}
+        <Text style={styles.seksi}>Privasi & AI</Text>
+        <View style={styles.kartu}>
+          <View style={styles.baris}>
+            <Text style={styles.barisLabel}>Izinkan kirim ke OpenAI</Text>
+            <Switch
+              value={setelan.izinAI}
+              onValueChange={(v) => ubahSetelan({ izinAI: v })}
+              trackColor={{ true: WARNA.aksenIsi }}
+              accessibilityLabel="Izinkan kirim isian formulir ke OpenAI"
+            />
+          </View>
+          <Garis />
+          <Text style={styles.catatanKartu}>
+            Nama produk, kategori, dan catatanmu dikirim ke OpenAI buat nulis script. Kalau dimatikan,
+            kamu tetap bisa nulis script sendiri.
+          </Text>
+        </View>
+
         {/* Bantuan */}
         <Text style={styles.seksi}>Bantuan</Text>
         <View style={styles.kartu}>
@@ -421,6 +440,14 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
 }
 
 const styles = StyleSheet.create({
+  catatanKartu: {
+    fontFamily: FONT.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: INK.muted,
+    paddingHorizontal: S.lg,
+    paddingVertical: S.md,
+  },
   screen: { flex: 1, backgroundColor: '#f4f6f9' },
   pudar: { position: 'absolute', top: 0, left: 0, right: 0 },
   judul: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: INK.title },
