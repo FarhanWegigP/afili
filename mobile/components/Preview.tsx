@@ -305,7 +305,9 @@ export default function Preview({
 
         <View style={styles.actions}>
           <Tap style={styles.ghost} onPress={buang} disabled={busy}>
-            <Text style={styles.ghostText}>Rekam ulang</Text>
+            <Text style={styles.ghostText} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+              Rekam ulang
+            </Text>
           </Tap>
           <Tap
             style={[styles.primary, busy && styles.primaryBusy]}
@@ -313,7 +315,10 @@ export default function Preview({
             onPress={() => onSave({ start: trim.start, end }, dipotong)}
           >
             {busy ? <ActivityIndicator color="#fff" /> : null}
-            <Text style={styles.primaryText}>Simpan</Text>
+            {/* Bilang ke MANA: user perlu tau videonya bakal ada di Galeri buat di-upload. */}
+            <Text style={styles.primaryText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.4}>
+              Simpan ke Galeri
+            </Text>
           </Tap>
         </View>
       </View>
