@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
+import { getarPilih } from '../lib/getar';
 import MonthGrid from './MonthGrid';
 import Tap from './Tap';
 import { fmtLong, fromISO, menitJam, tambahJam } from '../lib/date';
@@ -52,11 +53,13 @@ function Roda({
   label: string;
 }) {
   const ref = useRef<ScrollViewInstance>(null);
+  const tikTerakhir = useRef(-1);
   const awal = Math.max(0, opsi.indexOf(nilai));
 
   // Loncat ke angka yang lagi kepilih waktu rodanya dibuka — TANPA animasi.
   // Kalau dianimasiin, rodanya kelihatan "jatuh" tiap kali dibuka.
   useEffect(() => {
+    tikTerakhir.current = awal; // geser dari kode nggak boleh getar
     ref.current?.scrollTo({ y: awal * ITEM, animated: false });
     // Sekali pas mount: rodanya di-mount ulang tiap dibuka, jadi ini kepanggil
     // lagi dengan sendirinya. Ikut `nilai` malah bikin roda ke-tarik balik
@@ -84,6 +87,7 @@ function Roda({
     const i = Math.min(opsi.length - 1, Math.max(0, opsi.indexOf(nilai) + arah));
     if (opsi[i] === nilai) return;
     onPilih(opsi[i]);
+    tikTerakhir.current = i;
     ref.current?.scrollTo({ y: i * ITEM, animated: false });
   };
 
@@ -102,6 +106,15 @@ function Roda({
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM}
         decelerationRate="fast"
+        // Tik tiap lewat satu baris, kayak roda iOS.
+        onScroll={(e) => {
+          const i = Math.round(e.nativeEvent.contentOffset.y / ITEM);
+          if (i !== tikTerakhir.current) {
+            tikTerakhir.current = i;
+            getarPilih();
+          }
+        }}
+        scrollEventThrottle={16}
         onMomentumScrollEnd={(e) => berhenti(e.nativeEvent.contentOffset.y)}
         onScrollEndDrag={(e) => berhenti(e.nativeEvent.contentOffset.y)}
         // Separuh jendela di atas & bawah: itu yang bikin angka pertama dan

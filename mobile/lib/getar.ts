@@ -29,3 +29,10 @@ export const getarKuat = () => aman(Haptics.impactAsync(Haptics.ImpactFeedbackSt
 
 /** Konfirmasi kecil: teks kesalin. */
 export const getarRingan = () => aman(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+
+/**
+ * Tik detent roda pemilih — kelas getar yang sama dengan UIPickerView iOS
+ * (selection, bukan impact). Pengecualian sadar dari aturan "momen penting
+ * doang": di roda, getar INI umpan balik posisinya, bukan hiasan.
+ */
+export const getarPilih = () => aman(Haptics.selectionAsync());
