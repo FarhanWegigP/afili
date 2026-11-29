@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
 import Marquee from '../components/Marquee';
+import Pop from '../components/Pop';
 import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox } from '../components/ScriptSections';
 import Tap from '../components/Tap';
@@ -851,6 +852,9 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
       >
         <View style={styles.tirai}>
           {jadwalDraf ? (
+            {/* Pop ikut aturan ukuran popup: selebar tirai, boleh menciut biar
+                ScrollView di dalamnya tetap bisa digulung di HP pendek. */}
+            <Pop style={{ width: '100%', maxWidth: 400, flexShrink: 1, alignItems: 'center' }}>
             <ScrollView
               style={styles.popup}
               contentContainerStyle={styles.popupIsi}
@@ -882,6 +886,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 </Tap>
               </View>
             </ScrollView>
+            </Pop>
           ) : null}
         </View>
       </Modal>
