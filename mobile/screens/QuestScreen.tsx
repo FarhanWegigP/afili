@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     borderWidth: 2,
-    borderColor: '#dcdfe9',
+    borderColor: WARNA.garisKontrol,
     alignItems: 'center',
     justifyContent: 'center',
   },

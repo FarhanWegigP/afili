@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: '#ddd2c1',
+    borderColor: WARNA.garisKontrol,
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',

@@ -142,6 +142,12 @@ export const WARNA = {
   /** Label gelap di atas isian terang (biru muda / oren) — warna isiannya tetap. */
   labelDiTerang: '#1d2b3a',
   labelDiOren: '#4a2a08',
+  /**
+   * Tepi kontrol KOSONG yang bentuknya sendiri nandain bisa dipencet: kotak
+   * centang, lingkaran centang. ≥3:1 di semua latar terang (WCAG 1.4.11):
+   * 3.59 putih, 3.42 #f6faff, 3.24 #f7f3ea. Garis pemisah tetap abu muda.
+   */
+  garisKontrol: '#7f8894',
 } as const;
 
 /**
