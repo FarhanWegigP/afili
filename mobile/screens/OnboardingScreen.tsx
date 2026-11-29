@@ -11,12 +11,11 @@
  * lain di HP yang sama.
  */
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  LayoutAnimation,
-  ScrollView,
+  PanResponder,
   type ScrollViewInstance,
   StyleSheet,
   Text,
@@ -26,13 +25,17 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Tap from '../components/Tap';
+import { getarPilih } from '../lib/getar';
 import { useGerakPelan } from '../lib/gerakPelan';
-import { DURASI } from '../lib/motion';
 import { FONT, INK, WARNA } from '../theme';
 
 const BIRU = '#6f9edb';
 const OREN = '#e8983f';
 const KREM = '#fbf8f3';
+const ABU_TITIK = 'rgba(120,110,95,.6)';
+/** Seret titik sejauh ini (pt) = pindah satu slide. Sengaja lebih lebar dari
+ *  jarak antartitik (15pt): titiknya kecil, jempol butuh ruang buat presisi. */
+const LANGKAH_TITIK = 28;
 
 type Slide = {
   bg: number;
@@ -161,7 +164,16 @@ export default function OnboardingScreen({
   const { width, height } = useWindowDimensions();
   const pelan = useGerakPelan();
   const [ke, setKe] = useState(mulai);
+  const keRef = useRef(mulai);
+  keRef.current = ke;
   const gulung = useRef<ScrollViewInstance>(null);
+  /**
+   * Posisi geser dalam pt, dibaca LANGSUNG dari ScrollView tiap frame. Titik,
+   * tombol, dan "Lewati" ikut jari, bukan nunggu lemparannya berhenti terus
+   * loncat — itu yang dulu kerasa patah. JS driver karena lebar titik nggak
+   * bisa dianimasiin native; cuma 6 titik + 3 opacity, enteng.
+   */
+  const x = useRef(new Animated.Value(mulai * width)).current;
 
   // Layar acuan desain 390pt. Di HP yang lebih sempit semuanya ikut mengecil,
   // di HP lebih lebar dibatasi biar karakternya nggak raksasa.
@@ -186,21 +198,56 @@ export default function OnboardingScreen({
   };
 
   const ganti = (i: number) => {
-    if (i === ke) return;
-    // Titik lebar-mengecil itu sekeluarga sama tab geser: satu gerakan
-    // bolak-balik, bukan pasangan buka-tutup, jadi dua arahnya sama cepat.
-    if (!pelan) {
-      LayoutAnimation.configureNext(
-        LayoutAnimation.create(DURASI.sedang, 'easeInEaseOut', 'opacity'),
-      );
-    }
-    setKe(i);
+    if (i !== keRef.current) setKe(i);
   };
+
+  /**
+   * Titik bisa diseret (kayak page control iOS): geser jari di baris titik =
+   * slide-nya ikut ngegulung 1:1, ada tik tiap lewat satu slide, lepas = nempel
+   * ke slide terdekat. Ketukan biasa tetap ke-handle sama Tap tiap titik —
+   * seretan baru direbut setelah jari gerak 4pt.
+   */
+  const tarik = useRef({ awal: 0, tik: 0 });
+  const seretTitik = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 4 && Math.abs(g.dx) > Math.abs(g.dy),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          tarik.current = { awal: keRef.current, tik: keRef.current };
+        },
+        onPanResponderMove: (_e, g) => {
+          const p = Math.max(0, Math.min(AKHIR, tarik.current.awal + g.dx / LANGKAH_TITIK));
+          gulung.current?.scrollTo({ x: p * width, animated: false });
+          const r = Math.round(p);
+          if (r !== tarik.current.tik) {
+            tarik.current.tik = r;
+            getarPilih();
+          }
+        },
+        onPanResponderRelease: (_e, g) => {
+          const p = tarik.current.awal + g.dx / LANGKAH_TITIK;
+          pindah(Math.round(p));
+        },
+        onPanResponderTerminate: () => pindah(tarik.current.tik),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [width],
+  );
+
+  /** 0 = di slide sebelum terakhir, 1 = di slide terakhir. Buat tukar tombol. */
+  const keAkhir = x.interpolate({
+    inputRange: [(AKHIR - 1) * width, AKHIR * width],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
 
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <Animated.ScrollView
         ref={gulung}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: false })}
+        scrollEventThrottle={16}
         horizontal
         pagingEnabled
         /**
@@ -250,7 +297,7 @@ export default function OnboardingScreen({
               ]}
             >
               {s.char ? (
-                <Melayang durasi={s.char.durasi} aktif={i === ke && !pelan} turun={s.char.turun}>
+                <Melayang durasi={s.char.durasi} aktif={!pelan} turun={s.char.turun}>
                   <Image
                     source={s.char.src}
                     style={{
@@ -277,41 +324,57 @@ export default function OnboardingScreen({
             </View>
           </View>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
 
-      {ke < AKHIR ? (
-        <Tap
-          style={[styles.skip, { top: insets.top + 28 }]}
-          onPress={() => pindah(AKHIR)}
-          hitSlop={12}
-        >
+      <Animated.View
+        style={[styles.skip, { top: insets.top + 28, opacity: Animated.subtract(1, keAkhir) }]}
+        pointerEvents={ke < AKHIR ? 'auto' : 'none'}
+      >
+        <Tap onPress={() => pindah(AKHIR)} hitSlop={12} accessibilityElementsHidden={ke >= AKHIR}>
           <Text style={styles.skipText}>Lewati</Text>
           <View style={styles.skipGaris} />
         </Tap>
-      ) : null}
+      </Animated.View>
 
       <View style={[styles.bawah, { paddingBottom: insets.bottom + 42 }]}>
-        <View style={styles.titikBaris}>
-          {SLIDES.map((_, i) => (
-            <Tap
-              key={i}
-              onPress={() => pindah(i)}
-              hitSlop={8}
-              style={[styles.titik, i === ke && styles.titikOn]}
-              accessibilityLabel={`Slide ${i + 1} dari ${SLIDES.length}`}
-              accessibilityState={{ selected: i === ke }}
-            />
-          ))}
+        <View style={styles.titikBaris} {...seretTitik.panHandlers}>
+          {SLIDES.map((_, i) => {
+            // Lebar & warna tiap titik ngikutin posisi geser, jadi titik aktif
+            // "ngalir" dari satu ke yang lain bareng jari.
+            const dekat = [(i - 1) * width, i * width, (i + 1) * width];
+            return (
+              <Tap key={i} onPress={() => pindah(i)} hitSlop={8} accessibilityLabel={`Slide ${i + 1} dari ${SLIDES.length}`} accessibilityState={{ selected: i === ke }}>
+                <Animated.View
+                  style={[
+                    styles.titik,
+                    {
+                      width: x.interpolate({ inputRange: dekat, outputRange: [8, 24, 8], extrapolate: 'clamp' }),
+                      backgroundColor: x.interpolate({ inputRange: dekat, outputRange: [ABU_TITIK, OREN, ABU_TITIK], extrapolate: 'clamp' }),
+                    },
+                  ]}
+                />
+              </Tap>
+            );
+          })}
         </View>
 
-        {ke < AKHIR ? (
-          <View style={[styles.barisTombol, styles.nextWrap]}>
+        {/* Lanjut & pil Masuk/Daftar ditumpuk, opacity-nya ngikutin geser ke
+            slide terakhir: tukarannya pudar silang, bukan ganti mendadak. */}
+        <View style={styles.barisTombol}>
+          <Animated.View
+            style={[StyleSheet.absoluteFill, styles.tengah, styles.nextWrap, { opacity: Animated.subtract(1, keAkhir) }]}
+            pointerEvents={ke < AKHIR ? 'auto' : 'none'}
+            accessibilityElementsHidden={ke >= AKHIR}
+          >
             <Tap tekan style={styles.next} onPress={() => pindah(ke + 1)}>
               <Text style={styles.nextText}>Lanjut</Text>
             </Tap>
-          </View>
-        ) : (
-          <View style={[styles.barisTombol, styles.pilWrap]}>
+          </Animated.View>
+          <Animated.View
+            style={[StyleSheet.absoluteFill, styles.tengah, styles.pilWrap, { opacity: keAkhir }]}
+            pointerEvents={ke >= AKHIR ? 'auto' : 'none'}
+            accessibilityElementsHidden={ke < AKHIR}
+          >
             <View style={styles.pil}>
               <Tap style={styles.pilLogin} onPress={() => onMasuk('masuk')}>
                 <Text style={styles.pilText}>Masuk</Text>
@@ -320,16 +383,21 @@ export default function OnboardingScreen({
                 <Text style={[styles.pilText, styles.pilTextOren]}>Daftar</Text>
               </Tap>
             </View>
-          </View>
-        )}
+          </Animated.View>
+        </View>
       </View>
     </View>
   );
 }
 
 /**
- * Karakter naik-turun pelan. Cuma jalan di slide yang lagi kelihatan: enam
- * animasi loop yang jalan bareng di balik layar itu kerja sia-sia buat GPU.
+ * Karakter naik-turun pelan, TERUS-MENERUS di semua slide.
+ *
+ * Dulu cuma jalan di slide aktif: pindah slide = loop di-stop di tengah jalan
+ * (karakternya beku di posisi acak), lalu pas balik dinyalain lagi dari posisi
+ * beku itu — kelihatan patah. Plus karakter slide baru baru mulai gerak
+ * SETELAH geseran berhenti. Loop native driver jalan di thread UI, jadi
+ * empat-empatnya hidup terus itu murah.
  */
 function Melayang({
   durasi,
@@ -385,16 +453,17 @@ const styles = StyleSheet.create({
   skipGaris: { height: 1, marginTop: 4, backgroundColor: INK.muted, opacity: 0.4 },
 
   bawah: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 24 },
-  titikBaris: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 8 },
-  titik: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(120,110,95,.28)' },
-  titikOn: { width: 24, backgroundColor: OREN },
+  // Tinggi 44 = area seret yang enak buat jempol; titiknya sendiri tetap 8.
+  titikBaris: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 44, paddingHorizontal: 24 },
+  titik: { height: 8, borderRadius: 4 },
 
   /**
    * Tinggi dikunci 62, sama kayak pil Login/Register di halaman terakhir.
    * Tombol Next cuma 56, dan tanpa ini halaman terakhir jadi 6pt lebih tinggi,
    * jadi titik dan tombolnya keliatan loncat pas pindah ke halaman itu.
    */
-  barisTombol: { width: '100%', maxWidth: 390, height: 62, justifyContent: 'center' },
+  barisTombol: { width: '100%', maxWidth: 390, height: 62 },
+  tengah: { justifyContent: 'center' },
   nextWrap: { paddingHorizontal: 62 },
   next: {
     minHeight: 56,
