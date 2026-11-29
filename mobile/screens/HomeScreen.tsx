@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ChartBatang, { tinggiChart, WARNA_SERI } from '../components/ChartBatang';
@@ -26,6 +26,7 @@ import {
 } from '../lib/dashboard';
 import { addDays, fmtShort, fromISO, greeting, todayISO, toISO, WEEKDAYS, weekOf } from '../lib/date';
 import { countsByDate, nextToRecord, questPct, stats, useStore } from '../lib/store';
+import { useGerakPelan } from '../lib/gerakPelan';
 import { geserSamping } from '../lib/swipe';
 import type { Nav } from '../navigation';
 import { CARD_RADIUS, FONT, GUTTER, INK, PALET, RADIUS, S, SHADOW, tabBarClearance, TAP, WARNA } from '../theme';
@@ -95,7 +96,13 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
   const [minggu, setMinggu] = useState(0);
   const hari = weekOf(addDays(new Date(), minggu * 7));
 
-  const geserStrip = useMemo(() => geserSamping((arah) => setMinggu((m) => m + arah)), []);
+  const xStrip = useRef(new Animated.Value(0)).current;
+  const pelanRef = useRef(false);
+  pelanRef.current = useGerakPelan();
+  const geserStrip = useMemo(
+    () => geserSamping((arah) => setMinggu((m) => m + arah), xStrip, () => pelanRef.current),
+    [xStrip],
+  );
 
   return (
     <View style={styles.screen}>
@@ -197,7 +204,10 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
             </Tap>
           </View>
         </View>
-        <View style={styles.daysRow} {...geserStrip.panHandlers}>
+        <Animated.View
+          style={[styles.daysRow, { transform: [{ translateX: xStrip }] }]}
+          {...geserStrip.panHandlers}
+        >
           {hari.map((d, i) => {
             const iso = toISO(d);
             const isToday = iso === today;
@@ -224,7 +234,7 @@ export default function HomeScreen({ nav }: { nav: Nav }) {
               </Tap>
             );
           })}
-        </View>
+        </Animated.View>
 
 
         {/* Bento: Quest tinggi di kiri, Rekam + Streak numpuk di kanan, terus

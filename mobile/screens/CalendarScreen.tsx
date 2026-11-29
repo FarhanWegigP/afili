@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Modal,
   ScrollView,
   StyleSheet,
@@ -37,6 +38,7 @@ import {
   WEEKDAYS,
   weekOf,
 } from '../lib/date';
+import { useGerakPelan } from '../lib/gerakPelan';
 import { captionPlainText } from '../lib/caption';
 import { AgendaError, keKalender } from '../lib/agenda';
 import { REMINDER } from '../lib/config';
@@ -288,9 +290,18 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
 
   /** Baris tanggal digeser = pindah minggu. Hari yang kepilih ikut geser 7 hari,
    *  jadi hari yang sama minggu depan — sama kayak mencet tanggalnya sendiri. */
+  const xStrip = useRef(new Animated.Value(0)).current;
+  const xGrid = useRef(new Animated.Value(0)).current;
+  const pelanRef = useRef(false);
+  pelanRef.current = useGerakPelan();
   const geserStrip = useMemo(
-    () => geserSamping((arah) => setSelected((iso) => toISO(addDays(fromISO(iso), arah * 7)))),
-    [],
+    () =>
+      geserSamping(
+        (arah) => setSelected((iso) => toISO(addDays(fromISO(iso), arah * 7))),
+        xStrip,
+        () => pelanRef.current,
+      ),
+    [xStrip],
   );
 
   const geserBulan = (n: number) => {
@@ -307,8 +318,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
           const d = new Date(c.year, c.month + arah, 1);
           return { year: d.getFullYear(), month: d.getMonth() };
         }),
+        xGrid,
+        () => pelanRef.current,
       ),
-    [],
+    [xGrid],
   );
 
   const hapus = (s: Script) =>
@@ -421,7 +434,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                       </Text>
                     ))}
                   </View>
-                  <View style={styles.grid} {...geserGrid.panHandlers}>
+                  <Animated.View style={[styles.grid, { transform: [{ translateX: xGrid }] }]} {...geserGrid.panHandlers}>
                     {monthGrid(cursor.year, cursor.month).map((d) => {
                       const iso = toISO(d);
                       const luar = d.getMonth() !== cursor.month;
@@ -468,10 +481,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                         </Tap>
                       );
                     })}
-                  </View>
+                  </Animated.View>
                 </>
               ) : (
-              <View style={styles.stripRow} {...geserStrip.panHandlers}>
+              <Animated.View style={[styles.stripRow, { transform: [{ translateX: xStrip }] }]} {...geserStrip.panHandlers}>
                 {weekOf(fromISO(selected)).map((d, i) => {
                   const iso = toISO(d);
                   const sel = iso === selected;
@@ -508,7 +521,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     </Tap>
                   );
                 })}
-              </View>
+              </Animated.View>
               )}
 
               {hariIni.length ? (
