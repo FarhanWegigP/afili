@@ -30,7 +30,9 @@ export const defaultBox = (stage: { w: number; h: number }): Box => ({
   x: 0,
   y: 0,
   w: stage.w,
-  h: Math.round(stage.h * 0.72),
+  // 42%, bukan 72%: baris yang lagi dibaca harus dekat lensa (sepertiga atas),
+  // biar mata nggak kelihatan nunduk di video. User masih bisa narik lebih panjang.
+  h: Math.round(stage.h * 0.42),
 });
 
 export async function loadBox(): Promise<Box | null> {

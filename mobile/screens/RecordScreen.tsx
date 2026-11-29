@@ -52,6 +52,7 @@ import {
   saveBox,
   saveCermin,
   saveSpeed,
+  clampSpeed,
   speedDariX,
   speedIndex,
   SPEEDS,
@@ -1244,7 +1245,21 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                   urusan sebelum mulai; yang ini justru baru ketauan salahnya
                   setelah teksnya jalan, dan ngulang take cuma gara-gara
                   kecepetan itu ongkos yang nggak perlu. */}
-              <View style={styles.speedBtnWrap} {...speedPan.panHandlers}>
+              <View style={[styles.speedBtnWrap, styles.speedBaris]} {...speedPan.panHandlers}>
+                {/* −/+ 0.1×: ketukan pasti buat koreksi kecil SAMBIL merekam
+                    (BIGVU). Penggaris tetap ada buat lompatan jauh. */}
+                <Tap
+                  style={styles.speedBtn}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 2 }}
+                  onPress={() => {
+                    const v = clampSpeed(speed - 0.1);
+                    setSpeed(v);
+                    kunciSpeed(v);
+                  }}
+                  accessibilityLabel="Pelanin gulungan"
+                >
+                  <Text style={styles.speedBtnText}>−</Text>
+                </Tap>
                 <Tap
                   style={[styles.speedBtn, aturSpeed && styles.speedBtnOn]}
                   hitSlop={8}
@@ -1253,6 +1268,18 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
                   accessibilityState={{ expanded: aturSpeed }}
                 >
                   <Text style={styles.speedBtnText}>{labelSpeed}</Text>
+                </Tap>
+                <Tap
+                  style={styles.speedBtn}
+                  hitSlop={{ top: 8, bottom: 8, left: 2, right: 8 }}
+                  onPress={() => {
+                    const v = clampSpeed(speed + 0.1);
+                    setSpeed(v);
+                    kunciSpeed(v);
+                  }}
+                  accessibilityLabel="Cepetin gulungan"
+                >
+                  <Text style={styles.speedBtnText}>+</Text>
                 </Tap>
               </View>
 
@@ -1867,6 +1894,7 @@ const styles = StyleSheet.create({
   /** Pembungkus yang megang gestur tahan-geser. Posisi absolutnya pindah ke
    *  sini biar tombolnya sendiri tetep polos. */
   speedBtnWrap: { position: 'absolute', left: 6, top: 6, zIndex: 3 },
+  speedBaris: { flexDirection: 'row', gap: 4 },
   /** Kecepatan gulung: pojok kiri-atas panel, kembaran `ubahBtn` di kanan. */
   speedBtn: {
     height: 30,
@@ -1877,7 +1905,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,.16)',
   },
   speedBtnOn: { backgroundColor: 'rgba(255,255,255,.34)' },
-  speedBtnText: { fontFamily: FONT.bold, fontSize: 12, color: '#fff' },
+  speedBtnText: { fontFamily: FONT.bold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
   /** Penggaris nempel di bawah tombolnya dan MELAYANG di atas teks: dia numpang
    *  lewat sebentar, nggak boleh ngegeser satu baris pun. */
   garisWrap: {
@@ -1942,7 +1970,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#dcefff',
   },
-  blokBody: { fontFamily: FONT.semibold, fontSize: 22, lineHeight: 32, color: '#fff', marginTop: S.xs + 2 },
+  blokBody: { fontFamily: FONT.semibold, fontSize: 24, lineHeight: 34, color: '#fff', marginTop: S.xs + 2 },
   visual: {
     fontFamily: FONT.regular,
     fontStyle: 'italic',
