@@ -85,6 +85,12 @@
           "imageWidth": 180,
           "resizeMode": "contain"
         }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.713491150973-jeqjtqnmn911mltag5octa3q216mlkl4"
+        }
       ]
     ],
     "owner": "affiliappid",

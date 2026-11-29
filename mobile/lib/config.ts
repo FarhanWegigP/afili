@@ -169,7 +169,7 @@ export const LINK = {
  *   web: client tipe Web yang dipasang di Supabase; jadi audience id token.
  */
 export const GOOGLE = {
-  ios: '',
+  ios: '713491150973-jeqjtqnmn911mltag5octa3q216mlkl4.apps.googleusercontent.com',
   web: '713491150973-gcmrrjvhl7j344186pdtavba8hr58ol2.apps.googleusercontent.com',
 } as const;
 
