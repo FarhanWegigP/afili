@@ -59,3 +59,10 @@ export const BUKA_TUTUP = {
   /** Toast kebalik: datangnya sengaja kalem, perginya buru-buru. */
   toast: { buka: DURASI.agakLambat, tutup: DURASI.sedang },
 } as const;
+
+/**
+ * Pegas critically damped (nggak mantul), respons ±0.3 detik ala Apple:
+ * stiffness = (2π/0.3)², damping = 4π/0.3. Buat lepas jari & umpan balik
+ * tekan. Mulai dari nilai yang lagi kepasang, jadi bisa disela kapan aja.
+ */
+export const PEGAS = { stiffness: 439, damping: 42, mass: 1 } as const;

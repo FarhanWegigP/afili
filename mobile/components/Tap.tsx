@@ -10,14 +10,10 @@
  * tombol yang sifatnya "aksi" — baris daftar & ikon kecil cukup redup.
  */
 import { useRef } from 'react';
+import { PEGAS } from '../lib/motion';
 import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
-/**
- * Pegas critically damped (nggak mantul), respons ±0.3 detik ala Apple:
- * stiffness = (2π/0.3)², damping = 4π/0.3. Pegas mulai dari nilai yang lagi
- * kepasang, jadi tekan-lepas-tekan cepat nggak pernah loncat.
- */
-const PEGAS = { stiffness: 439, damping: 42, mass: 1, useNativeDriver: true } as const;
+const PEGAS_TEKAN = { ...PEGAS, useNativeDriver: true } as const;
 
 export default function Tap({
   style,
@@ -32,7 +28,7 @@ export default function Tap({
   tekan?: boolean;
 }) {
   const skala = useRef(new Animated.Value(1)).current;
-  const ke = (v: number) => Animated.spring(skala, { toValue: v, ...PEGAS }).start();
+  const ke = (v: number) => Animated.spring(skala, { toValue: v, ...PEGAS_TEKAN }).start();
 
   const tombol = (
     <Pressable

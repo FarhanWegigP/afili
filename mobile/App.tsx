@@ -26,7 +26,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import PasswordBaru from './components/PasswordBaru';
 import { AuthError, bukaLinkReset, loadAuth, useAuth } from './lib/auth';
 import { useGerakPelan, durasiGerak } from './lib/gerakPelan';
-import { DURASI, GERAK } from './lib/motion';
+import { DURASI, GERAK, PEGAS } from './lib/motion';
 import { sudahOnboarding, tandaiOnboarding } from './lib/onboarding';
 import { syncReminders } from './lib/notify';
 import { loadSetelan, useSetelan } from './lib/setelan';
@@ -127,7 +127,9 @@ function Layar({
   // Mulai di 1 = udah "selesai masuk". `masuk` jadi 0 terus, jadi yang nentuin
   // posisi cuma `geser`. Nilai ini nempel di instance-nya: pas geserannya kelar
   // dan `diam` jadi false, animasinya nggak diputer ulang.
-  const anim = useRef(new Animated.Value(bawah || diam ? 1 : 0)).current;
+  // Pindah tab (arah 0) langsung tampil, kayak UITabBarController: gerakan
+  // yang dipencet puluhan kali sehari cuma jadi jeda (remove-animations).
+  const anim = useRef(new Animated.Value(bawah || diam || arah === 0 ? 1 : 0)).current;
   const pelan = useGerakPelan();
 
   useEffect(() => {
@@ -179,6 +181,9 @@ function Layar({
         bawah
           ? null
           : {
+              // Latar wajib ada: tanpa itu iOS ngitung bayangan dari alpha isi
+              // tiap frame (offscreen render) — mahal di tiap geser.
+              backgroundColor: PALET.bg,
               shadowColor: '#000',
               shadowOpacity: 0.18,
               shadowRadius: 12,
@@ -454,20 +459,48 @@ export default function App() {
   const kini = useRef({ geserBalik, bisaMaju, width, pelan: false });
   kini.current = { geserBalik, bisaMaju, width, pelan };
 
+  /** Posisi `geser` waktu jari mulai nempel — 0/lebar, atau di tengah jalan
+   *  kalau jarinya nangkep layar yang lagi meluncur. */
+  const basis = useRef(0);
+  /** Ada animasi lepas yang lagi jalan? Kalau iya, jari baru NERUSIN, bukan reset. */
+  const lagiJalan = useRef(false);
+
   const navGeser = useMemo(() => {
-    /** Balikin `geser` ke titik awal arah yang lagi jalan, lalu lepas. */
-    const batal = (ke: 'balik' | 'maju' | null) =>
-      Animated.timing(geser, {
-        toValue: ke === 'maju' ? kini.current.width : 0,
-        // Batal itu "tutup": harus lebih cepat dari yang jadi, biar jari yang
-        // ragu nggak dihukum nunggu.
-        duration: durasiGerak(kini.current.pelan, DURASI.cepat),
-        easing: GERAK.halus,
-        useNativeDriver: true,
-      }).start(() => {
-        sedang.current = null;
-        setMenggeser(null);
+    /**
+     * Lepas jari = pegas yang mulai dari KECEPATAN jari (apple-design: velocity
+     * handoff). Dulu durasi tetap 250ms: dilepas di 90% malah merayap, dilempar
+     * kencang tiba-tiba ngerem. Pegasnya critically damped + clamp — halaman
+     * penuh nggak boleh mantul lewat tepi, nanti kelihatan celah.
+     *
+     * `finished` dicek: animasi yang disela jari baru nggak boleh tetap
+     * navigasi di belakang layar.
+     */
+    const lepas = (toValue: number, vx: number, selesai: () => void) => {
+      lagiJalan.current = true;
+      const a = kini.current.pelan
+        ? Animated.timing(geser, { toValue, duration: 0, useNativeDriver: true })
+        : Animated.spring(geser, {
+            toValue,
+            // vx = px/ms, pegas RN ngitung per detik.
+            velocity: vx * 1000,
+            ...PEGAS,
+            overshootClamping: true,
+            restDisplacementThreshold: 0.5,
+            restSpeedThreshold: 5,
+            useNativeDriver: true,
+          });
+      a.start(({ finished }) => {
+        lagiJalan.current = false;
+        if (finished) selesai();
       });
+    };
+    const beres = () => {
+      sedang.current = null;
+      setMenggeser(null);
+    };
+    /** Balikin `geser` ke titik awal arah yang lagi jalan, lalu lepas. */
+    const batal = (ke: 'balik' | 'maju' | null, vx = 0) =>
+      lepas(ke === 'maju' ? kini.current.width : 0, vx, beres);
 
     return PanResponder.create({
       // CAPTURE, bukan yang biasa: tiap layar isinya ScrollView, dan begitu
@@ -486,39 +519,38 @@ export default function App() {
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         const ke = sedang.current;
-        // DISETEL DI SINI, bukan pas geseran kelar. Pas kelar, `geser` masih
-        // nyangkut di ujung — dan yang baca dia (layar belakang) udah nggak
-        // ada, jadi nggak ada ruginya. Kalau disetel di situ, ada satu frame di
-        // mana layar belakang balik ke posisi mundurnya dulu.
-        geser.setValue(ke === 'balik' ? 0 : kini.current.width);
+        if (lagiJalan.current) {
+          // Jari nangkep layar yang masih meluncur: lanjut dari posisi yang
+          // kelihatan, bukan loncat balik ke tepi.
+          geser.stopAnimation((v) => (basis.current = v));
+        } else {
+          // DISETEL DI SINI, bukan pas geseran kelar. Pas kelar, `geser` masih
+          // nyangkut di ujung — dan yang baca dia (layar belakang) udah nggak
+          // ada. Kalau disetel di situ, ada satu frame di mana layar belakang
+          // balik ke posisi mundurnya dulu.
+          basis.current = ke === 'balik' ? 0 : kini.current.width;
+          geser.setValue(basis.current);
+        }
         setMenggeser(ke);
       },
       onPanResponderMove: (_e, g) => {
         const w = kini.current.width;
-        const x = sedang.current === 'balik' ? g.dx : w + g.dx;
-        geser.setValue(Math.min(w, Math.max(0, x)));
+        geser.setValue(Math.min(w, Math.max(0, basis.current + g.dx)));
       },
       onPanResponderRelease: (_e, g) => {
         const { width: w, geserBalik: back } = kini.current;
         const ke = sedang.current;
-        // Lempar cepat juga ngitung — nunggu jarak penuh bikin gesture kerasa
-        // berat, dan itu persis keluhan "mobilitasnya kureng".
-        const jadi =
-          ke === 'balik' ? g.dx > w * 0.3 || g.vx > 0.5 : -g.dx > w * 0.3 || g.vx < -0.5;
-        if (!jadi) return batal(ke);
-        Animated.timing(geser, {
-          toValue: ke === 'balik' ? w : 0,
-          // Angka yang sama persis kayak layar yang masuk sendiri. Dulu 220 vs
-          // 260, jadi halaman yang sama pindahnya beda cepat tergantung dia
-          // dipanggil tombol atau ditarik jari.
-          duration: durasiGerak(kini.current.pelan, DURASI.sedang),
-          easing: GERAK.halus,
-          useNativeDriver: true,
-        }).start(() => {
+        const kini_ = Math.min(w, Math.max(0, basis.current + g.dx));
+        // Diproyeksikan ke mana layarnya berhenti kalau dibiarin meluncur
+        // (decay 0.99/ms, sama kayak lib/swipe.ts). Lempar cepat ngitung,
+        // dan tarik jauh-lalu-lempar-balik = batal — arah lemparan yang menang.
+        const proyeksi = kini_ + (g.vx * 0.99) / (1 - 0.99);
+        const jadi = ke === 'balik' ? proyeksi > w / 2 : proyeksi < w / 2;
+        if (!jadi) return batal(ke, g.vx);
+        lepas(ke === 'balik' ? w : 0, g.vx, () => {
           if (ke === 'balik') back?.();
           else majuLagi();
-          sedang.current = null;
-          setMenggeser(null);
+          beres();
         });
       },
       // Gesture direbut sistem (notif, panggilan) — jangan ditinggal separo jalan.
