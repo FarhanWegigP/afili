@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   roda: { height: ITEM * TAMPIL, width: 62 },
   sel: { height: ITEM, alignItems: 'center', justifyContent: 'center' },
-  angka: { fontFamily: FONT.semibold, fontSize: 19, color: '#aab4c0' },
+  angka: { fontFamily: FONT.semibold, fontSize: 19, color: INK.muted },
   angkaOn: { fontFamily: FONT.extrabold, fontSize: 21, color: '#1f2937' },
   titik: { fontFamily: FONT.extrabold, fontSize: 19, color: '#1f2937' },
 });

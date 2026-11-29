@@ -1001,7 +1001,8 @@ const styles = StyleSheet.create({
   dateBubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
   dateText: { fontFamily: FONT.semibold, fontSize: 16, color: '#2b3440' },
   dateTextOn: { fontFamily: FONT.extrabold, color: '#fff' },
-  dateTextMuted: { color: '#c4c9d0' },
+  // Tanggal bulan lain masih BISA dipencet — jadi warnanya teks, bukan 'mati' (#c4c9d0 = 1.66:1).
+  dateTextMuted: { color: INK.muted },
   dateDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: 'transparent' },
   dateDotOn: { backgroundColor: BLUE },
   dateDotKelar: { backgroundColor: '#3aa86b' },

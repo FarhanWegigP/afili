@@ -164,7 +164,9 @@ export default function MonthGrid({
                     g?.angka,
                     sel && styles.angkaOn,
                     !sel && isToday && styles.angkaToday,
-                    !sel && (luar || mati) && [styles.angkaRedup, g?.angkaRedup],
+                    // `luar` masih bisa dipencet (warna teks); cuma `mati` yang beneran redup.
+                    !sel && mati && [styles.angkaRedup, g?.angkaRedup],
+                    !sel && luar && !mati && [styles.angkaLuar, g?.angkaLuar],
                   ]}
                 >
                   {d.getDate()}
@@ -222,6 +224,7 @@ const styles = StyleSheet.create({
   angkaOn: { fontFamily: FONT.extrabold, color: '#fff' },
   angkaToday: { fontFamily: FONT.extrabold, color: BLUE },
   angkaRedup: { color: '#c4c9d0' },
+  angkaLuar: { color: INK.muted },
 
   pill: { minWidth: 17, paddingHorizontal: 3, height: 15, borderRadius: 7, backgroundColor: '#e7f0fa', alignItems: 'center', justifyContent: 'center' },
   // 11, sama kayak lencana lain. Lencana angka satu-satunya teks yang boleh
@@ -241,4 +244,5 @@ const gelapStyles = StyleSheet.create({
   weekday: { color: 'rgba(255,255,255,.7)' },
   angka: { color: 'rgba(255,255,255,.92)' },
   angkaRedup: { color: 'rgba(255,255,255,.3)' },
+  angkaLuar: { color: 'rgba(255,255,255,.62)' },
 });

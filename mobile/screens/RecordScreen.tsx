@@ -1765,13 +1765,21 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(0,0,0,.45)',
+    backgroundColor: 'rgba(0,0,0,.6)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   source: { flex: 1, alignItems: 'center' },
   sourceTitle: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
-  sourceMeta: { fontFamily: FONT.medium, fontSize: 12, color: 'rgba(255,255,255,.92)', marginTop: 1 },
+  sourceMeta: {
+    fontFamily: FONT.medium,
+    fontSize: 12,
+    color: '#fff',
+    marginTop: 1,
+    // Di atas frame kamera yang terang, putih tanpa bayangan cuma 3:1.
+    textShadowColor: 'rgba(0,0,0,.6)',
+    textShadowRadius: 4,
+  },
   /** Daftar hari, nempel persis di bawah bar atas. Absolut biar munculnya nggak
    *  ngedorong panggung prompter — ukuran panel yang udah diatur user harus tetap. */
   hariSheet: {
@@ -1798,7 +1806,7 @@ const styles = StyleSheet.create({
     height: 34,
     paddingHorizontal: S.md,
     borderRadius: 17,
-    backgroundColor: 'rgba(0,0,0,.45)',
+    backgroundColor: 'rgba(0,0,0,.6)',
   },
   timerOn: { backgroundColor: 'rgba(200,40,40,.65)' },
   timerOver: { backgroundColor: 'rgba(220,120,20,.78)' },
@@ -1919,7 +1927,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     fontSize: 15,
     lineHeight: 22,
-    color: 'rgba(255,255,255,.7)',
+    color: 'rgba(255,255,255,.85)',
   },
   dots: {
     position: 'absolute',
@@ -1944,7 +1952,7 @@ const styles = StyleSheet.create({
   panelKosongSub: {
     fontFamily: FONT.medium,
     fontSize: 12.5,
-    color: 'rgba(255,255,255,.6)',
+    color: 'rgba(255,255,255,.85)',
     textAlign: 'center',
     marginTop: 4,
   },
@@ -2124,7 +2132,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.regular,
     fontSize: 15,
     lineHeight: 23,
-    color: 'rgba(255,255,255,.7)',
+    color: 'rgba(255,255,255,.85)',
     textAlign: 'center',
   },
   kosongBtn: {

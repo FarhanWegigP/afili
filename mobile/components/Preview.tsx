@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     width: 74,
     height: 74,
     borderRadius: 37,
-    backgroundColor: 'rgba(0,0,0,.45)',
+    backgroundColor: 'rgba(0,0,0,.62)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingLeft: 6,
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(0,0,0,.45)',
+    backgroundColor: 'rgba(0,0,0,.62)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: GUTTER,
     paddingTop: S.lg,
-    backgroundColor: 'rgba(0,0,0,.45)',
+    backgroundColor: 'rgba(0,0,0,.62)',
   },
   error: {
     fontFamily: FONT.semibold,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
 
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.sm },
   time: { fontFamily: FONT.bold, fontSize: 12.5, color: '#fff', fontVariant: ['tabular-nums'] },
-  timeCut: { color: '#8fd0ff' },
+  timeCut: { color: '#bfe4ff' },
 
   track: { height: TRACK_H, justifyContent: 'center' },
   trackBase: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.22)' },

@@ -105,7 +105,8 @@ export const BLUE = '#2178ce';
  */
 export const BLUE_GRAD = ['#0e79d0', '#1c66b8'] as const;
 export const BLUE_SOFT = ['#1079ce', '#1c6cbb'] as const;
-export const CARD_GRAD = ['#0e79d0', '#2178d2'] as const;
+/** Ujung terang dulu #2178d2 = 4.49:1 sama putih — gagal tipis. */
+export const CARD_GRAD = ['#0c72c6', '#1f74c9'] as const;
 
 /**
  * Abu-abu teks. Diukur bukan cuma di atas putih, tapi di SEMUA latar terang
