@@ -15,7 +15,6 @@ import {
   Linking,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -23,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
+import Saklar from '../components/Saklar';
 import Tap from '../components/Tap';
 import { StrokeIcon } from '../components/icons';
 import {
@@ -319,10 +319,9 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
         <View style={styles.kartu}>
           <View style={styles.baris}>
             <Text style={styles.barisLabel}>Ingetin sebelum syuting</Text>
-            <Switch
+            <Saklar
               value={setelan.pengingat}
               onValueChange={(v) => (v ? nyalakanPengingat(scriptSekarang()) : ubahSetelan({ pengingat: false }))}
-              trackColor={{ true: WARNA.aksenIsi }}
               accessibilityLabel="Ingetin sebelum syuting"
             />
           </View>
@@ -378,10 +377,9 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
         <View style={styles.kartu}>
           <View style={styles.baris}>
             <Text style={styles.barisLabel}>Izinkan kirim ke OpenAI</Text>
-            <Switch
+            <Saklar
               value={setelan.izinAI}
               onValueChange={(v) => ubahSetelan({ izinAI: v })}
-              trackColor={{ true: WARNA.aksenIsi }}
               accessibilityLabel="Izinkan kirim isian formulir ke OpenAI"
             />
           </View>
