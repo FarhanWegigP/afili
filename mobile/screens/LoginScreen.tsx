@@ -24,6 +24,7 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
+import { getarGagal } from '../lib/getar';
 import { umumkan } from '../lib/umumkan';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -123,6 +124,7 @@ export default function LoginScreen({
       // Berhasil = App.tsx pindah layar sendiri begitu sesinya kebaca.
     } catch (e) {
       kabari(e instanceof AuthError ? e.message : 'Gagal masuk. Coba lagi.');
+      getarGagal();
       setBusy(false);
     }
   };
@@ -145,6 +147,7 @@ export default function LoginScreen({
       if (!(await signInWithGoogle())) setBusy(false);
     } catch (e) {
       kabari(e instanceof AuthError ? e.message : 'Gagal masuk pakai Google. Coba lagi.');
+      getarGagal();
       setBusy(false);
     }
   };
@@ -165,6 +168,7 @@ export default function LoginScreen({
       if (!(await signInWithApple())) setBusy(false);
     } catch (e) {
       kabari(e instanceof AuthError ? e.message : 'Gagal masuk dengan Apple. Coba lagi.');
+      getarGagal();
       setBusy(false);
     }
   };

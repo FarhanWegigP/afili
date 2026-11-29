@@ -9,10 +9,12 @@
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StrokeIcon } from './icons';
+import Tap from './Tap';
+import { useGerakPelan } from '../lib/gerakPelan';
 import { cariVideo } from '../lib/video';
 import type { Script } from '../lib/script';
 import { FONT, GUTTER, RADIUS, S } from '../theme';
@@ -66,8 +68,9 @@ export default function VideoBox({ script, onClose }: { script: Script; onClose:
       ? 'Videonya nggak bisa diputer. Mungkin udah dihapus dari Galeri HP ini.'
       : null);
 
+  const pelan = useGerakPelan();
   return (
-    <Modal visible transparent={false} animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent={false} animationType={pelan ? 'none' : 'slide'} onRequestClose={onClose}>
       <View style={styles.layar}>
         {/* Gagal DILUAR urutan `uri` — kalau nggak, video yang alamatnya
             ketemu tapi gagal dimuat cuma nampilin kotak hitam diem, dan
@@ -82,7 +85,7 @@ export default function VideoBox({ script, onClose }: { script: Script; onClose:
           <ActivityIndicator color="#fff" />
         )}
 
-        <Pressable
+        <Tap
           style={[styles.tutup, { top: insets.top + S.sm }]}
           hitSlop={10}
           onPress={onClose}
@@ -90,7 +93,7 @@ export default function VideoBox({ script, onClose }: { script: Script; onClose:
           accessibilityLabel="Tutup video"
         >
           <StrokeIcon name="close" size={20} color="#fff" />
-        </Pressable>
+        </Tap>
       </View>
     </Modal>
   );
