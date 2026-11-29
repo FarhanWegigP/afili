@@ -143,21 +143,21 @@ Tiap kerusakan: screenshot, perbaikan, screenshot sesudah.
 
 ---
 
-## 8. Hasil kepatuhan Apple (dari laporan A, lengkapnya di audit/laporan/A-apple.md)
+## 8. Hasil kepatuhan Apple (laporan lengkap: audit/laporan/A-apple.md)
 
-**Status 29 Nov:** riset dan screenshot before selesai, perbaikan baru 1 (Reminders).
+| # | Masalah | Status |
+|---|---|---|
+| 1 | Ikon & splash masih template Expo | ✅ diganti maskot Affili [BESAR] (28c06e0) |
+| 2 | Tanpa izin sebelum data ke OpenAI (5.1.2(i)) | ✅ sheet IzinAI + saklar cabut di Akun (fc75956) |
+| 3 | Tanpa cara lapor hasil AI (1.2) | ✅ "Laporkan hasil AI" di kartu (505a061) |
+| 4 | Quest janji kupon "paket Pro" | ✅ jadi lencana (6e29cc4) |
+| 5 | Hapus akun tidak mencabut token Apple | ❌ **butuh kamu**: kunci .p8 Sign in with Apple, lalu edge function hapus-akun dipanggilin /auth/revoke |
+| 6 | Link legal bisa kosong → "Segera" | ✅ URL cadangan (fc75956) |
+| 7 | Pop-up notifikasi tanpa konteks | ✅ ditawarkan setelah script berjadwal pertama (a081e40) |
+| 8 | Izin Reminders bawaan Inggris | ✅ dihapus (f8f189e) |
+| 9 | Teks izin foto/kamera tidak jujur | ✅ (fc75956) |
 
-MUST FIX (risiko reject), belum dikerjakan kecuali yang ditandai:
-1. ❌ Ikon app dan splash masih gambar template Expo (`mobile/assets/icon.png`, `splash-icon.png`). Perlu logo asli.
-2. ⏳ Belum ada izin sebelum data dikirim ke OpenAI. Komponen `components/IzinAI.tsx` sudah jadi tapi belum dipasang. Masih perlu: pasang di CreateScriptScreen.generate, saklar cabut di Akun, dan copy foto (foto TIDAK dikirim).
-3. ❌ Belum ada tombol "Laporkan" untuk hasil AI (guideline 1.2).
-4. ❌ Quest menjanjikan kupon "pas paket Pro rilis" (`QuestScreen.tsx:192`).
-5. ❌ Hapus akun belum mencabut token Sign in with Apple (`supabase/functions/hapus-akun`). Butuh kunci .p8 Apple dari user.
-6. ❌ Link privasi/syarat/support kosong kalau env EAS kosong, lalu Akun menampilkan "Segera". Kasih fallback URL di `lib/config.ts`.
-7. ❌ Izin notifikasi muncul tiba-tiba tanpa konteks (lihat shots/before 10–15). Mestinya ditanya saat user menyalakan pengingat.
-8. ✅ Izin Reminders bawaan Inggris dihapus (commit f8f189e).
-
-Urutan kerja berikutnya: poin 2 → 7 → 4 → 6 → 3 → copy (laporan D) → gerak (laporan B) → visual (C, sebagian) → screenshot after.
+Catatan: ikon & splash baru butuh **build ulang** (EAS) — dev client lama di simulator masih pakai yang lama.
 
 ## 9. Log perubahan
 | # | Commit | Area | Ringkas | Besar? |
@@ -166,6 +166,22 @@ Urutan kerja berikutnya: poin 2 → 7 → 4 → 6 → 3 → copy (laporan D) →
 | 2 | ce266ef | Alat | Jalan pintas dev + skrip screenshot + IzinAI (belum dipasang) | – |
 | 3 | 410c70b, 265a0e6 | Laporan | Laporan B (gerak), E (referensi), F (library) | – |
 | 4 | ff89a8d | Screenshot | before, 22 layar | – |
+| 5 | fc75956 | Apple 5.1.2(i) | Izin AI + saklar Akun + link cadangan + teks izin | – |
+| 6 | a081e40 | Apple/HIG | Izin notifikasi dengan konteks | – |
+| 7 | 6e29cc4 | Apple 2.1 + copy | Kupon Pro → lencana, error AI/auth ramah | – |
+| 8 | 505a061 | Apple 1.2 | Lapor hasil AI, dialog hapus jelas | – |
+| 9 | 28c06e0 | Ikon | Ikon & splash maskot | **[BESAR]** — A/B: audit/shots/besar/01-ikon-*.png, varian lain di audit/ikon/ |
+| 10 | 85e6609 | Copy | Istilah konsisten, "Coba tanpa akun" | – |
+| 11 | 5ad59a8 | Gerak | Swipe ikut kecepatan jari, bisa disela, tab instan | – |
+| 12 | f155c0d | Gerak | Kerangka kartu saat AI nulis + kartu muncul halus | – |
+
+## 9b. Belum dikerjakan (sisa)
+- Token Apple di hapus akun (butuh kunci .p8 dari kamu)
+- Gerak: tombol back belum punya animasi keluar (B-H3); swipe minggu/bulan belum ikut jari (B-P2)
+- Visual dari laporan C (hardcode warna/ukuran, label VoiceOver) — laporan C sebagian
+- Onboarding: teks di gambar masih "2026" & "kalian" (perlu ganti gambar, bukan kode)
+- Switch iOS 26 di Akun agak naik (bug ukuran Switch RN, bukan kode Affili)
+- Home first-run: belum ada satu jalur "mulai di sini"
 
 ## 10. Referensi
 - Apple, Updated App Review Guidelines (AI pihak ketiga, 5.1.2(i)): https://developer.apple.com/news/?id=ey6d8onl
