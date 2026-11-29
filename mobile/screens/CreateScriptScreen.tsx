@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   type ScrollViewInstance,
@@ -31,7 +32,7 @@ import {
   StrokeIcon,
   type IconName,
 } from '../components/icons';
-import { FORM } from '../lib/config';
+import { FORM, LINK } from '../lib/config';
 import { fmtJam, fmtShort, fromISO, tambahJam, todayISO } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { AgendaError, keKalender } from '../lib/agenda';
@@ -396,10 +397,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   };
 
   const hapus = (s: Script) => {
-    Alert.alert('Hapus script?', `"${s.premis}" bakal ilang dari jadwal.`, [
+    Alert.alert(`Hapus script "${s.produk}"?`, 'Script ini hilang permanen. Video di Galeri dan acara di Kalender HP nggak ikut kehapus.', [
       { text: 'Batal', style: 'cancel' },
       {
-        text: 'Hapus',
+        text: 'Hapus script',
         style: 'destructive',
         onPress: () => {
           removeScript(s.id);
@@ -407,6 +408,34 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
         },
       },
     ]);
+  };
+
+  /**
+   * Lapor hasil AI (App Review 1.2: app pembuat konten AI wajib punya cara
+   * melaporkan konten yang nggak pantas). Lewat email support — isi scriptnya
+   * ikut, jadi bisa dicek — lalu scriptnya disingkirkan dari jadwal.
+   */
+  const lapor = (s: Script) => {
+    Alert.alert(
+      'Laporkan script ini?',
+      'Kalau isinya nggak pantas, menyesatkan, atau ngawur, kabari kami biar AI-nya dibenerin. Script ini juga dihapus dari jadwalmu.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Laporkan',
+          style: 'destructive',
+          onPress: async () => {
+            const isi = `Script yang dilaporkan:\n\n${asPlainText(s)}\n\nAlasan (opsional):\n`;
+            const url = `mailto:${LINK.support}?subject=${encodeURIComponent('Lapor hasil AI Affili')}&body=${encodeURIComponent(isi)}`;
+            removeScript(s.id);
+            setHasil((p) => p.filter((x) => x.id !== s.id));
+            await Linking.openURL(url).catch(() =>
+              Alert.alert('Script udah dihapus', `Kirim laporanmu ke ${LINK.support}, ya.`),
+            );
+          },
+        },
+      ],
+    );
   };
 
   /**
@@ -889,6 +918,15 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                           gap={16}
                         />
                       </View>
+                      {!s.manual ? (
+                        <Tap
+                          style={styles.lapor}
+                          onPress={() => lapor(s)}
+                          accessibilityLabel="Laporkan hasil AI ini"
+                        >
+                          <Text style={styles.laporText}>Laporkan hasil AI</Text>
+                        </Tap>
+                      ) : null}
                     </View>
 
                     {edit ? (
@@ -1119,6 +1157,8 @@ const styles = StyleSheet.create({
   fotoNote: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: INK.muted },
   fotoAksi: { flexDirection: 'row', alignItems: 'center', gap: S.lg },
   fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.aksen },
+  lapor: { alignSelf: 'flex-start', minHeight: TAP, justifyContent: 'center' },
+  laporText: { fontFamily: FONT.semibold, fontSize: 13, color: INK.muted, textDecorationLine: 'underline' },
   fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.bahaya },
 
 

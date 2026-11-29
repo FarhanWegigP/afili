@@ -313,10 +313,10 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   );
 
   const hapus = (s: Script) =>
-    Alert.alert('Hapus script?', `"${s.premis}" bakal ilang dari jadwal.`, [
+    Alert.alert(`Hapus script "${s.produk}"?`, 'Script ini hilang permanen. Video di Galeri dan acara di Kalender HP nggak ikut kehapus.', [
       { text: 'Batal', style: 'cancel' },
       {
-        text: 'Hapus',
+        text: 'Hapus script',
         style: 'destructive',
         onPress: () => {
           removeScript(s.id);
