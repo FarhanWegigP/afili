@@ -852,8 +852,6 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
       >
         <View style={styles.tirai}>
           {jadwalDraf ? (
-            {/* Pop ikut aturan ukuran popup: selebar tirai, boleh menciut biar
-                ScrollView di dalamnya tetap bisa digulung di HP pendek. */}
             <Pop style={{ width: '100%', maxWidth: 400, flexShrink: 1, alignItems: 'center' }}>
             <ScrollView
               style={styles.popup}
