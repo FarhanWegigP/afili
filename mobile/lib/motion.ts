@@ -57,7 +57,7 @@ export const BUKA_TUTUP = {
   modal: { buka: DURASI.sedang, tutup: DURASI.cepat },
   panel: { buka: DURASI.lambat, tutup: DURASI.agakLambat },
   /** Toast kebalik: datangnya sengaja kalem, perginya buru-buru. */
-  toast: { buka: DURASI.agakLambat, tutup: DURASI.sedang },
+  toast: { buka: DURASI.lambat, tutup: DURASI.agakLambat },
 } as const;
 
 /**

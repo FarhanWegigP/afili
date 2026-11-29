@@ -193,7 +193,7 @@ export default function OnboardingScreen({
 
   const pindah = (n: number) => {
     const i = Math.max(0, Math.min(AKHIR, n));
-    gulung.current?.scrollTo({ x: i * width, animated: true });
+    gulung.current?.scrollTo({ x: i * width, animated: !pelan });
     ganti(i);
   };
 
@@ -337,13 +337,24 @@ export default function OnboardingScreen({
       </Animated.View>
 
       <View style={[styles.bawah, { paddingBottom: insets.bottom + 42 }]}>
-        <View style={styles.titikBaris} {...seretTitik.panHandlers}>
+        {/* Buat VoiceOver satu kontrol "adjustable" kayak UIPageControl: usap
+            atas/bawah = slide berikut/sebelumnya. Titik satu-satu disembunyiin. */}
+        <View
+          style={styles.titikBaris}
+          {...seretTitik.panHandlers}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Halaman"
+          accessibilityValue={{ text: `${ke + 1} dari ${SLIDES.length}` }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => pindah(ke + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+        >
           {SLIDES.map((_, i) => {
             // Lebar & warna tiap titik ngikutin posisi geser, jadi titik aktif
             // "ngalir" dari satu ke yang lain bareng jari.
             const dekat = [(i - 1) * width, i * width, (i + 1) * width];
             return (
-              <Tap key={i} onPress={() => pindah(i)} hitSlop={8} accessibilityLabel={`Slide ${i + 1} dari ${SLIDES.length}`} accessibilityState={{ selected: i === ke }}>
+              <Tap key={i} onPress={() => pindah(i)} hitSlop={8} accessible={false}>
                 <Animated.View
                   style={[
                     styles.titik,

@@ -599,8 +599,13 @@ export default function App() {
    */
   let pintuKunci: string;
   let isiPintu: React.ReactNode = null;
-  if (!loaded || !auth.ready || (!auth.user && !pintu) || (auth.user && !storeReady)) {
+  if (!loaded || !auth.ready || (!auth.user && !pintu)) {
     pintuKunci = 'splash';
+    isiPintu = <Splash />;
+  } else if (auth.user && !storeReady) {
+    // Masih pintu 'app': dari Masuk pudar SEKALI ke app, bukan Masuk ->
+    // splash -> app (dua pudar beruntun). Laci script kebuka sekejap.
+    pintuKunci = 'app';
     isiPintu = <Splash />;
   } else if (!auth.user) {
     if (pintu?.layar === 'onboarding') {
@@ -663,7 +668,7 @@ export default function App() {
     { key: kunci(depanIdx, depan.screen), entry: depan, posisi: 'atas' as const },
   ];
 
-  if (pintuKunci === 'app') {
+  if (pintuKunci === 'app' && storeReady) {
     isiPintu = (
       <View style={{ flex: 1 }} {...navGeser.panHandlers}>
         {lapisan.map(({ key, entry, posisi }) => {

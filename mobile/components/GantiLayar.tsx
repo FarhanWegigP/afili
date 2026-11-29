@@ -63,7 +63,8 @@ export default function GantiLayar({
     a.setValue(0);
     Animated.timing(a, {
       toValue: 1,
-      duration: DURASI.sedang,
+      // Keluar akun = mengusir, bukan mengajak: tutup lebih cepat (150).
+      duration: buang ? DURASI.cepat : DURASI.sedang,
       easing: GERAK.halus,
       useNativeDriver: true,
     }).start(({ finished }) => {
@@ -80,38 +81,38 @@ export default function GantiLayar({
     terakhir.current = { k: kunci, el: children };
   });
 
-  const lapisan: { k: string; el: React.ReactNode; atas: boolean }[] = [
-    ...(lama && lama.k !== kunci ? [{ ...lama, atas: false }] : []),
-    { k: kunci, el: children, atas: true },
-  ];
+  // `baru` = layar tujuan. Maju: yang baru di ATAS, masuk dari kanan. Mundur
+  // (cermin pop iOS): yang LAMA tetap di atas dan keluar ke kanan, yang baru
+  // nunggu di bawah dan maju dari -25%.
+  const adaLama = !!lama && lama.k !== kunci;
+  const mundur = jalan && arahJalan === -1;
+  const lapisLama = adaLama && lama ? [{ k: lama.k, el: lama.el, baru: false }] : [];
+  const lapisBaru = [{ k: kunci, el: children, baru: true }];
+  const lapisan = mundur ? [...lapisBaru, ...lapisLama] : [...lapisLama, ...lapisBaru];
+  const geserX = (dari: number, ke: number) => ({
+    transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [dari, ke] }) }],
+  });
 
   return (
     <Animated.View style={[styles.isi, { backgroundColor: latar }]}>
-      {lapisan.map(({ k, el, atas }) => {
+      {lapisan.map(({ k, el, baru }) => {
         let gaya: object | null = null;
-        if (jalan && atas) {
-          gaya =
-            arahJalan === 0
-              ? { opacity: a }
-              : {
-                  transform: [
-                    { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [arahJalan * width, 0] }) },
-                  ],
-                  boxShadow: '0 0 24px rgba(0,0,0,0.18)',
-                };
-        } else if (jalan && arahJalan !== 0) {
-          gaya = {
-            transform: [
-              { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, -arahJalan * width * 0.25] }) },
-            ],
-            opacity: a.interpolate({ inputRange: [0, 1], outputRange: [1, 0.84] }),
-          };
+        if (jalan && arahJalan === 0) {
+          if (baru) gaya = { opacity: a };
+        } else if (jalan && arahJalan === 1) {
+          gaya = baru
+            ? { ...geserX(width, 0), boxShadow: '0 0 24px rgba(0,0,0,0.18)' }
+            : { ...geserX(0, -width * 0.25), opacity: a.interpolate({ inputRange: [0, 1], outputRange: [1, 0.84] }) };
+        } else if (mundur) {
+          gaya = baru
+            ? { ...geserX(-width * 0.25, 0), opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.84, 1] }) }
+            : { ...geserX(0, width), boxShadow: '0 0 24px rgba(0,0,0,0.18)' };
         }
         return (
           <Animated.View
             key={k}
             style={[StyleSheet.absoluteFill, { backgroundColor: latar }, gaya]}
-            pointerEvents={atas ? 'auto' : 'none'}
+            pointerEvents={baru ? 'auto' : 'none'}
           >
             {el}
           </Animated.View>

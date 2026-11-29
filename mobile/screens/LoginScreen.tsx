@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  LayoutAnimation,
   Linking,
   KeyboardAvoidingView,
   Platform,
@@ -42,7 +43,7 @@ import {
 } from '../lib/auth';
 import { durasiGerak, useGerakPelan } from '../lib/gerakPelan';
 import { LINK } from '../lib/config';
-import { BUKA_TUTUP, GERAK } from '../lib/motion';
+import { DURASI, BUKA_TUTUP, GERAK } from '../lib/motion';
 import { FONT, INK, WARNA } from '../theme';
 
 export type Mode = 'masuk' | 'daftar';
@@ -72,6 +73,7 @@ export default function LoginScreen({
 }) {
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(modeAwal);
+  const pelanMode = useGerakPelan();
   const [nama, setNama] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -183,6 +185,11 @@ export default function LoginScreen({
   };
 
   const gantiMode = () => {
+    // Kolom Nama / Lupa password muncul-hilang = accordion (transitions.dev:
+    // 250ms simetris), bukan loncat. Kurangi Gerakan = langsung.
+    if (!pelanMode) {
+      LayoutAnimation.configureNext(LayoutAnimation.create(DURASI.sedang, 'easeInEaseOut', 'opacity'));
+    }
     setMode(daftar ? 'masuk' : 'daftar');
     setSalah({});
   };
