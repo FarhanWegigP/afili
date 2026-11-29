@@ -18,11 +18,9 @@ $T/shot.sh $D 12-calendar-script "layar/calendar?scriptId=pertama" >/dev/null
 $T/shot.sh $D 13-quest layar/quest >/dev/null
 $T/shot.sh $D 14-dashboard layar/dashboard >/dev/null
 $T/shot.sh $D 15-akun layar/akun >/dev/null
-JEDA=3 $T/shot.sh $D 16-record "layar/record?scriptId=pertama" >/dev/null
 $T/shot.sh $D 20-panjang-home kosong panjang "nama/Muhammad%20Rizky%20Pratama%20Wijayakusuma%20Ananda%20Putra" layar/home >/dev/null
 $T/shot.sh $D 21-panjang-calendar "layar/calendar?scriptId=pertama" >/dev/null
 $T/shot.sh $D 22-panjang-akun layar/akun >/dev/null
-JEDA=3 $T/shot.sh $D 23-panjang-record "layar/record?scriptId=pertama" >/dev/null
 $T/shot.sh $D 00-reset kosong nama/Kreator layar/home >/dev/null
 rm -f $D/00-reset.png
 ls $D | wc -l

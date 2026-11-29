@@ -33,7 +33,7 @@ import { loadSetelan, useSetelan } from './lib/setelan';
 import { openStore, useStore } from './lib/store';
 import { hentikanSync, mulaiSync } from './lib/sync';
 import { arahGeser, type Nav, type Params, type Screen } from './navigation';
-import { PALET } from './theme';
+import { PALET, WARNA } from './theme';
 import AkunScreen from './screens/AkunScreen';
 import CalendarScreen from './screens/CalendarScreen';
 import CreateScriptScreen from './screens/CreateScriptScreen';
@@ -224,8 +224,9 @@ function Layar({
 
 function Splash() {
   return (
-    <View style={{ flex: 1, backgroundColor: '#f4f1ea', alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator color="#3b8ee0" />
+    // Warna sama persis dengan splash native (app.json) — serah terimanya nggak kedip.
+    <View style={{ flex: 1, backgroundColor: PALET.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator color={WARNA.aksen} />
     </View>
   );
 }
