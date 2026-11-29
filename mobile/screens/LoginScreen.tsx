@@ -203,7 +203,7 @@ export default function LoginScreen({
               <View style={styles.panah} />
             </Tap>
             <Tap style={styles.lewati} onPress={tamu} disabled={busy}>
-              <Text style={styles.lewatiText}>Lewati</Text>
+              <Text style={styles.lewatiText}>Coba tanpa akun</Text>
             </Tap>
           </View>
 

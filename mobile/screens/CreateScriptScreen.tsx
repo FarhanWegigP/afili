@@ -762,7 +762,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             ) : null}
           </View>
 
-          <Text style={[styles.label, styles.labelSpaced]}>Jadwal shooting</Text>
+          <Text style={[styles.label, styles.labelSpaced]}>Jadwal syuting</Text>
           <View style={styles.jadwal}>
             <JadwalPicker
               tanggal={tanggal}

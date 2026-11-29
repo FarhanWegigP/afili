@@ -46,7 +46,7 @@ function isiEvent(s: Script) {
   const awal = menitJam(s.jam) ?? REMINDER.shootHour * 60;
   const lama = habis !== null && habis > awal ? habis - awal : LAMA;
   return {
-    title: `Shooting: ${s.produk}`,
+    title: `Syuting: ${s.produk}`,
     startDate: mulai,
     endDate: new Date(mulai.getTime() + lama * 60_000),
     // Hook-nya ikut ditaruh di catatan: kalau notifnya kebuka pas lagi di luar,
@@ -69,7 +69,7 @@ export async function keKalender(s: Script): Promise<string> {
     throw new AgendaError(
       izin.canAskAgain
         ? 'Butuh izin kalender buat nyimpen jadwalnya.'
-        : 'Izin kalender ditolak permanen. Nyalain lagi lewat Settings HP.',
+        : 'Izin kalender ditolak permanen. Nyalain lagi lewat Pengaturan iPhone.',
     );
   }
 

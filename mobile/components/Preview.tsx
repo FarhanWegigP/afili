@@ -170,7 +170,7 @@ export default function Preview({
    * dulu langsung ngilangin take yang mungkin udah bagus.
    */
   const buang = () =>
-    Alert.alert('Buang rekaman ini?', 'Take ini belum disimpan dan bakal ilang.', [
+    Alert.alert('Buang rekaman ini?', 'Rekaman ini belum disimpan dan bakal ilang.', [
       { text: 'Batal', style: 'cancel' },
       { text: 'Buang rekaman', style: 'destructive', onPress: onRetake },
     ]);

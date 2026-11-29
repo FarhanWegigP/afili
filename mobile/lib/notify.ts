@@ -42,7 +42,7 @@ export async function ensurePermission(): Promise<boolean> {
 export async function setupAndroidChannel() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync('shoot', {
-    name: 'Pengingat shooting',
+    name: 'Pengingat syuting',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
   });

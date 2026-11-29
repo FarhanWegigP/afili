@@ -125,7 +125,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>Quest harian</Text>
             <Text style={[styles.sectionTag, daily.done && styles.sectionTagDone]}>
-              {daily.done ? 'BERES' : `${daily.items.filter((i) => i.now >= i.target).length}/2`}
+              {daily.done ? 'Beres' : `${daily.items.filter((i) => i.now >= i.target).length}/2`}
             </Text>
           </View>
           {daily.items.map((i) => {

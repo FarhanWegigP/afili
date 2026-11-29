@@ -727,7 +727,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     >
                       <CopyIcon size={16} color={warna.aksen} />
                       <Text style={[styles.captionCopyText, { color: warna.aksen }]}>
-                        {captionCopied ? 'Kesalin' : 'Salin'}
+                        {captionCopied ? 'Tersalin' : 'Salin'}
                       </Text>
                     </Tap>
                   ) : null}
@@ -773,7 +773,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 <Tap style={styles.toolBtn} onPress={() => updateScript(active.id, { shot: !active.shot })}>
                   <CheckIcon size={16} color={active.shot ? INK.muted : WARNA.sukses} />
                   <Text style={[styles.toolText, { color: active.shot ? INK.muted : WARNA.sukses }]}>
-                    {active.shot ? 'Batal tandai' : 'Tandai selesai'}
+                    {active.shot ? 'Batal tandai' : 'Tandai udah direkam'}
                   </Text>
                 </Tap>
                 {/* Cuma nongol kalau emang ada rekamannya. Videonya sendiri

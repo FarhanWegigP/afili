@@ -183,7 +183,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
   const keluar = () =>
     Alert.alert(
       'Keluar dari akun?',
-      tamu ? 'Script akun tanpa akun tetap ada di HP ini.' : 'Script-mu aman di akun ini.',
+      tamu ? 'Script yang kamu bikin tanpa akun tetap ada di HP ini.' : 'Script-mu aman di akun ini.',
       [
         { text: 'Batal', style: 'cancel' },
         { text: 'Keluar', style: 'destructive', onPress: () => signOut() },

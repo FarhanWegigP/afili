@@ -823,10 +823,10 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
     if (!script?.shot) return mulaiRekam();
     Alert.alert(
       'Udah pernah direkam',
-      `"${script.produk}" udah kerekam. Mau di-take ulang?`,
+      `"${script.produk}" udah kerekam. Mau rekam ulang?`,
       [
         { text: 'Batal', style: 'cancel' },
-        { text: 'Take ulang', style: 'destructive', onPress: mulaiRekam },
+        { text: 'Rekam ulang', style: 'destructive', onPress: mulaiRekam },
       ],
     );
   };

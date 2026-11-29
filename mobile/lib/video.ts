@@ -37,7 +37,7 @@ export async function cariVideo(s: Script): Promise<HasilVideo> {
       ok: false,
       alasan: izin.canAskAgain
         ? 'Butuh izin baca galeri buat muter videonya.'
-        : 'Izin galeri ditolak permanen. Nyalain lagi lewat Settings HP.',
+        : 'Izin galeri ditolak permanen. Nyalain lagi lewat Pengaturan iPhone.',
     };
   }
 
