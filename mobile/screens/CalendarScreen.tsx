@@ -613,18 +613,25 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                 <Text style={styles.empty}>Belum ada jadwal syuting.</Text>
               )}
 
+              {/* Hari kosong: SATU tombol yang jelas, bukan "Rekam" redup yang nggak
+                  bisa dipencet di sebelah "+" tanpa label — itu jalan buntu. */}
+              {!active ? (
+                <Tap tekan onPress={() => nav.push('create', { date: selected })}>
+                  <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={styles.bikinBtn}>
+                    <Text style={styles.bikinText}>+ Bikin script buat tanggal ini</Text>
+                  </LinearGradient>
+                </Tap>
+              ) : (
               <View style={styles.actionRow}>
                 <Tap
                   style={[
                     styles.recordBtn,
-                    active?.shot && styles.recordBtnDone,
-                    !active && styles.recordBtnOff,
+                    active.shot && styles.recordBtnDone,
                   ]}
-                  disabled={!active}
-                  onPress={() => active && nav.push('record', { scriptId: active.id })}
+                  onPress={() => nav.push('record', { scriptId: active.id })}
                 >
-                  <Text style={[styles.recordText, active?.shot && styles.recordTextDone]}>
-                    {active?.shot ? 'Rekam ulang' : 'Rekam'}
+                  <Text style={[styles.recordText, active.shot && styles.recordTextDone]}>
+                    {active.shot ? 'Rekam ulang' : 'Rekam'}
                   </Text>
                 </Tap>
                 <Tap
@@ -636,6 +643,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                   </LinearGradient>
                 </Tap>
               </View>
+              )}
             </View>
           ) : null}
 
@@ -1404,6 +1412,15 @@ const styles = StyleSheet.create({
     paddingVertical: S.sm,
     marginTop: S.lg,
   },
+  bikinBtn: {
+    minHeight: 52,
+    marginTop: S.lg,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: S.lg,
+  },
+  bikinText: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
   detailTools: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm, marginTop: S.lg },
   toolBtn: {
     flexGrow: 1,
