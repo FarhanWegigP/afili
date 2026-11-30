@@ -320,8 +320,15 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
 .js .kartu.terlihat .chip { opacity: 1; scale: 1; }
 /* 4. Kartu fitur terangkat tipis saat di-hover (cuma perangkat ber-pointer). */
 @media (hover: hover) and (pointer: fine) {
-  .kartu { transition: translate var(--dur-sedang) var(--ease-halus), box-shadow var(--dur-sedang) var(--ease-halus); }
-  .kartu:hover { translate: 0 -2px; box-shadow: var(--bayang-lg); }
+  /* Hover pakai `transform`, muncul-saat-digulir pakai `translate`: dua properti
+     terpisah, jadi hover langsung jalan (tanpa jeda stagger) & nggak saling timpa. */
+  .js .kartu[data-muncul] {
+    transition-property: opacity, translate, transform, box-shadow;
+    transition-duration: var(--dur-lambat), var(--dur-lambat), var(--dur-sedang), var(--dur-sedang);
+    transition-timing-function: var(--ease-halus);
+    transition-delay: calc(var(--i, 0) * 100ms), calc(var(--i, 0) * 100ms), 0ms, 0ms;
+  }
+  .kartu:hover { transform: translateY(-2px); box-shadow: var(--bayang-lg); }
 }
 
 /* Aksesibilitas */
@@ -330,7 +337,7 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
   .js [data-muncul] { translate: none; transition-duration: var(--dur-cepat); transition-delay: 0ms; }
   .kursor, .maskot-hero, .maskot-ajakan, .titik-rec { animation: none; }
   .js .kartu .chip { scale: 1; transition-delay: 0ms; }
-  .kartu:hover { translate: none; }
+  .kartu:hover { transform: none; }
   .nav, .nav-wadah { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
