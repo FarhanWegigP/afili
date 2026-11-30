@@ -307,11 +307,30 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
   .kaki-tautan { gap: 12px 20px; }
 }
 
+/* ---------- gerak tipis (cuma 4, semuanya punya alasan) ---------- */
+/* 1. Maskot melayang, sama persis rasanya dengan karakter onboarding di app. */
+@keyframes melayang { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.maskot-hero { animation: melayang 6.5s ease-in-out infinite; }
+.maskot-ajakan { animation: melayang 6s ease-in-out -1.5s infinite; }
+/* 2. REC berkedip 1 Hz, kayak pil REC di kamera app. */
+@keyframes rec { 50% { opacity: .25; } }
+.titik-rec { animation: rec 1s steps(1) infinite; }
+/* 3. Chip datang menyusul kartunya (scale 0.96 + pudar, 250ms halus, jeda 300ms). */
+.js .kartu .chip { opacity: 0; scale: .96; transition: opacity var(--dur-sedang) var(--ease-halus), scale var(--dur-sedang) var(--ease-halus); transition-delay: calc(var(--i, 0) * 100ms + 300ms); }
+.js .kartu.terlihat .chip { opacity: 1; scale: 1; }
+/* 4. Kartu fitur terangkat tipis saat di-hover (cuma perangkat ber-pointer). */
+@media (hover: hover) and (pointer: fine) {
+  .kartu { transition: translate var(--dur-sedang) var(--ease-halus), box-shadow var(--dur-sedang) var(--ease-halus); }
+  .kartu:hover { translate: 0 -2px; box-shadow: var(--bayang-lg); }
+}
+
 /* Aksesibilitas */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js [data-muncul] { translate: none; transition-duration: var(--dur-cepat); transition-delay: 0ms; }
-  .kursor { animation: none; }
+  .kursor, .maskot-hero, .maskot-ajakan, .titik-rec { animation: none; }
+  .js .kartu .chip { scale: 1; transition-delay: 0ms; }
+  .kartu:hover { translate: none; }
   .nav, .nav-wadah { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
