@@ -43,7 +43,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 104px; -webkit-text-size-adjust: 100%; }
+html { background: var(--krem); scroll-behavior: smooth; scroll-padding-top: 104px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -249,7 +249,7 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
 .ajakan-teks { position: relative; z-index: 1; display: grid; gap: 18px; justify-items: start; max-width: 600px; }
 .ajakan h2 { color: #fff; }
 .ajakan p { color: #fff; font-size: 20px; font-weight: 500; }
-.maskot-ajakan { position: absolute; right: 60px; bottom: 0; width: 400px; } /* lebih tinggi dari kotak: kepala & alat nembus ke atas */
+.maskot-ajakan { position: absolute; right: 70px; bottom: 0; width: 360px; } /* kaki pas di dasar kotak, ujung kepala keluar ±40px */
 
 /* ---------- kaki ---------- */
 .kaki { border-top: 1px solid var(--garis); padding: 36px 0 48px; font-size: 14px; font-weight: 500; }
