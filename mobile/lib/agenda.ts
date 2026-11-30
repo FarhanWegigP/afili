@@ -84,3 +84,24 @@ export async function keKalender(s: Script): Promise<string> {
   }
   return Calendar.createEventAsync(await kalenderTujuan(), isi);
 }
+
+/**
+ * Hapus acara Kalender HP milik script yang dihapus.
+ *
+ * Satu acara bisa dipakai BARENG beberapa script (variasi satu batch = satu
+ * sesi syuting). Jadi acaranya cuma dihapus kalau udah nggak ada script lain
+ * yang masih megang id itu — `sisa` = semua script SETELAH yang ini dibuang.
+ *
+ * Nggak pernah nanya izin (hapus script bukan momen buat pop-up izin) dan
+ * gagalnya diam: acara yang udah dihapus manual itu bukan masalah.
+ */
+export async function hapusAcara(eventId: string | undefined, sisa: Script[]) {
+  if (!eventId || sisa.some((x) => x.eventId === eventId)) return;
+  try {
+    const izin = await Calendar.getCalendarPermissionsAsync();
+    if (!izin.granted) return;
+    await Calendar.deleteEventAsync(eventId);
+  } catch {
+    // Udah nggak ada di HP — beres juga.
+  }
+}

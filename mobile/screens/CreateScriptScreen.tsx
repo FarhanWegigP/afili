@@ -38,7 +38,7 @@ import {
 import { FORM, LINK } from '../lib/config';
 import { fmtJam, fmtShort, fromISO, tambahJam, todayISO } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
-import { AgendaError, keKalender } from '../lib/agenda';
+import { AgendaError, hapusAcara, keKalender } from '../lib/agenda';
 import { aiTersedia, generateScripts, LlmError } from '../lib/llm';
 import {
   DEFAULT_KATEGORI,
@@ -408,13 +408,16 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   };
 
   const hapus = (s: Script) => {
-    Alert.alert(`Hapus script "${s.produk}"?`, 'Script ini hilang permanen. Video di Galeri dan acara di Kalender HP nggak ikut kehapus.', [
+    Alert.alert(`Hapus script "${s.produk}"?`, s.eventId
+      ? 'Script ini hilang permanen, acaranya di Kalender HP juga dihapus. Video di Galeri tetap ada.'
+      : 'Script ini hilang permanen. Video di Galeri tetap ada.', [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus script',
         style: 'destructive',
         onPress: () => {
           removeScript(s.id);
+          hapusAcara(s.eventId, scriptSekarang());
           setHasil((p) => p.filter((x) => x.id !== s.id));
         },
       },
@@ -439,6 +442,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             const isi = `Script yang dilaporkan:\n\n${asPlainText(s)}\n\nAlasan (opsional):\n`;
             const url = `mailto:${LINK.support}?subject=${encodeURIComponent('Lapor hasil AI Affili')}&body=${encodeURIComponent(isi)}`;
             removeScript(s.id);
+            hapusAcara(s.eventId, scriptSekarang());
             setHasil((p) => p.filter((x) => x.id !== s.id));
             await Linking.openURL(url).catch(() =>
               Alert.alert('Script udah dihapus', `Kirim laporanmu ke ${LINK.support}, ya.`),

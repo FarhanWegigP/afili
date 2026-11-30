@@ -23,8 +23,8 @@ import ScriptSections, { CaptionBox } from '../components/ScriptSections';
 import Tap from '../components/Tap';
 import TabBar from '../components/TabBar';
 import VideoBox from '../components/VideoBox';
-import { CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
-import { getarRingan } from '../lib/getar';
+import { CalendarIcon, CheckIcon, CopyIcon, StrokeIcon } from '../components/icons';
+import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
 import {
   addDays,
   dayName,
@@ -41,7 +41,7 @@ import {
 } from '../lib/date';
 import { useGerakPelan } from '../lib/gerakPelan';
 import { captionPlainText } from '../lib/caption';
-import { AgendaError, keKalender } from '../lib/agenda';
+import { AgendaError, hapusAcara, keKalender } from '../lib/agenda';
 import { REMINDER } from '../lib/config';
 import { useFoto } from '../lib/image';
 import { geserSamping } from '../lib/swipe';
@@ -51,6 +51,7 @@ import {
   countsByDate,
   shotByDate,
   removeScript,
+  scriptSekarang,
   updateScript,
   useStore,
   type Script,
@@ -186,6 +187,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   const [nonton, setNonton] = useState<Script | null>(null);
   /** Kabar buruk yang harus keliatan — sekarang cuma dipakai sinkron Kalender HP. */
   const [error, setError] = useState<string | null>(null);
+  /** Lagi nyimpen ke Kalender HP dari tombol di detail. */
+  const [keHp, setKeHp] = useState(false);
   const hariIni = byDate(scripts, selected);
   const active = hariIni.find((s) => s.id === activeId) ?? hariIni[0] ?? null;
   const warna = warnaKategori(active?.kategori ?? '');
@@ -325,14 +328,33 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
     [xGrid],
   );
 
+  const tambahKeHp = async () => {
+    if (!active || keHp) return;
+    setKeHp(true);
+    setError(null);
+    try {
+      const eventId = await keKalender(active);
+      updateScript(active.id, { eventId });
+      getarSukses();
+    } catch (e) {
+      getarGagal();
+      setError(e instanceof AgendaError ? e.message : 'Gagal masuk Kalender HP. Coba lagi.');
+    } finally {
+      setKeHp(false);
+    }
+  };
+
   const hapus = (s: Script) =>
-    Alert.alert(`Hapus script "${s.produk}"?`, 'Script ini hilang permanen. Video di Galeri dan acara di Kalender HP nggak ikut kehapus.', [
+    Alert.alert(`Hapus script "${s.produk}"?`, s.eventId
+        ? 'Script ini hilang permanen, acaranya di Kalender HP juga dihapus. Video di Galeri tetap ada.'
+        : 'Script ini hilang permanen. Video di Galeri tetap ada.', [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus script',
         style: 'destructive',
         onPress: () => {
           removeScript(s.id);
+          hapusAcara(s.eventId, scriptSekarang());
           setActiveId(null);
           setView('agenda');
         },
@@ -802,6 +824,23 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
                     <Text style={[styles.toolText, { color: warna.aksen }]}>Lihat rekaman</Text>
                   </Tap>
                 ) : null}
+                {/* Script yang dulu nggak dicentang "Simpan ke Kalender HP" bisa
+                    dimasukin belakangan. Yang udah ada cuma ngasih tanda. */}
+                <Tap
+                  style={styles.toolBtn}
+                  disabled={!!active.eventId || keHp}
+                  onPress={tambahKeHp}
+                  accessibilityState={{ disabled: !!active.eventId, busy: keHp }}
+                >
+                  {keHp ? (
+                    <ActivityIndicator size="small" color={warna.aksen} />
+                  ) : (
+                    <CalendarIcon size={16} color={active.eventId ? WARNA.sukses : warna.aksen} />
+                  )}
+                  <Text style={[styles.toolText, { color: active.eventId ? WARNA.sukses : warna.aksen }]}>
+                    {active.eventId ? 'Ada di Kalender HP' : 'Tambah ke Kalender HP'}
+                  </Text>
+                </Tap>
                 <Tap style={styles.toolBtn} onPress={() => hapus(active)}>
                   <StrokeIcon name="trash" size={17} color={WARNA.bahaya} strokeWidth={2} />
                   <Text style={[styles.toolText, { color: WARNA.bahaya }]}>Hapus</Text>
