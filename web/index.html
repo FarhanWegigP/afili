@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Affili — Bikin script, jadwal, dan rekam konten</title>
+  <meta name="description" content="Tulis nama produknya, Affili bikinin script jualan pakai AI. Atur jadwal syuting, lalu rekam sambil baca teleprompter. Gratis, khusus iPhone.">
+  <meta name="theme-color" content="#F5F2EC">
+  <meta property="og:title" content="Affili — Bikin script, jadwal, dan rekam konten">
+  <meta property="og:description" content="Script jualan pakai AI, jadwal syuting, dan teleprompter. Satu app.">
+  <meta property="og:image" content="assets/og.png">
+  <meta property="og:type" content="website">
+  <!-- Banner "Buka di App Store" bawaan Safari iPhone. -->
+  <meta name="apple-itunes-app" content="app-id=6840705488">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/plus-jakarta-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="lewati-ke-isi" href="#isi">Langsung ke isi</a>
+
+  <!-- Navbar: kapsul kaca yang mengambang. Mengecil saat halaman digulir (app.js). -->
+  <header class="nav-wadah">
+    <nav class="nav" aria-label="Utama">
+      <a class="merek" href="#" aria-label="Affili, ke atas">
+        <img src="assets/logo.svg" alt="" width="32" height="32">
+        <span>affili</span>
+      </a>
+      <div class="nav-tautan">
+        <a href="#fitur" data-nav="fitur">Fitur</a>
+        <a href="#cara-kerja" data-nav="cara-kerja">Cara kerja</a>
+        <a href="bantuan.html">Bantuan</a>
+      </div>
+      <a class="tombol tombol-gelap nav-unduh" href="https://apps.apple.com/app/id6840705488">Unduh</a>
+    </nav>
+  </header>
+
+  <main id="isi">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="judul-hero">
+      <div class="cahaya cahaya-oren" style="--x:-8%;--y:-30%;--s:620px"></div>
+      <div class="cahaya cahaya-biru" style="--x:70%;--y:-40%;--s:720px"></div>
+      <div class="hero-isi wadah">
+        <div class="hero-teks" data-muncul>
+          <h1 id="judul-hero">Bikin script, jadwal, dan rekam konten. Satu&nbsp;app.</h1>
+          <p class="penjelas">Tulis nama produknya, Affili bikinin script jualan pakai AI. Atur jadwal syuting, lalu rekam sambil baca teleprompter.</p>
+          <div class="hero-aksi">
+            <div class="cta-grup">
+              <a class="badge-app-store" href="https://apps.apple.com/app/id6840705488" aria-label="Unduh di App Store">
+                <svg viewBox="0 0 160 52" width="160" height="52" aria-hidden="true"><use href="#badge-app-store"/></svg>
+              </a>
+              <p class="catatan">Gratis · khusus iPhone</p>
+            </div>
+            <a class="tombol tombol-kaca" href="#video">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#2F5FD0"/><path d="M10 7.5l7 4.5-7 4.5z" fill="#fff"/></svg>
+              Lihat cara kerjanya
+            </a>
+          </div>
+        </div>
+        <div class="hero-visual" data-muncul style="--i:1">
+          <div class="lingkaran" aria-hidden="true"></div>
+          <figure class="hp hp-besar">
+            <img src="assets/app-home.webp" width="640" height="1391" alt="Layar Home Affili: sapaan, jadwal minggu ini, kartu Quest dan Rekam">
+          </figure>
+          <img class="maskot-hero" src="assets/maskot-hero.webp" width="520" height="836" alt="" loading="eager">
+        </div>
+      </div>
+    </section>
+
+    <!-- VIDEO -->
+    <section class="bagian" id="video" aria-labelledby="judul-video">
+      <div class="cahaya cahaya-biru lembut" style="--x:15%;--y:25%;--s:1000px"></div>
+      <div class="wadah">
+        <div class="judul-bagian" data-muncul>
+          <p class="label">Video</p>
+          <h2 id="judul-video">Affili dalam 30 detik</h2>
+        </div>
+        <!--
+          TEMPAT VIDEO MOTION. Kalau videonya sudah jadi, ganti <div class="video-kosong"> ini dengan:
+          <video class="video-isi" autoplay muted loop playsinline preload="metadata"
+                 poster="assets/video-poster.webp" aria-label="Demo Affili">
+            <source src="assets/affili-desktop.mp4" media="(min-width: 640px)" type="video/mp4">
+            <source src="assets/affili-hp.mp4" type="video/mp4">
+          </video>
+          Desktop 16:9, HP 9:16, ±30 detik, tanpa suara. Kurangi Gerakan = video dijeda otomatis (app.js).
+        -->
+        <div class="video" data-muncul style="--i:1">
+          <div class="video-kosong">
+            <span class="putar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="40" height="40"><path d="M9 6.5l9.5 5.5L9 17.5z" fill="#2F5FD0"/></svg>
+            </span>
+            <span>Video demo segera ditambahkan</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FITUR (bento) -->
+    <section class="bagian" id="fitur" aria-labelledby="judul-fitur">
+      <div class="cahaya cahaya-oren redup" style="--x:-18%;--y:10%;--s:620px"></div>
+      <div class="cahaya cahaya-biru redup" style="--x:78%;--y:55%;--s:620px"></div>
+      <div class="wadah">
+        <div class="judul-bagian" data-muncul>
+          <p class="label">Fitur</p>
+          <h2 id="judul-fitur">Semua buat konten rutin</h2>
+        </div>
+        <div class="bento">
+          <article class="kartu kartu-biru kartu-script" data-muncul>
+            <h3>Script AI</h3>
+            <p>Tulis nama produk, pilih gaya. Dapat beberapa variasi script, lengkap dari hook sampai ajakan beli.</p>
+            <div class="kartu-hp">
+              <figure class="hp"><img src="assets/app-script.webp" width="640" height="1391" alt="Formulir Buat Script: produk, foto, dan kategori" loading="lazy"></figure>
+              <span class="chip chip-kiri"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#237750"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>3 variasi script jadi</span>
+            </div>
+          </article>
+          <article class="kartu kartu-oren kartu-jadwal" data-muncul style="--i:1">
+            <div class="kartu-teks">
+              <h3>Jadwal syuting</h3>
+              <p>Atur kapan tiap konten direkam. Masuk ke Kalender HP, ada pengingat sebelum syuting.</p>
+            </div>
+            <div class="kartu-hp">
+              <figure class="hp"><img src="assets/app-jadwal.webp" width="640" height="1391" alt="Kalender jadwal syuting di Affili" loading="lazy"></figure>
+              <span class="chip chip-kiri"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#2F5FD0" stroke-width="2.2"/><path d="M12 7.5V12l3 2" stroke="#2F5FD0" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Syuting jam 15.30</span>
+            </div>
+          </article>
+          <article class="kartu kartu-hijau kartu-kecil" data-muncul style="--i:2">
+            <h3>Rekam sambil baca</h3>
+            <p>Teleprompter, hitung mundur, dan jeda.</p>
+            <div class="kartu-hp">
+              <figure class="hp"><img src="assets/app-rekam.webp" width="640" height="1391" alt="Layar rekam dengan teleprompter" loading="lazy"></figure>
+              <span class="chip chip-atas"><span class="titik-rec" aria-hidden="true"></span>REC 00:12</span>
+            </div>
+          </article>
+          <article class="kartu kartu-ungu kartu-kecil" data-muncul style="--i:3">
+            <h3>Quest dan streak</h3>
+            <p>Target harian kecil, lencana tiap 7 hari.</p>
+            <div class="kartu-hp">
+              <figure class="hp"><img src="assets/app-quest.webp" width="640" height="1391" alt="Papan target Quest harian" loading="lazy"></figure>
+              <span class="chip chip-atas"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="13" width="4" height="8" rx="2" fill="#F0A054"/><rect x="10" y="8" width="4" height="13" rx="2" fill="#F0A054"/><rect x="17" y="3" width="4" height="18" rx="2" fill="#F0A054"/></svg>5 hari beruntun</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARA KERJA -->
+    <section class="bagian" id="cara-kerja" aria-labelledby="judul-cara">
+      <div class="wadah">
+        <div class="judul-bagian" data-muncul>
+          <p class="label">Cara kerja</p>
+          <h2 id="judul-cara">Tiga langkah, satu video</h2>
+        </div>
+        <ol class="langkah">
+          <li class="langkah-kartu" data-muncul>
+            <span class="nomor" aria-hidden="true">1</span>
+            <h3>Isi produkmu</h3>
+            <p>Nama produk, kategori, dan catatan singkat. Foto opsional.</p>
+            <div class="mini" aria-hidden="true">
+              <div class="mini-isian">Kaos oversized katun, 89rb<span class="kursor"></span></div>
+              <div class="mini-chips"><span class="aktif">Fashion</span><span>Skincare</span><span>Gadget</span></div>
+            </div>
+          </li>
+          <li class="langkah-kartu" data-muncul style="--i:1">
+            <span class="nomor" aria-hidden="true">2</span>
+            <h3>Pilih script</h3>
+            <p>AI kasih beberapa sudut jualan. Pilih, edit seperlunya, jadwalkan.</p>
+            <div class="mini mini-tumpuk" aria-hidden="true">
+              <div class="mini-script s3"><span class="tag ungu">Unboxing</span><i></i><i></i></div>
+              <div class="mini-script s2"><span class="tag oren">Testimoni</span><i></i><i></i></div>
+              <div class="mini-script s1"><span class="tag biru">Masalah → Solusi</span><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="10" fill="#237750"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i><i></i></div>
+            </div>
+          </li>
+          <li class="langkah-kartu" data-muncul style="--i:2">
+            <span class="nomor" aria-hidden="true">3</span>
+            <h3>Rekam &amp; posting</h3>
+            <p>Baca dari teleprompter, simpan ke Galeri, upload ke TikTok.</p>
+            <div class="mini" aria-hidden="true">
+              <div class="mini-rec"><span class="titik-rec putih"></span>REC 00:28 / 00:30</div>
+              <div class="mini-ok"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="10" fill="#237750"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Tersimpan ke Galeri</div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- AJAKAN -->
+    <section class="bagian bagian-ajakan" aria-labelledby="judul-ajakan">
+      <div class="cahaya cahaya-oren lembut" style="--x:20%;--y:-10%;--s:920px"></div>
+      <div class="wadah">
+        <div class="ajakan" data-muncul>
+          <div class="ajakan-teks">
+            <h2 id="judul-ajakan">Mulai bikin konten hari ini</h2>
+            <p>Gratis. Script pertamamu langsung jadi.</p>
+            <a class="badge-app-store" href="https://apps.apple.com/app/id6840705488" aria-label="Unduh di App Store">
+              <svg viewBox="0 0 160 52" width="160" height="52" aria-hidden="true"><use href="#badge-app-store"/></svg>
+            </a>
+          </div>
+          <img class="maskot-ajakan" src="assets/maskot-cta.webp" width="700" height="744" alt="" loading="lazy">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="kaki">
+    <div class="wadah kaki-isi">
+      <div class="kaki-merek">
+        <img src="assets/logo.svg" alt="" width="28" height="28">
+        <span>© 2026 Affili · Yogyakarta</span>
+      </div>
+      <nav class="kaki-tautan" aria-label="Kaki halaman">
+        <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+        <a href="syarat-ketentuan.html">Syarat &amp; Ketentuan</a>
+        <a href="bantuan.html">Bantuan</a>
+        <a href="mailto:affili.app.id@gmail.com">affili.app.id@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!--
+    Badge App Store SEMENTARA (meniru bentuk resmi). Server badge Apple tidak bisa diakses dari
+    mesin pembuat. Sebelum go-live: unduh badge resmi "Unduh di App Store" (Bahasa Indonesia,
+    hitam) dari https://tools.applemarketingtools.com lalu ganti isi <symbol> ini, atau ganti
+    <svg><use> di halaman dengan <img src="assets/badge-app-store.svg">.
+  -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="badge-app-store" viewBox="0 0 160 52">
+      <rect x=".5" y=".5" width="159" height="51" rx="10" fill="#000" stroke="#A6A6A6"/>
+      <path transform="translate(14 11) scale(.0565)" fill="#fff" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+      <text x="44" y="21" fill="#fff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="10" font-weight="500">Unduh di</text>
+      <text x="44" y="39" fill="#fff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="700" letter-spacing="-.3">App Store</text>
+    </symbol>
+  </svg>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

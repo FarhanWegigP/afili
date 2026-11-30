@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bantuan — Affili</title>
+  <meta name="description" content="Pertanyaan umum soal Affili: mulai tanpa akun, AI, jadwal, rekam, dan menghapus akun.">
+  <meta name="theme-color" content="#F5F2EC">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .halaman { padding: 132px 0 96px; }
+    .halaman .wadah { max-width: calc(760px + var(--tepi) * 2); }
+    .halaman h1 { font-size: clamp(34px, 4vw, 48px); font-weight: 800; letter-spacing: -.025em; line-height: 1.1; }
+    .halaman .pengantar { margin-top: 14px; font-size: 19px; }
+    .tanya { margin-top: 40px; display: grid; gap: 12px; }
+    details { background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.95); border-radius: 20px; box-shadow: var(--bayang-sm); }
+    summary { cursor: pointer; list-style: none; padding: 20px 56px 20px 24px; font-weight: 700; color: var(--tinta); font-size: 18px; position: relative; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: ''; position: absolute; right: 24px; top: 50%; width: 10px; height: 10px; border-right: 2px solid var(--redup); border-bottom: 2px solid var(--redup); translate: 0 -70%; rotate: 45deg; transition: rotate var(--dur-sedang) var(--ease-halus); }
+    details[open] summary::after { rotate: 225deg; translate: 0 -30%; }
+    details > div { padding: 0 24px 22px; }
+    details p + p { margin-top: 10px; }
+    .kontak { margin-top: 40px; padding: 28px; border-radius: 24px; background: var(--biru); color: #fff; box-shadow: var(--bayang-md); }
+    .kontak h2 { color: #fff; font-size: 26px; }
+    .kontak a { display: inline-block; margin-top: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
+  </style>
+</head>
+<body class="bergulir">
+  <header class="nav-wadah">
+    <nav class="nav" aria-label="Utama">
+      <a class="merek" href="index.html" aria-label="Affili, ke beranda">
+        <img src="assets/logo.svg" alt="" width="32" height="32"><span>affili</span>
+      </a>
+      <div class="nav-tautan">
+        <a href="index.html#fitur">Fitur</a>
+        <a href="index.html#cara-kerja">Cara kerja</a>
+        <a href="bantuan.html" class="aktif" aria-current="page">Bantuan</a>
+      </div>
+      <a class="tombol tombol-gelap nav-unduh" href="https://apps.apple.com/app/id6840705488">Unduh</a>
+    </nav>
+  </header>
+
+  <main class="halaman">
+    <div class="wadah">
+      <h1>Bantuan</h1>
+      <p class="pengantar">Jawaban singkat buat pertanyaan yang paling sering. Belum ketemu? Email kami di bawah.</p>
+
+      <div class="tanya">
+        <details>
+          <summary>Harus bikin akun dulu?</summary>
+          <div><p>Nggak. Di layar Masuk, tap <strong>Coba tanpa akun</strong>. Script-mu tersimpan di HP itu. Kalau mau aman dan bisa dibuka di HP lain, daftar kapan saja dari menu Akun, script yang sudah ada ikut pindah.</p></div>
+        </details>
+        <details>
+          <summary>Data apa yang dikirim ke AI?</summary>
+          <div>
+            <p>Saat kamu tap <strong>Buat script</strong>, nama produk, kategori, catatan, serta pilihan gaya dan durasi dikirim ke OpenAI lewat server Affili. Foto produk, nama, email, dan video rekamanmu tidak dikirim.</p>
+            <p>App minta izinmu sekali sebelum yang pertama. Izin itu bisa dicabut di <strong>Akun → Privasi &amp; AI</strong>; kamu tetap bisa nulis script sendiri.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Ada batas pakai AI?</summary>
+          <div><p>Ada batas harian per akun supaya layanan tetap lancar buat semua orang. Kalau sudah habis, coba lagi besok, atau pakai <strong>Tulis sendiri</strong>.</p></div>
+        </details>
+        <details>
+          <summary>Jadwalnya bisa masuk Kalender iPhone?</summary>
+          <div><p>Bisa. Centang <strong>Simpan ke Kalender HP</strong> waktu bikin script, atau buka script di Kalender lalu tap <strong>Tambah ke Kalender HP</strong>. Hapus script di Affili ikut menghapus acaranya.</p></div>
+        </details>
+        <details>
+          <summary>Videonya tersimpan di mana?</summary>
+          <div><p>Di Galeri (Foto) iPhone-mu. Affili nggak nyimpan salinan videomu di server.</p></div>
+        </details>
+        <details>
+          <summary>Hasil AI-nya nggak pantas atau salah. Gimana?</summary>
+          <div><p>Buka kartu script-nya, tap <strong>Laporkan hasil AI</strong>. Script itu dihapus dari jadwalmu dan laporannya masuk ke kami.</p></div>
+        </details>
+        <details>
+          <summary>Cara menghapus akun?</summary>
+          <div><p>Buka <strong>Akun → Hapus akun</strong> di app. Akun dan data di server dihapus permanen saat itu juga. Video di Galeri tetap ada di HP-mu.</p></div>
+        </details>
+      </div>
+
+      <section class="kontak" aria-labelledby="judul-kontak">
+        <h2 id="judul-kontak">Masih butuh bantuan?</h2>
+        <p>Kirim email, sertakan screenshot kalau ada. Kami balas secepatnya.</p>
+        <a href="mailto:affili.app.id@gmail.com?subject=Bantuan%20Affili">affili.app.id@gmail.com</a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="kaki">
+    <div class="wadah kaki-isi">
+      <div class="kaki-merek"><img src="assets/logo.svg" alt="" width="28" height="28"><span>© 2026 Affili · Yogyakarta</span></div>
+      <nav class="kaki-tautan" aria-label="Kaki halaman">
+        <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+        <a href="syarat-ketentuan.html">Syarat &amp; Ketentuan</a>
+        <a href="bantuan.html">Bantuan</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
