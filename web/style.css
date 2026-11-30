@@ -74,6 +74,11 @@ p { margin: 0; text-wrap: pretty; }
 .cahaya-oren { background: radial-gradient(closest-side, rgba(240,160,84,.55), rgba(240,160,84,0)); }
 .cahaya-biru { background: radial-gradient(closest-side, rgba(127,178,240,.5), rgba(127,178,240,0)); }
 .cahaya.redup { opacity: .45; }
+/* Elips: lebar & tinggi sendiri, biar cahaya selesai memudar DI DALAM bagiannya. */
+.cahaya-elips { width: var(--w); height: var(--h); }
+/* Cahaya hero memudar ke tepi atas halaman: waktu digulir mentok (mantul Safari),
+   area di atasnya krem polos, jadi cahaya yang kepotong lurus kelihatan "patah". */
+.hero .cahaya { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 180px); mask-image: linear-gradient(to bottom, transparent 0, #000 180px); }
 .cahaya.lembut { opacity: .7; }
 
 /* ---------- tombol ---------- */
@@ -239,12 +244,12 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
 .mini-ok { background: #fff; color: var(--tinta); font-weight: 600; box-shadow: var(--bayang-sm); }
 
 /* ---------- ajakan ---------- */
-.bagian-ajakan { padding-top: 110px; }
+.bagian-ajakan { padding-top: 110px; overflow: clip; } /* cahayanya nggak boleh nembus ujung halaman */
 .ajakan { position: relative; display: flex; align-items: center; min-height: 340px; padding: 64px 80px; border-radius: 44px; background: var(--biru); box-shadow: var(--bayang-md); }
 .ajakan-teks { position: relative; z-index: 1; display: grid; gap: 18px; justify-items: start; max-width: 600px; }
 .ajakan h2 { color: #fff; }
 .ajakan p { color: #fff; font-size: 20px; font-weight: 500; }
-.maskot-ajakan { position: absolute; right: 70px; bottom: -6px; width: 330px; }
+.maskot-ajakan { position: absolute; right: 60px; bottom: 0; width: 400px; } /* lebih tinggi dari kotak: kepala & alat nembus ke atas */
 
 /* ---------- kaki ---------- */
 .kaki { border-top: 1px solid var(--garis); padding: 36px 0 48px; font-size: 14px; font-weight: 500; }
@@ -285,7 +290,7 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
   .langkah { grid-template-columns: 1fr; }
   .langkah::before { display: none; }
   .ajakan { flex-direction: column; align-items: flex-start; padding: 36px 28px 260px; }
-  .maskot-ajakan { width: 210px; right: 24px; }
+  .maskot-ajakan { width: 230px; right: 16px; }
 }
 @media (max-width: 640px) {
   .bagian { padding-bottom: 64px; }
