@@ -149,8 +149,10 @@ const ScriptAI = () => {
             </div>
             {/* kartu script membuka seperti kipas */}
             {kartu.map((k, i) => (
-              <div key={k.label} style={{ position: 'absolute', left: '50%', top: lebarHp * 1.25, width: 360, padding: '22px 24px 26px', borderRadius: 22, background: '#fff', boxShadow: BAYANG_MD, opacity: kipas,
-                transform: `translateX(-50%) translateX(${(i - 1) * 210 * kipas}px) translateY(${(1 - kipas) * 30 + Math.abs(i - 1) * 24 * kipas}px) rotate(${k.sudut * kipas}deg)` }}>
+              <div key={k.label} style={{ position: 'absolute', left: '50%', top: lebarHp * 1.25, width: tegak ? 320 : 360, padding: '22px 24px 26px', borderRadius: 22, background: '#fff', boxShadow: BAYANG_MD, opacity: kipas,
+                // Kartu pertama (yang dicentang) paling depan; kipas cukup renggang biar label nggak ketutup.
+                zIndex: 3 - i,
+                transform: `translateX(-50%) translateX(${(i - 1) * (tegak ? 250 : 270) * kipas}px) translateY(${(1 - kipas) * 30 + Math.abs(i - 1) * 24 * kipas}px) rotate(${k.sudut * kipas}deg)` }}>
                 <span style={{ padding: '8px 16px', borderRadius: 999, background: k.bg, color: k.fg, fontSize: 24, fontWeight: 700 }}>{k.label}</span>
                 <div style={{ marginTop: 18, height: 12, borderRadius: 6, background: '#E6E9EF' }} />
                 <div style={{ marginTop: 12, height: 12, width: '70%', borderRadius: 6, background: '#E6E9EF' }} />
