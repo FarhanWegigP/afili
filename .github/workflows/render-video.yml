@@ -1,0 +1,42 @@
+# Render video promo Affili (Remotion) di server GitHub, bukan di Mac.
+# Jalan otomatis kalau folder video/ berubah, atau manual dari tab Actions.
+name: Render video promo
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'video/**'
+      - '.github/workflows/render-video.yml'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx remotion browser ensure
+      - run: npm run render:desktop
+      - run: npm run render:hp
+      - run: npm run poster
+      - name: Contoh frame tiap adegan (buat review cepat)
+        run: |
+          for f in 45 200 380 560 700 860; do
+            npx remotion still AffiliDesktop out/cek-desktop-$f.png --frame $f
+            npx remotion still AffiliHP out/cek-hp-$f.png --frame $f --scale 0.5
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: affili-video
+          path: video/out/
+          retention-days: 30

@@ -1,0 +1,24 @@
+{
+  "name": "affili-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Video promo Affili (Remotion). Render: npm run render:desktop / render:hp",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:desktop": "remotion render AffiliDesktop out/affili-desktop.mp4 --codec h264 --crf 20",
+    "render:hp": "remotion render AffiliHP out/affili-hp.mp4 --codec h264 --crf 20",
+    "poster": "remotion still AffiliDesktop out/video-poster.png --frame 870",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@remotion/fonts": "^4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
