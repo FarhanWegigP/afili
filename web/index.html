@@ -78,22 +78,15 @@
           <p class="label">Video</p>
           <h2 id="judul-video">Affili dalam 30 detik</h2>
         </div>
-        <!--
-          TEMPAT VIDEO MOTION. Kalau videonya sudah jadi, ganti <div class="video-kosong"> ini dengan:
-          <video class="video-isi" autoplay muted loop playsinline preload="metadata"
-                 poster="assets/video-poster.webp" aria-label="Demo Affili">
-            <source src="assets/affili-desktop.mp4" media="(min-width: 640px)" type="video/mp4">
-            <source src="assets/affili-hp.mp4" type="video/mp4">
-          </video>
-          Desktop 16:9, HP 9:16, ±30 detik, tanpa suara. Kurangi Gerakan = video dijeda otomatis (app.js).
-        -->
+        <!-- Video demo 30 detik, tanpa suara. Desktop 16:9, HP 9:16 (dipilih lewat media).
+             Kurangi Gerakan = dijeda & cuma poster (app.js). Sumber: folder video/ (Remotion). -->
         <div class="video" data-muncul style="--i:1">
-          <div class="video-kosong">
-            <span class="putar" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="40" height="40"><path d="M9 6.5l9.5 5.5L9 17.5z" fill="#2F5FD0"/></svg>
-            </span>
-            <span>Video demo segera ditambahkan</span>
-          </div>
+          <video class="video-isi" autoplay muted loop playsinline preload="metadata"
+                 poster="assets/video-poster.webp" data-poster-hp="assets/video-poster-hp.webp"
+                 aria-label="Demo Affili: bikin script pakai AI, atur jadwal, rekam sambil baca teleprompter, dan jaga streak">
+            <source src="assets/affili-hp.mp4" media="(max-width: 640px)" type="video/mp4">
+            <source src="assets/affili-desktop.mp4" type="video/mp4">
+          </video>
         </div>
       </div>
     </section>
@@ -208,7 +201,7 @@
     <div class="wadah kaki-isi">
       <div class="kaki-merek">
         <img src="assets/logo.svg" alt="" width="28" height="28">
-        <span>© 2026 Affili · Yogyakarta</span>
+        <span>© 2026 Affili · Indonesia</span>
       </div>
       <nav class="kaki-tautan" aria-label="Kaki halaman">
         <a href="kebijakan-privasi.html">Kebijakan Privasi</a>

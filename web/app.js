@@ -40,6 +40,8 @@
   // 4. Video demo (kalau sudah dipasang): Kurangi Gerakan = jeda, cuma tampil poster.
   const video = document.querySelector('.video-isi');
   if (video) {
+    // Poster tegak buat HP (video HP 9:16); poster atribut cuma bisa satu.
+    if (window.matchMedia('(max-width: 640px)').matches && video.dataset.posterHp) video.poster = video.dataset.posterHp;
     const atur = () => { if (pelan.matches) video.pause(); else video.play().catch(() => {}); };
     atur();
     pelan.addEventListener('change', atur);
