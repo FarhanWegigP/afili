@@ -31,7 +31,7 @@ jobs:
       - run: npm run poster
       - name: Contoh frame tiap adegan (buat review cepat)
         run: |
-          for f in 45 200 380 560 700 860; do
+          for f in 45 200 380 480 600 700 860; do
             npx remotion still AffiliDesktop out/cek-desktop-$f.png --frame $f
             npx remotion still AffiliHP out/cek-hp-$f.png --frame $f --scale 0.5
           done

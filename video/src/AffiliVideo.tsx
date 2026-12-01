@@ -201,6 +201,65 @@ const Jadwal = () => {
   );
 };
 
+const KameraHp = ({ f, tegak, hitung, pop, popO, rekam, detik, morph, gulung }: {
+  f: number; tegak: boolean; hitung: number; pop: number; popO: number; rekam: boolean; detik: number; morph: number; gulung: number;
+}) => {
+  const lebar = tegak ? 600 : 440;
+  const tinggi = Math.round(lebar * 2.17);
+  const pad = lebar * 0.024;
+  const r = lebar * 0.16;
+  // maskot "ngomong": naik-turun kecil + goyang tipis, cuma saat merekam
+  const bicara = rekam ? Math.sin(f / 4.2) * 5 : 0;
+  const goyang = rekam ? Math.sin(f / 11) * 1.2 : 0;
+  const ikon = (d: ReactNode) => (
+    <div style={{ width: lebar * 0.13, height: lebar * 0.13, borderRadius: '50%', background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center' }}>{d}</div>
+  );
+  return (
+    <div style={{ position: 'relative', width: lebar, height: tinggi, padding: pad, borderRadius: r, background: '#0E0E10', boxShadow: BAYANG_LG, flexShrink: 0 }}>
+      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: r - pad, overflow: 'hidden' }}>
+        {/* pratinjau kamera: ruangan hangat yang buram */}
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,#CDB79C 0%,#BFA486 55%,#8E7660 56%,#7A6452 100%)' }} />
+        <div style={{ position: 'absolute', left: '-20%', top: '6%', width: '70%', height: '38%', borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(255,236,200,.95), rgba(255,236,200,0))' }} />
+        <div style={{ position: 'absolute', right: '6%', top: '22%', width: '26%', height: '30%', borderRadius: 18, background: 'rgba(90,70,55,.55)', filter: 'blur(10px)' }} />
+        <div style={{ position: 'absolute', left: '8%', top: '30%', width: '20%', height: '22%', borderRadius: 14, background: 'rgba(120,150,120,.5)', filter: 'blur(12px)' }} />
+        {/* subjek: maskot yang megang gelas */}
+        <Img src={staticFile('maskot-hero.webp')} style={{ position: 'absolute', left: '50%', bottom: '-4%', width: '78%', transform: `translateX(-50%) translateY(${bicara}px) rotate(${goyang}deg)`, transformOrigin: '50% 100%' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.35))' }} />
+        {/* status bar */}
+        <div style={{ position: 'absolute', top: lebar * 0.045, left: lebar * 0.1, color: '#fff', fontSize: lebar * 0.04, fontWeight: 700 }}>09.41</div>
+        <div style={{ position: 'absolute', top: lebar * 0.035, left: '50%', transform: 'translateX(-50%)', width: lebar * 0.3, height: lebar * 0.075, borderRadius: 99, background: '#000' }} />
+        {/* pil REC */}
+        <div style={{ position: 'absolute', top: lebar * 0.15, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 10, padding: `${lebar * 0.02}px ${lebar * 0.04}px`, borderRadius: 999, background: rekam ? 'rgba(255,59,48,.92)' : 'rgba(0,0,0,.55)', color: '#fff', fontSize: lebar * 0.042, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+          {rekam ? <span style={{ width: lebar * 0.02, height: lebar * 0.02, borderRadius: '50%', background: '#fff', opacity: Math.floor(f / 15) % 2 ? 0.3 : 1 }} /> : null}
+          {rekam ? `00:0${Math.min(detik, 9)} / 00:30` : '00:30'}
+        </div>
+        {/* teleprompter tembus pandang */}
+        <div style={{ position: 'absolute', top: lebar * 0.26, left: lebar * 0.05, right: lebar * 0.05, height: tinggi * 0.25, overflow: 'hidden', borderRadius: lebar * 0.05, background: 'rgba(0,0,0,.55)', padding: `${lebar * 0.04}px ${lebar * 0.05}px` }}>
+          <div style={{ transform: `translateY(${gulung * (lebar / 520)}px)` }}>
+            {BARIS.map((b, i) => (
+              <div key={b} style={{ fontSize: lebar * 0.058, lineHeight: 1.38, fontWeight: 600, color: i === Math.min(BARIS.length - 1, Math.floor(-gulung / 58)) ? '#F5F2EC' : 'rgba(255,255,255,.55)' }}>{b}</div>
+            ))}
+          </div>
+        </div>
+        {/* hitung mundur */}
+        {hitung > 0 ? (
+          <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.25)' }}>
+            <div style={{ fontSize: lebar * 0.48, fontWeight: 800, color: '#F5F2EC', opacity: popO, transform: `scale(${pop})`, textShadow: '0 8px 30px rgba(0,0,0,.35)', fontVariantNumeric: 'tabular-nums' }}>{hitung}</div>
+          </div>
+        ) : null}
+        {/* kontrol bawah: jeda · rekam · ganti kamera */}
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: lebar * 0.08, display: 'flex', alignItems: 'center', justifyContent: 'space-around', padding: `0 ${lebar * 0.06}px` }}>
+          <div style={{ opacity: rekam ? 1 : 0 }}>{ikon(<svg width={lebar * 0.05} height={lebar * 0.05} viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff" /><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff" /></svg>)}</div>
+          <div style={{ width: lebar * 0.22, height: lebar * 0.22, borderRadius: '50%', border: `${lebar * 0.014}px solid rgba(255,255,255,.95)`, display: 'grid', placeItems: 'center' }}>
+            <div style={{ width: lebar * 0.175, height: lebar * 0.175, background: W.merah, borderRadius: interpolate(morph, [0, 1], [lebar * 0.0875, lebar * 0.045]), transform: `scale(${1 - 0.5 * morph})` }} />
+          </div>
+          <div style={{ opacity: rekam ? 0.35 : 1 }}>{ikon(<svg width={lebar * 0.06} height={lebar * 0.06} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M4 9.5A4.5 4.5 0 0 1 8.5 5H14" /><path d="M11.6 2.6 14.6 5l-3 2.4" /><path d="M20 14.5a4.5 4.5 0 0 1-4.5 4.5H10" /><path d="M12.4 21.4 9.4 19l3-2.4" /></svg>)}</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ---------- 4. rekam ----------
 const BARIS = ['Begadang tiga malam,', 'kulit kusam kayak kertas.', 'Ini yang nolong aku:', 'dua tetes tiap pagi,', 'cepat meresap, nggak lengket.', 'Klik keranjang kuning, ya.'];
 const Rekam = () => {
@@ -222,32 +281,8 @@ const Rekam = () => {
         <div style={{ opacity: judul, transform: `translateY(${(1 - judul) * 16}px)`, flex: tegak ? undefined : 1 }}>
           <Judul label="Rekam" judul="Baca script sambil rekam." isi="Teleprompter di layar, hitung mundur, jeda, dan hapus bagian yang salah." putih mulai={0} />
         </div>
-        {/* "layar kamera" */}
-        <div style={{ position: 'relative', width: tegak ? 760 : 620, height: tegak ? 980 : 820, borderRadius: 56, overflow: 'hidden', background: 'linear-gradient(160deg,#2A2F3A,#14161C)', boxShadow: BAYANG_LG, flexShrink: 0 }}>
-          {/* pil REC */}
-          <div style={{ position: 'absolute', top: 36, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 22px', borderRadius: 999, background: rekam ? 'rgba(255,59,48,.92)' : 'rgba(0,0,0,.55)', color: '#fff', fontSize: 28, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-            {rekam ? <span style={{ width: 12, height: 12, borderRadius: 6, background: '#fff', opacity: Math.floor(f / 15) % 2 ? 0.3 : 1 }} /> : null}
-            {rekam ? `00:0${Math.min(detik, 9)} / 00:30` : '00:30'}
-          </div>
-          {/* teleprompter */}
-          <div style={{ position: 'absolute', top: 120, left: 40, right: 40, height: tegak ? 460 : 380, overflow: 'hidden', borderRadius: 28, background: 'rgba(0,0,0,.6)', padding: '28px 34px' }}>
-            <div style={{ transform: `translateY(${gulung}px)` }}>
-              {BARIS.map((b, i) => (
-                <div key={b} style={{ fontSize: tegak ? 46 : 40, lineHeight: 1.4, fontWeight: 600, color: i === Math.min(BARIS.length - 1, Math.floor(-gulung / 58)) ? '#F5F2EC' : 'rgba(255,255,255,.55)' }}>{b}</div>
-              ))}
-            </div>
-          </div>
-          {/* hitung mundur */}
-          {hitung > 0 ? (
-            <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.25)' }}>
-              <div style={{ fontSize: 260, fontWeight: 800, color: '#F5F2EC', opacity: popO, transform: `scale(${pop})`, fontVariantNumeric: 'tabular-nums' }}>{hitung}</div>
-            </div>
-          ) : null}
-          {/* tombol rekam: bulat -> kotak */}
-          <div style={{ position: 'absolute', bottom: 44, left: '50%', transform: 'translateX(-50%)', width: 124, height: 124, borderRadius: 62, border: '8px solid rgba(255,255,255,.95)', display: 'grid', placeItems: 'center' }}>
-            <div style={{ width: 96, height: 96, background: W.merah, borderRadius: interpolate(morph, [0, 1], [48, 26]), transform: `scale(${1 - 0.5 * morph})` }} />
-          </div>
-        </div>
+        {/* Layar kamera HP sungguhan: bezel iPhone, pratinjau maskot di ruangan, prompter, REC, kontrol bawah. */}
+        <KameraHp f={f} tegak={tegak} hitung={hitung} pop={pop} popO={popO} rekam={rekam} detik={detik} morph={morph} gulung={gulung} />
       </AbsoluteFill>
     </Adegan>
   );
