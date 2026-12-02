@@ -22,7 +22,11 @@
   transition: color var(--dur-cepat) ease-out, background-color var(--dur-cepat) ease-out;
 }
 .legal-tab a:hover { color: var(--tinta); }
-.legal-tab a[aria-current="page"] { background: var(--tinta); color: #fff; }
+.legal-tab a { position: relative; isolation: isolate; }
+.legal-tab a[aria-current="page"] { color: #fff; }
+/* Pill gelap di bawah tab aktif. Antar halaman, pill ini "geser" ke tab baru lewat View Transitions. */
+.tab-pill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--tinta); view-transition-name: tab-pill; }
+.tab-teks { position: relative; }
 .legal h1 { margin-top: 28px; font-size: clamp(36px, 4.6vw, 56px); font-weight: 800; letter-spacing: -.03em; line-height: 1.06; }
 .legal-tgl { margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--redup); }
 .legal-tgl::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--hijau); }
@@ -150,3 +154,53 @@
 .pasal .faq { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .faq summary::after { transition: none; } }
 @media print { .faq details { display: block; } .faq .jawab { display: block; } }
+
+/* =========================================================================
+   Transisi antar halaman Bantuan ↔ Privasi ↔ Syarat (transitions.dev:
+   "tabs sliding" + "page side-by-side"), lintas dokumen pakai View Transitions.
+   Pill geser 250ms smooth-out; isi keluar/masuk 8px + blur 3px ke arah tab.
+   Browser tanpa dukungan: pindah halaman biasa.
+   ========================================================================= */
+@view-transition { navigation: auto; }
+:root {
+  --tabs-dur: 250ms;
+  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-slide-dur: 250ms;
+  --page-fade-dur: 250ms;
+  --page-slide-distance: 8px;
+  --page-blur: 3px;
+  --page-slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.legal-geser { view-transition-name: legal-isi; }
+
+/* Sisa halaman (navbar, latar, kaki) tidak berubah: tanpa animasi. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+/* Pill: browser men-tween posisi & lebar dari tab lama ke tab baru. */
+::view-transition-group(tab-pill) { animation-duration: var(--tabs-dur); animation-timing-function: var(--tabs-ease); }
+::view-transition-old(tab-pill), ::view-transition-new(tab-pill) { animation: none; height: 100%; }
+::view-transition-old(tab-pill) { display: none; }
+
+/* Label tab: warna lama → baru (abu ↔ putih). */
+::view-transition-group(tab-0), ::view-transition-group(tab-1), ::view-transition-group(tab-2) { animation-duration: var(--tabs-dur); }
+::view-transition-old(tab-0), ::view-transition-old(tab-1), ::view-transition-old(tab-2),
+::view-transition-new(tab-0), ::view-transition-new(tab-1), ::view-transition-new(tab-2) { animation-duration: var(--tabs-dur); animation-timing-function: var(--tabs-ease); }
+
+/* Isi: geser + blur + pudar. Gambar tidak ditarik ke tinggi baru (rata atas). */
+::view-transition-group(legal-isi) { animation: none; }
+::view-transition-image-pair(legal-isi) { isolation: auto; }
+::view-transition-old(legal-isi), ::view-transition-new(legal-isi) {
+  height: auto; object-fit: none; object-position: top; mix-blend-mode: normal;
+  animation-duration: var(--page-slide-dur); animation-timing-function: var(--page-slide-ease); animation-fill-mode: both;
+}
+::view-transition-old(legal-isi) { animation-name: isi-keluar; }
+::view-transition-new(legal-isi) { animation-name: isi-masuk; }
+:root { --arah: 0; }
+:root[data-arah="maju"] { --arah: 1; }
+:root[data-arah="mundur"] { --arah: -1; }
+@keyframes isi-keluar { to { opacity: 0; transform: translateX(calc(var(--page-slide-distance) * var(--arah) * -1)); filter: blur(var(--page-blur)); } }
+@keyframes isi-masuk { from { opacity: 0; transform: translateX(calc(var(--page-slide-distance) * var(--arah))); filter: blur(var(--page-blur)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

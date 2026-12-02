@@ -16,10 +16,30 @@ IKON = {
 }
 def ikon(n): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{IKON[n]}</svg>'
 
+SKRIP = r'''  <script>
+    /* Arah geser antar halaman: urutan tab Bantuan → Privasi → Syarat. */
+    (function () {
+      var u = ['bantuan', 'kebijakan-privasi', 'syarat-ketentuan'];
+      var ke = function (url) { var h = new URL(url, location.href).pathname.replace(/^\/|\.html$/g, ''); return u.indexOf(h); };
+      var simpan = function (url) {
+        var a = ke(location.href), b = ke(url);
+        if (a > -1 && b > -1 && a !== b) sessionStorage.setItem('arah', b > a ? 'maju' : 'mundur');
+      };
+      var arah = sessionStorage.getItem('arah');
+      if (arah) { document.documentElement.dataset.arah = arah; sessionStorage.removeItem('arah'); }
+      addEventListener('pageswap', function (e) { var t = e.activation && e.activation.entry; if (t) simpan(t.url); });
+      addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) simpan(a.href); }, true);
+    })();
+  </script>
+'''
+
 def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=True, kontak=('Ada pertanyaan?', 'Email kami, dibalas paling lambat 3 x 24 jam kerja.'), og='article'):
+    urutan = [('bantuan', 'Bantuan'), ('kebijakan-privasi', 'Privasi'), ('syarat-ketentuan', 'Syarat')]
     tab = ''.join(
-        f'<a href="{s}"{" aria-current=\"page\"" if s == slug else ""}>{t}</a>'
-        for s, t in [('bantuan', 'Bantuan'), ('kebijakan-privasi', 'Kebijakan Privasi'), ('syarat-ketentuan', 'Syarat &amp; Ketentuan')])
+        f'<a href="{s}"{" aria-current=\"page\"" if s == slug else ""}>'
+        + ('<span class="tab-pill" aria-hidden="true"></span>' if s == slug else '')
+        + f'<span class="tab-teks" style="view-transition-name: tab-{n}">{t}</span></a>'
+        for n, (s, t) in enumerate(urutan))
     rk = ''.join(f'<li>{ikon(i)}<div><strong>{a}</strong><span>{b}</span></div></li>' for i, a, b in (ringkas or []))
     toc, isi = [], []
     for n, (id_, h, body) in enumerate(pasal, 1):
@@ -43,7 +63,7 @@ def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=Tr
   <link rel="preload" href="fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="legal.css">
-</head>
+{SKRIP}</head>
 <body>
   <header class="nav-wadah">
     <nav class="nav" aria-label="Utama">
@@ -63,6 +83,9 @@ def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=Tr
     <div class="wadah">
       <div class="legal-kepala">
         <nav class="legal-tab" aria-label="Bantuan dan dokumen">{tab}</nav>
+      </div>
+      <div class="legal-geser">
+      <div class="legal-kepala">
         <h1>{judul}</h1>
         {'<p class="legal-tgl">Berlaku sejak 28 November 2026</p>' if tgl else ''}
         <p class="legal-pengantar">{pengantar}</p>
@@ -85,6 +108,7 @@ def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=Tr
             <a class="tombol" href="mailto:{EMAIL}?subject={judul_tab.replace(' ', '%20').replace('&amp;', '%26')}">{EMAIL}</a>
           </section>
         </div>
+      </div>
       </div>
     </div>
   </main>

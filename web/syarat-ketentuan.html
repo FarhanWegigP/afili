@@ -16,6 +16,21 @@
   <link rel="preload" href="fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="legal.css">
+  <script>
+    /* Arah geser antar halaman: urutan tab Bantuan → Privasi → Syarat. */
+    (function () {
+      var u = ['bantuan', 'kebijakan-privasi', 'syarat-ketentuan'];
+      var ke = function (url) { var h = new URL(url, location.href).pathname.replace(/^\/|\.html$/g, ''); return u.indexOf(h); };
+      var simpan = function (url) {
+        var a = ke(location.href), b = ke(url);
+        if (a > -1 && b > -1 && a !== b) sessionStorage.setItem('arah', b > a ? 'maju' : 'mundur');
+      };
+      var arah = sessionStorage.getItem('arah');
+      if (arah) { document.documentElement.dataset.arah = arah; sessionStorage.removeItem('arah'); }
+      addEventListener('pageswap', function (e) { var t = e.activation && e.activation.entry; if (t) simpan(t.url); });
+      addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) simpan(a.href); }, true);
+    })();
+  </script>
 </head>
 <body>
   <header class="nav-wadah">
@@ -35,7 +50,10 @@
   <main class="legal">
     <div class="wadah">
       <div class="legal-kepala">
-        <nav class="legal-tab" aria-label="Bantuan dan dokumen"><a href="bantuan">Bantuan</a><a href="kebijakan-privasi">Kebijakan Privasi</a><a href="syarat-ketentuan" aria-current="page">Syarat &amp; Ketentuan</a></nav>
+        <nav class="legal-tab" aria-label="Bantuan dan dokumen"><a href="bantuan"><span class="tab-teks" style="view-transition-name: tab-0">Bantuan</span></a><a href="kebijakan-privasi"><span class="tab-teks" style="view-transition-name: tab-1">Privasi</span></a><a href="syarat-ketentuan" aria-current="page"><span class="tab-pill" aria-hidden="true"></span><span class="tab-teks" style="view-transition-name: tab-2">Syarat</span></a></nav>
+      </div>
+      <div class="legal-geser">
+      <div class="legal-kepala">
         <h1>Syarat &amp; Ketentuan</h1>
         <p class="legal-tgl">Berlaku sejak 28 November 2026</p>
         <p class="legal-pengantar">Dengan membuat akun atau memakai Affili, kamu setuju dengan syarat berikut. Affili dikelola oleh Tim Affili, Indonesia.</p>
@@ -110,6 +128,7 @@
             <a class="tombol" href="mailto:affili.app.id@gmail.com?subject=Syarat%20%26%20Ketentuan">affili.app.id@gmail.com</a>
           </section>
         </div>
+      </div>
       </div>
     </div>
   </main>
