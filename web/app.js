@@ -46,4 +46,55 @@
     atur();
     pelan.addEventListener('change', atur);
   }
+  // 5. Form "Jadi tester": email → Supabase (Edge Function daftar-tester) → link TestFlight via email.
+  const URL_TESTER = 'https://qposevsoknyggvirytmp.supabase.co/functions/v1/daftar-tester';
+  const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const PESAN = {
+    'email-tidak-valid': 'Email-nya belum benar. Cek lagi ya.',
+    'terlalu-sering': 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+  };
+  document.querySelectorAll('.form-tester').forEach((form) => {
+    const input = form.querySelector('input[type="email"]');
+    const status = form.querySelector('.form-status');
+    const salah = (teks) => {
+      form.classList.add('is-error');
+      status.textContent = teks;
+      form.classList.remove('is-goyang'); void form.offsetWidth; form.classList.add('is-goyang');
+      input.focus();
+    };
+    input.addEventListener('input', () => {
+      if (!form.classList.contains('is-error')) return;
+      form.classList.remove('is-error');
+      status.textContent = status.dataset.awal;
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (form.classList.contains('is-kirim')) return;
+      const email = input.value.trim().toLowerCase();
+      if (!POLA_EMAIL.test(email)) return salah(PESAN['email-tidak-valid']);
+      form.classList.remove('is-error');
+      form.classList.add('is-kirim');
+      status.textContent = 'Mendaftarkan…';
+      try {
+        const r = await fetch(URL_TESTER, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, situs: form.querySelector('.jebakan').value, sumber: form.dataset.sumber }),
+        });
+        const d = await r.json().catch(() => ({}));
+        form.classList.remove('is-kirim');
+        if (!r.ok || !d.ok) return salah(PESAN[d.error] || 'Lagi ada gangguan. Coba lagi sebentar, atau email info@affili.id.');
+        form.classList.add('is-sukses');
+        form.querySelector('.form-sukses').focus({ preventScroll: true });
+      } catch {
+        form.classList.remove('is-kirim');
+        salah('Koneksi bermasalah. Coba lagi sebentar.');
+      }
+    });
+  });
+  // Tombol "Jadi tester" di navbar: gulir ke atas lalu fokus ke kolom email.
+  document.querySelectorAll('a[href="#daftar"], a[href="/#daftar"]').forEach((a) => a.addEventListener('click', () => {
+    const el = document.getElementById('email-hero');
+    if (el) setTimeout(() => el.focus({ preventScroll: true }), pelan.matches ? 0 : 450);
+  }));
 })();

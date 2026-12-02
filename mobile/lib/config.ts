@@ -152,7 +152,7 @@ export const LINK = {
   privasi: str(env.EXPO_PUBLIC_PRIVACY_URL, 'https://affili.id/kebijakan-privasi'),
   syarat: str(env.EXPO_PUBLIC_TERMS_URL, 'https://affili.id/syarat-ketentuan'),
   /** Email support. Dibuka lewat mailto:. */
-  support: str(env.EXPO_PUBLIC_SUPPORT_EMAIL, 'affili.app.id@gmail.com'),
+  support: str(env.EXPO_PUBLIC_SUPPORT_EMAIL, 'info@affili.id'),
 } as const;
 
 /**

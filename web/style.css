@@ -268,6 +268,51 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
 /* =========================================================================
    Responsif: patah di tempat isinya nggak muat, bukan di angka perangkat.
    ========================================================================= */
+/* ---------- Form "Jadi tester" (email → link TestFlight) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.jebakan { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.form-tester { display: grid; gap: 10px; width: min(100%, 460px); }
+.form-baris {
+  display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px;
+  background: #fff; box-shadow: var(--bayang-md);
+  transition: box-shadow var(--dur-cepat) ease-out;
+}
+.form-baris:focus-within { box-shadow: var(--bayang-md), 0 0 0 3px rgba(47,95,208,.28); }
+.form-baris input {
+  flex: 1; min-width: 0; height: 48px; padding: 0 8px 0 18px; border: 0; outline: 0; background: transparent;
+  font: 500 16px/1 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--tinta);
+}
+.form-baris input::placeholder { color: #8A9099; }
+.form-baris .tombol { flex: none; min-height: 48px; padding: 0 22px; font-size: 16px; }
+.form-tester .label-tombol { display: inline-block; transition: opacity var(--dur-cepat) ease-in-out, filter var(--dur-cepat) ease-in-out; }
+.form-tester.is-kirim .label-tombol { opacity: .55; }
+.form-tester.is-kirim .tombol { pointer-events: none; }
+.form-status { padding-left: 18px; transition: color var(--dur-cepat) ease-out; }
+.form-tester.is-error .form-status { color: #B42318; font-weight: 600; }
+.form-tester.is-error .form-baris { box-shadow: var(--bayang-md), 0 0 0 2px rgba(180,35,24,.5); }
+.form-tester.is-goyang .form-baris { animation: goyang 320ms cubic-bezier(.36,.07,.19,.97); }
+@keyframes goyang { 20% { translate: -6px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
+/* Sukses: baris form diganti pesan, muncul halus (texts reveal) */
+.form-sukses {
+  display: none; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 24px;
+  background: #fff; box-shadow: var(--bayang-md); color: var(--tinta); font-weight: 600; line-height: 1.4;
+}
+.form-sukses svg { flex: none; width: 28px; height: 28px; color: var(--hijau); }
+.form-sukses small { display: block; font-weight: 500; color: var(--redup); font-size: 14px; margin-top: 2px; }
+.form-tester.is-sukses .form-baris, .form-tester.is-sukses .form-status { display: none; }
+.form-tester.is-sukses .form-sukses { display: flex; animation: muncul-sukses 500ms var(--ease-halus) both; }
+@keyframes muncul-sukses { from { opacity: 0; translate: 0 12px; filter: blur(3px); } }
+/* Varian di kotak biru ajakan */
+.form-ajakan .form-status { color: rgba(255,255,255,.85); }
+.form-ajakan.is-error .form-status { color: #FFE1DC; }
+@media (max-width: 640px) {
+  .form-tester { width: 100%; }
+  .form-baris .tombol { padding: 0 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-tester.is-goyang .form-baris, .form-tester.is-sukses .form-sukses { animation: none; }
+}
+
 @media (max-width: 1080px) {
   .bento { grid-template-columns: 1fr 1fr; }
   .kartu-script { grid-column: 1 / 3; grid-row: auto; min-height: 0; }

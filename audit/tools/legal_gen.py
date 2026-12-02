@@ -1,7 +1,7 @@
 import re
 import os
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'web') + '/'
-EMAIL = 'affili.app.id@gmail.com'
+EMAIL = 'info@affili.id'
 M = f'<a href="mailto:{EMAIL}">{EMAIL}</a>'
 
 IKON = {
@@ -33,7 +33,7 @@ SKRIP = r'''  <script>
   </script>
 '''
 
-def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=True, kontak=('Ada pertanyaan?', 'Email kami, dibalas paling lambat 3 x 24 jam kerja.'), og='article'):
+def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl='28 November 2026', kontak=('Ada pertanyaan?', 'Email kami, dibalas paling lambat 3 x 24 jam kerja.'), og='article'):
     urutan = [('bantuan', 'Bantuan'), ('kebijakan-privasi', 'Privasi'), ('syarat-ketentuan', 'Syarat')]
     tab = ''.join(
         f'<a href="{s}"{" aria-current=\"page\"" if s == slug else ""}>'
@@ -75,7 +75,7 @@ def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=Tr
         <a href="/#cara-kerja">Cara kerja</a>
         <a href="bantuan"{" class=\"aktif\" aria-current=\"page\"" if slug == "bantuan" else ""}>Bantuan</a>
       </div>
-      <a class="tombol tombol-gelap nav-unduh" href="https://apps.apple.com/app/id6840705488">Unduh</a>
+      <a class="tombol tombol-gelap nav-unduh" href="/#daftar">Jadi tester</a>
     </nav>
   </header>
 
@@ -87,7 +87,7 @@ def halaman(slug, judul, judul_tab, deskripsi, pengantar, ringkas, pasal, tgl=Tr
       <div class="legal-geser">
       <div class="legal-kepala">
         <h1>{judul}</h1>
-        {'<p class="legal-tgl">Berlaku sejak 28 November 2026</p>' if tgl else ''}
+        {f'<p class="legal-tgl">Berlaku sejak {tgl}</p>' if tgl else ''}
         <p class="legal-pengantar">{pengantar}</p>
       </div>
 
@@ -144,6 +144,7 @@ privasi = halaman('kebijakan-privasi', 'Kebijakan Privasi', 'Kebijakan Privasi',
   <tr><td>Foto produk</td><td>Pengingat saat syuting.</td><td>HP-mu</td></tr>
   <tr><td>Video rekaman</td><td>Hasil rekamanmu.</td><td>Hanya Galeri HP-mu. Video tidak pernah dikirim ke server kami.</td></tr>
   <tr><td>Setelan (pengingat, default script, posisi prompter)</td><td>Menyimpan pilihanmu.</td><td>HP-mu</td></tr>
+  <tr><td>Email pendaftar tester (form di affili.id)</td><td>Mengirim link undangan TestFlight dan kabar soal uji coba Affili. Alamat IP disimpan dalam bentuk acak (hash) untuk mencegah spam.</td><td>Server (Supabase, Singapura). Bisa dihapus kapan saja atas permintaanmu.</td></tr>
   <tr><td>Data teknis (alamat IP, waktu akses)</td><td>Keamanan dan mencatat percobaan login yang mencurigakan.</td><td>Log server, dihapus otomatis oleh penyedia server</td></tr>
   </tbody>
 </table>
@@ -161,6 +162,8 @@ privasi = halaman('kebijakan-privasi', 'Kebijakan Privasi', 'Kebijakan Privasi',
   <li><strong>Supabase</strong> (server di Singapura): menyimpan akun dan script.</li>
   <li><strong>OpenAI</strong> (Amerika Serikat): saat kamu memakai "Bikin pakai AI", nama produk, catatan, kategori, dan gaya bahasa yang kamu isi dikirim ke OpenAI untuk dibuatkan script. Email dan namamu tidak ikut dikirim. Sesuai kebijakan OpenAI untuk layanan API, data ini tidak dipakai untuk melatih model mereka.</li>
   <li><strong>Google</strong>: hanya kalau kamu memilih masuk dengan Google.</li>
+  <li><strong>Hostinger</strong> (layanan email): mengirim dan menerima email dari info@affili.id, termasuk email link tester.</li>
+  <li><strong>Apple TestFlight</strong>: kalau kamu ikut uji coba, pemasangan versi tester diatur oleh Apple sesuai kebijakan privasi Apple.</li>
 </ul>
 <p>Karena sebagian penyedia berada di luar Indonesia, datamu dapat ditransfer ke luar negeri. Kami hanya memakai penyedia yang menerapkan standar keamanan setara.</p>'''),
    ('lama-simpan', 'Berapa lama disimpan', '''
@@ -175,7 +178,7 @@ privasi = halaman('kebijakan-privasi', 'Kebijakan Privasi', 'Kebijakan Privasi',
 <p>Affili ditujukan untuk pengguna berusia 18 tahun ke atas. Kami tidak sengaja mengumpulkan data anak. Kalau kamu tahu ada akun milik anak di bawah 18 tahun, kabari kami supaya bisa dihapus.</p>'''),
    ('perubahan', 'Perubahan kebijakan', '''
 <p>Kalau kebijakan ini berubah, tanggal di atas ikut berubah, dan perubahan besar kami umumkan di aplikasi sebelum berlaku.</p>'''),
-  ])
+  ], tgl='2 Desember 2026')
 
 syarat = halaman('syarat-ketentuan', 'Syarat &amp; Ketentuan', 'Syarat &amp; Ketentuan',
   'Aturan memakai Affili: akun, script buatan AI, yang tidak boleh, dan batas tanggung jawab.',
@@ -227,6 +230,7 @@ bantuan = halaman('bantuan', 'Bantuan', 'Bantuan',
   'Jawaban singkat buat pertanyaan yang paling sering. Belum ketemu? Email kami di bagian bawah.',
   None,
   [('mulai', 'Mulai pakai', faq(
+     ('Gimana cara jadi tester?', '<p>Affili lagi tahap uji coba lewat TestFlight. Isi email di <a href="/#daftar">beranda</a>, link undangannya kami kirim ke email itu. Buka link-nya dari iPhone, pasang app TestFlight, lalu tap <strong>Install</strong>.</p><p>Belum dapat email? Cek folder Spam, atau email <a href="mailto:info@affili.id">info@affili.id</a>.</p>'),
      ('Harus bikin akun dulu?', '<p>Nggak. Di layar Masuk, tap <strong>Coba tanpa akun</strong>. Script-mu tersimpan di HP itu. Kalau mau aman dan bisa dibuka di HP lain, daftar kapan saja dari menu Akun, script yang sudah ada ikut pindah.</p>'))),
    ('ai', 'Script pakai AI', faq(
      ('Data apa yang dikirim ke AI?', '<p>Saat kamu tap <strong>Buat script</strong>, nama produk, kategori, catatan, serta pilihan gaya dan durasi dikirim ke OpenAI lewat server Affili. Foto produk, nama, email, dan video rekamanmu tidak dikirim.</p><p>App minta izinmu sekali sebelum yang pertama. Izin itu bisa dicabut di <strong>Akun → Privasi &amp; AI</strong>; kamu tetap bisa nulis script sendiri.</p>'),
