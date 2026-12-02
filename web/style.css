@@ -43,7 +43,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--krem); scroll-behavior: smooth; scroll-padding-top: 104px; -webkit-text-size-adjust: 100%; }
+html { background: var(--krem); overscroll-behavior-y: none; scroll-behavior: smooth; scroll-padding-top: 104px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -76,9 +76,6 @@ p { margin: 0; text-wrap: pretty; }
 .cahaya.redup { opacity: .45; }
 /* Elips: lebar & tinggi sendiri, biar cahaya selesai memudar DI DALAM bagiannya. */
 .cahaya-elips { width: var(--w); height: var(--h); }
-/* Cahaya hero memudar ke tepi atas halaman: waktu digulir mentok (mantul Safari),
-   area di atasnya krem polos, jadi cahaya yang kepotong lurus kelihatan "patah". */
-.hero .cahaya { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 180px); mask-image: linear-gradient(to bottom, transparent 0, #000 180px); }
 .cahaya.lembut { opacity: .7; }
 
 /* ---------- tombol ---------- */
