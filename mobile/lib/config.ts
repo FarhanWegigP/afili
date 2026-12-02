@@ -149,8 +149,8 @@ export const FORM = {
 // build App Store (5.1.1(i)); env yang lupa diisi di EAS dulu bikin barisnya
 // jadi "Segera" — persis yang ditolak reviewer.
 export const LINK = {
-  privasi: str(env.EXPO_PUBLIC_PRIVACY_URL, 'https://farhanwegigp.github.io/afili/kebijakan-privasi.html'),
-  syarat: str(env.EXPO_PUBLIC_TERMS_URL, 'https://farhanwegigp.github.io/afili/syarat-ketentuan.html'),
+  privasi: str(env.EXPO_PUBLIC_PRIVACY_URL, 'https://affili.id/kebijakan-privasi'),
+  syarat: str(env.EXPO_PUBLIC_TERMS_URL, 'https://affili.id/syarat-ketentuan'),
   /** Email support. Dibuka lewat mailto:. */
   support: str(env.EXPO_PUBLIC_SUPPORT_EMAIL, 'affili.app.id@gmail.com'),
 } as const;
