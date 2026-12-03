@@ -1,6 +1,6 @@
 /* Halaman legal (Kebijakan Privasi, Syarat & Ketentuan). Memakai token dari style.css. */
 
-.legal { padding: 128px 0 96px; position: relative; isolation: isolate; }
+.legal { padding: 128px 0 96px; position: relative; isolation: isolate; overflow-x: clip; }
 /* cahaya lembut di pojok atas, senada hero beranda */
 .legal::before {
   content: ''; position: absolute; inset: 0 0 auto 0; height: 520px; z-index: -1; pointer-events: none;
