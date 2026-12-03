@@ -37,30 +37,29 @@
     tautan.forEach((_a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
 
-  // 4. Video demo: versi tegak (9:16) atau lebar (16:9) ngikutin LEBAR BROWSER saat ini,
-  //    bukan jenis perangkat. Waktu jendela diubah ukurannya, file & poster ikut ganti
-  //    dan lanjut dari detik yang sama. Batas 720px sama dengan CSS (.video).
-  //    Kurangi Gerakan = dijeda, cuma poster.
-  const video = document.querySelector('.video-isi');
-  if (video) {
+  // 4. Video demo: dua versi terpasang (lebar 16:9 & tegak 9:16). CSS yang memilih mana yang
+  //    tampil ngikutin LEBAR BROWSER (batas 720px). Nggak ada muat ulang waktu pindah ukuran,
+  //    jadi nggak kedip. JS cuma memutar yang tampil, menjeda yang tersembunyi, dan
+  //    menyamakan detiknya. Kurangi Gerakan = dijeda, cuma poster.
+  const vLebar = document.querySelector('.versi-lebar');
+  const vHp = document.querySelector('.versi-hp');
+  if (vLebar && vHp) {
     const sempit = window.matchMedia('(max-width: 720px)');
-    const { srcHp, srcDesktop, posterHp } = video.dataset;
-    const posterLebar = video.getAttribute('poster');
-    const atur = () => { if (pelan.matches) video.pause(); else video.play().catch(() => {}); };
-    const pasang = (awal) => {
-      const hp = sempit.matches;
-      const src = new URL(hp ? srcHp : srcDesktop, location.href).href;
-      video.poster = hp ? posterHp : posterLebar;
-      if (video.currentSrc === src) return;
-      const detik = awal ? 0 : video.currentTime;
-      video.src = src;
-      video.load();
-      if (detik) video.addEventListener('loadedmetadata', () => { video.currentTime = detik; }, { once: true });
-      atur();
+    let aktif = null;
+    const putar = (v) => { if (pelan.matches) v.pause(); else v.play().catch(() => {}); };
+    const pilih = () => {
+      const baru = sempit.matches ? vHp : vLebar;
+      const lama = baru === vHp ? vLebar : vHp;
+      if (aktif && aktif !== baru && lama.currentTime) {
+        try { baru.currentTime = lama.currentTime % (baru.duration || Infinity); } catch {}
+      }
+      lama.pause();
+      aktif = baru;
+      putar(baru);
     };
-    pasang(true);
-    sempit.addEventListener('change', () => pasang(false));
-    pelan.addEventListener('change', atur);
+    pilih();
+    sempit.addEventListener('change', pilih);
+    pelan.addEventListener('change', () => putar(aktif));
   }
 
   // 5. Form "Jadi tester": email → Supabase (Edge Function daftar-tester) → link TestFlight via email.

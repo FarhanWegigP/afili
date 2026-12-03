@@ -153,7 +153,11 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; font-weight: 800; l
 .putar { width: 96px; height: 96px; border-radius: 50%; background: rgba(255,255,255,.95); display: grid; place-items: center; box-shadow: var(--bayang-md); }
 .putar svg { translate: 3px 0; } /* optik: segitiga play digeser biar kelihatan di tengah */
 .video-isi { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video { position: relative; }
+.video .versi-hp { display: none; }
 @media (max-width: 720px) {
+  .video .versi-lebar { display: none; }
+  .video .versi-hp { display: block; }
   .video { aspect-ratio: 9 / 16; border-radius: 28px; margin-inline: auto; width: min(100%, calc(82vh * 9 / 16)); width: min(100%, calc(82svh * 9 / 16)); }
 }
 
