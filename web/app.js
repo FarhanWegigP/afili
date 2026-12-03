@@ -37,15 +37,32 @@
     tautan.forEach((_a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
 
-  // 4. Video demo (kalau sudah dipasang): Kurangi Gerakan = jeda, cuma tampil poster.
+  // 4. Video demo: versi tegak (9:16) atau lebar (16:9) ngikutin LEBAR BROWSER saat ini,
+  //    bukan jenis perangkat. Waktu jendela diubah ukurannya, file & poster ikut ganti
+  //    dan lanjut dari detik yang sama. Batas 720px sama dengan CSS (.video).
+  //    Kurangi Gerakan = dijeda, cuma poster.
   const video = document.querySelector('.video-isi');
   if (video) {
-    // Poster tegak buat HP (video HP 9:16); poster atribut cuma bisa satu.
-    if (window.matchMedia('(max-width: 640px)').matches && video.dataset.posterHp) video.poster = video.dataset.posterHp;
+    const sempit = window.matchMedia('(max-width: 720px)');
+    const { srcHp, srcDesktop, posterHp } = video.dataset;
+    const posterLebar = video.getAttribute('poster');
     const atur = () => { if (pelan.matches) video.pause(); else video.play().catch(() => {}); };
-    atur();
+    const pasang = (awal) => {
+      const hp = sempit.matches;
+      const src = new URL(hp ? srcHp : srcDesktop, location.href).href;
+      video.poster = hp ? posterHp : posterLebar;
+      if (video.currentSrc === src) return;
+      const detik = awal ? 0 : video.currentTime;
+      video.src = src;
+      video.load();
+      if (detik) video.addEventListener('loadedmetadata', () => { video.currentTime = detik; }, { once: true });
+      atur();
+    };
+    pasang(true);
+    sempit.addEventListener('change', () => pasang(false));
     pelan.addEventListener('change', atur);
   }
+
   // 5. Form "Jadi tester": email → Supabase (Edge Function daftar-tester) → link TestFlight via email.
   const URL_TESTER = 'https://qposevsoknyggvirytmp.supabase.co/functions/v1/daftar-tester';
   const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
