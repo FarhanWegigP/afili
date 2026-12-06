@@ -145,6 +145,13 @@ const BANNER = 232;
  */
 const ATAS = 900;
 
+/** Pesan validasi kolom kosong. Ditaruh di satu tempat biar bisa dikenali lagi pas kolomnya diisi. */
+const KOSONG = {
+  produkAI: 'Isi dulu produknya. Itu bahan utama scriptnya.',
+  produkManual: 'Isi dulu produknya biar gampang dicari di kalender.',
+  teks: 'Scriptnya masih kosong.',
+};
+
 export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
   /** ai = digenerate, manual = user ngetik sendiri. */
@@ -207,6 +214,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [tanyaIzin, setTanyaIzin] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  /** Pesan "masih kosong" ilang begitu kolomnya diisi, bukan nunggu tombol dipencet lagi. */
+  const lepasKosong = (pesan: string[], v: string) => {
+    if (v.trim()) setError((e) => (e && pesan.includes(e) ? null : e));
+  };
   // Error dibacain VoiceOver begitu muncul.
   useEffect(() => umumkan(error), [error]);
   const [hasil, setHasil] = useState<Script[]>([]);
@@ -257,7 +268,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const generate = async () => {
     if (busy) return;
     if (!produk.trim()) {
-      setError('Isi dulu produknya. Itu bahan utama scriptnya.');
+      setError(KOSONG.produkAI);
       return;
     }
     // Kategori nyetir dua hal di prompt: arahan sisi mana yang layak dijual, dan
@@ -338,11 +349,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const simpanManual = async () => {
     if (busy) return;
     if (!produk.trim()) {
-      setError('Isi dulu produknya biar gampang dicari di kalender.');
+      setError(KOSONG.produkManual);
       return;
     }
     if (!draft.teks.trim()) {
-      setError('Scriptnya masih kosong.');
+      setError(KOSONG.teks);
       return;
     }
     setError(null);
@@ -577,7 +588,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                   walau cara mikirnya beda. */}
               <TextInput
                 value={draft.teks}
-                onChangeText={(v) => setDraft((p) => ({ ...p, teks: v }))}
+                onChangeText={(v) => {
+                  setDraft((p) => ({ ...p, teks: v }));
+                  lepasKosong([KOSONG.teks], v);
+                }}
                 multiline
                 placeholder="Tulis scriptmu…"
                 accessibilityLabel="Isi script"
@@ -592,7 +606,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           <Text style={[styles.label, styles.labelSpaced]}>Produk</Text>
           <TextInput
             value={produk}
-            onChangeText={setProduk}
+            onChangeText={(v) => {
+              setProduk(v);
+              lepasKosong([KOSONG.produkAI, KOSONG.produkManual], v);
+            }}
             multiline
             placeholder="Kaos oversized katun, 89rb"
             accessibilityLabel="Produk"
