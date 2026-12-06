@@ -8,7 +8,10 @@
  *      event-nya disimpan di script (`eventId`). Pencet kedua kali =
  *      MEMPERBARUI event yang sama, bukan bikin baru.
  */
-import * as Calendar from 'expo-calendar';
+// WAJIB dari `/legacy`: di SDK 58, fungsi `...Async` yang di-import dari
+// 'expo-calendar' sengaja langsung throw ("deprecated"). Itu yang bikin
+// simpan ke Kalender HP selalu gagal di build 3–4.
+import * as Calendar from 'expo-calendar/legacy';
 import { Platform } from 'react-native';
 
 import { menitJam, pada } from './date';
