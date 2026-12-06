@@ -176,11 +176,17 @@ export default function LoginScreen({
   };
 
   const lupa = async () => {
+    // Tanpa ini, ketukan beruntun = beberapa email reset sekaligus, dan
+    // Supabase ngunci pengiriman email (rate limit) buat semua user.
+    if (busy) return;
+    setBusy(true);
     try {
       await lupaPassword(email);
       kabari('Link reset password dikirim ke email kamu.');
     } catch (e) {
       kabari(e instanceof AuthError ? e.message : 'Gagal ngirim link. Coba lagi.');
+    } finally {
+      setBusy(false);
     }
   };
 
