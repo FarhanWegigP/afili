@@ -1,28 +1,20 @@
 /**
  * Panggil AI. Dua jalur, satu bentuk jawaban:
  *   - App: lewat Edge Function `llm` (supabase/functions/llm). Kunci OpenAI,
- *     model, suhu, dan jatah harian semuanya di server — app cuma kirim
- *     `messages` plus token sesi.
+ *     model, suhu, jatah harian, DAN prompt-nya semuanya di server — app cuma
+ *     kirim isian form (lihat permintaanAI.ts) plus token sesi.
  *   - Skrip lab di terminal: langsung ke OpenAI pakai OPENAI_API_KEY (lihat
  *     LAB di config.ts), karena di Node nggak ada sesi Supabase.
  *
  * Angka sisi HP (timeout, ulangan, paralel) datang dari .env lewat config.ts.
  * Ganti provider = ganti Edge Function-nya; sisanya provider-agnostik.
  */
-import { buildAnalyzeMessages, groundingBlock, parsePaham, type Paham } from './analyze';
+import { parsePaham, type Paham } from './analyze';
 import { parseCaption } from './caption';
 import { aiTersedia, LAB, LLM, SUPABASE } from './config';
 import { putusKoneksi } from './pesanGagal';
-import {
-  ambilScript,
-  buildMessages,
-  ctaBuat,
-  isValid,
-  kataRobot,
-  premisBuat,
-  type Draft,
-  type Message,
-} from './prompt';
+import { BATAS_ISIAN, periksaJawaban, susunPesan, type Permintaan, type PermintaanScript } from './permintaanAI';
+import { ambilScript, CTA_GAYA, ctaBuat, isValid, kataRobot, premisBuat, type Draft, type Message } from './prompt';
 import { ambilV3, buildV3Messages, type V3Args } from './promptV3';
 
 export { aiTersedia };
@@ -118,7 +110,7 @@ async function tokenSesi(): Promise<string> {
 }
 
 /** Jalur app: Edge Function `llm`. Balikin isi jawaban model (string JSON). */
-async function lewatServer(messages: Message[], signal?: AbortSignal): Promise<string> {
+async function lewatServer(permintaan: Permintaan, signal?: AbortSignal): Promise<string> {
   if (!SUPABASE.url || !SUPABASE.anonKey) throw new LlmError(TIDAK_TERSEDIA);
   const token = await tokenSesi();
   let res: Response;
@@ -132,7 +124,7 @@ async function lewatServer(messages: Message[], signal?: AbortSignal): Promise<s
           apikey: SUPABASE.anonKey,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify(permintaan),
       },
       signal,
     );
@@ -161,7 +153,7 @@ async function lewatServer(messages: Message[], signal?: AbortSignal): Promise<s
     case 'unauthorized':
       throw new LlmError('Sesi kamu udah habis. Keluar terus masuk lagi ya.');
     case 'bentuk':
-      throw new LlmError('Permintaannya kepanjangan buat AI. Pendekin catatannya lalu coba lagi.');
+      throw new LlmError('Isiannya nggak bisa dikirim ke AI. Cek lagi produk dan catatannya, lalu coba lagi.');
     case 'putus':
       throw new LlmError('Server AI lagi lambat. Coba lagi sebentar lagi.');
     case 'openai':
@@ -242,8 +234,21 @@ async function langsung(messages: Message[], signal?: AbortSignal): Promise<stri
   throw new LlmError('OpenAI lagi kena rate-limit. Tunggu sebentar lalu coba lagi.', true, saran);
 }
 
-async function sekaliJalan(messages: Message[], signal?: AbortSignal): Promise<{ data: unknown }> {
-  const isi = LAB.keys.length ? await langsung(messages, signal) : await lewatServer(messages, signal);
+/**
+ * `Permintaan` = jalur normal (app lewat server, lab langsung tapi disusun &
+ * dicek pakai kode yang sama kayak server). `Message[]` mentah cuma buat lab
+ * (generator v3) — server udah nggak nerima prompt dari luar.
+ */
+type Kiriman = Permintaan | Message[];
+
+async function sekaliJalan(k: Kiriman, signal?: AbortSignal): Promise<{ data: unknown }> {
+  let isi: string;
+  if (Array.isArray(k)) {
+    if (!LAB.keys.length) throw new LlmError(TIDAK_TERSEDIA);
+    isi = await langsung(k, signal);
+  } else {
+    isi = LAB.keys.length ? periksaJawaban(k, await langsung(susunPesan(k), signal)) : await lewatServer(k, signal);
+  }
   try {
     return { data: JSON.parse(isi) };
   } catch {
@@ -261,10 +266,10 @@ async function sekaliJalan(messages: Message[], signal?: AbortSignal): Promise<{
  * panggilan yang lagi jalan bareng bangun di detik yang sama dan kena 429 lagi
  * rame-rame. Kalau OpenAI ngasih header retry-after, itu yang dipakai.
  */
-async function callJson(messages: Message[], signal?: AbortSignal): Promise<unknown> {
+async function callJson(k: Kiriman, signal?: AbortSignal): Promise<unknown> {
   for (let ke = 0; ; ke++) {
     try {
-      return (await sekaliJalan(messages, signal)).data;
+      return (await sekaliJalan(k, signal)).data;
     } catch (e) {
       if (!(e instanceof LlmError) || !e.limit || ke >= LLM.tungguLimit || signal?.aborted) throw e;
       const naik = Math.min(30_000, 2 ** ke * 2_000);
@@ -273,8 +278,10 @@ async function callJson(messages: Message[], signal?: AbortSignal): Promise<unkn
   }
 }
 
-const callOnce = async (m: Message[], signal?: AbortSignal): Promise<Partial<Draft>> =>
-  ambilScript(JSON.stringify(await callJson(m, signal)));
+const pendek = (t: string | undefined) => String(t ?? '').slice(0, BATAS_ISIAN.sebelumnya);
+
+const callOnce = async (p: PermintaanScript, signal?: AbortSignal): Promise<Partial<Draft>> =>
+  ambilScript(JSON.stringify(await callJson(p, signal)));
 
 /**
  * GENERATOR v3: satu panggilan, semua variasi sekaligus, CoT di
@@ -305,7 +312,7 @@ export async function analyzeProduct(
   notes: string,
   signal?: AbortSignal,
 ): Promise<Paham> {
-  return parsePaham(await callJson(buildAnalyzeMessages(produk, kategori, notes), signal), kategori);
+  return parsePaham(await callJson({ tugas: 'analisis', produk, kategori, notes }, signal), kategori);
 }
 
 export type GenerateArgs = {
@@ -365,11 +372,11 @@ export async function generateScripts({
   // TAHAP 1 sekali di depan. Kalau gagal, generate tetep jalan tanpa grounding —
   // rugi kualitas, tapi jangan sampai satu panggilan tambahan bikin fitur mati.
   let paham: Paham | undefined = pahamAwal;
-  let grounding: string | undefined;
+  let grounding: Paham | undefined;
   if (!tanpaGrounding) {
     try {
       paham = paham ?? (await analyzeProduct(produk, kategori, notes, signal));
-      grounding = groundingBlock(paham);
+      grounding = paham;
     } catch (e) {
       if (signal?.aborted) throw e;
     }
@@ -382,23 +389,26 @@ export async function generateScripts({
   let done = 0;
 
   const satu = async (i: number, sebelumnya: Draft[]) => {
-    const msgs = buildMessages({
+    const minta: PermintaanScript = {
+      tugas: 'script',
       produk,
       kategori,
       notes,
       durasi,
       gaya,
-      slot: slots[i],
-      sebelumnya,
-      ctaGaya: ctas[i],
-      grounding,
-    });
+      premis: slots[i][1],
+      cta: Math.max(0, CTA_GAYA.indexOf(ctas[i])),
+      // Dipotong di sini, bukan ditolak server: ini teks buatan model, bukan user.
+      sebelumnya: sebelumnya.map((x) => ({ hook: pendek(x.hook), reveal: pendek(x.reveal), cta: pendek(x.cta) })),
+      paham: grounding,
+      koreksi: [],
+    };
     // Sekali ulang kalau field kosong ATAU register-nya ketahuan nulis.
     // Percobaan terakhir nggak nolak apa-apa: yang kena tetep dipakai (lihat
     // catatan di kataRobot) — biar satu kata nggak bikin generate gagal.
     for (let coba = 0; coba < LLM.maxRetry; coba++) {
       const akhir = coba === LLM.maxRetry - 1;
-      const draft = await callOnce(msgs, signal);
+      const draft = await callOnce(minta, signal);
       if (!isValid(draft)) {
         if (akhir) break;
         continue;
@@ -421,14 +431,8 @@ export async function generateScripts({
         onProgress?.(++done, slots.length);
         return;
       }
-      msgs.push({
-        role: 'user',
-        content:
-          `Draftmu barusan pakai kata tulisan: ${kena.join(', ')}. Itu bunyi orang ` +
-          `NGETIK, bukan orang NGOMONG depan kamera. Tulis ulang script yang sama ` +
-          `tanpa kata-kata itu. Jangan diganti sinonim yang sama kakunya, ganti ` +
-          `kalimatnya jadi kejadian yang bisa dilihat. Balas JSON dengan bentuk yang sama.`,
-      });
+      // Teks koreksinya disusun server (pesanKoreksi); app cuma ngirim katanya.
+      if (minta.koreksi.length < BATAS_ISIAN.koreksi) minta.koreksi = [...minta.koreksi, kena.slice(0, BATAS_ISIAN.kataPerKoreksi)];
     }
     throw new LlmError('Script yang ditulis AI kepotong. Coba lagi, ya.');
   };

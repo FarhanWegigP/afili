@@ -1,0 +1,237 @@
+// SALINAN dari mobile/lib — jangan diedit di sini. Ubah di mobile/lib, lalu `npm run sync-prompt`.
+/**
+ * Kontrak app ↔ server AI (supabase/functions/llm).
+ *
+ * Dulu app ngirim `messages` mentah dan server tinggal neruskan ke OpenAI.
+ * Akibatnya siapa pun yang punya sesi (termasuk tamu anonim) bisa nyuruh model
+ * apa aja atas biaya kita. Sekarang app cuma ngirim ISIAN FORM; prompt-nya
+ * disusun di server dari isian yang udah dicek di sini, dan jawabannya juga
+ * dicek bentuknya sebelum dibalikin.
+ *
+ * File ini dipakai DUA tempat: app/lab (Node) dan Edge Function (Deno).
+ * Server dapet salinannya lewat `npm run sync-prompt` — jangan import apa pun
+ * di sini selain prompt.ts / analyze.ts, dan jangan pakai API Node/RN.
+ */
+import { buildAnalyzeMessages, groundingBlock, parsePaham, type Paham } from './analyze.ts';
+import {
+  ambilScript,
+  buildMessages,
+  CTA_GAYA,
+  isValid,
+  kataRobotSah,
+  premisKolam,
+  type Draft,
+  type Message,
+} from './prompt.ts';
+
+/** Batas isian. Disamain sama maxLength di form (CreateScriptScreen). */
+export const BATAS_ISIAN = {
+  produk: 300,
+  kategori: 40,
+  notes: 1000,
+  gaya: 40,
+  /** satu field script sebelumnya yang ditunjukin ke model */
+  sebelumnya: 600,
+  /** satu teks di hasil analisa produk */
+  paham: 300,
+  pahamDaftar: 15,
+  /** berapa kali "kata robot" boleh dikoreksi dalam satu permintaan */
+  koreksi: 3,
+  kataPerKoreksi: 20,
+};
+
+export type PermintaanAnalisis = {
+  tugas: 'analisis';
+  produk: string;
+  kategori: string;
+  notes: string;
+};
+
+export type PermintaanScript = {
+  tugas: 'script';
+  produk: string;
+  kategori: string;
+  notes: string;
+  /** detik; null = ikut durasi bawaan premis */
+  durasi: number | null;
+  gaya: string;
+  /** NAMA premis — harus salah satu premis yang layak buat kategorinya */
+  premis: string;
+  /** indeks ke CTA_GAYA */
+  cta: number;
+  /** script yang udah jadi di batch ini; cuma hook/reveal/cta yang kepake */
+  sebelumnya: Pick<Draft, 'hook' | 'reveal' | 'cta'>[];
+  /** hasil TAHAP 1; tanpa ini script ditulis tanpa grounding */
+  paham?: Paham;
+  /** kata robot yang ketahuan per percobaan sebelumnya */
+  koreksi: string[][];
+};
+
+export type Permintaan = PermintaanAnalisis | PermintaanScript;
+
+const teks = (v: unknown, maks: number, wajib = false): string | null => {
+  if (typeof v !== 'string') return wajib ? null : v == null ? '' : null;
+  const t = v.trim();
+  if (t.length > maks || (wajib && !t)) return null;
+  return t;
+};
+
+const potong = (s: string) => s.slice(0, BATAS_ISIAN.paham);
+
+/** Hasil analisa dari app dirapikan ulang + dipotong; app bisa aja dibongkar. */
+function rapikanPaham(raw: unknown, kategori: string): Paham {
+  const p = parsePaham(raw, kategori);
+  const daftar = (a: string[]) => a.slice(0, BATAS_ISIAN.pahamDaftar).map(potong);
+  const at = p.atribut_diketahui;
+  const opsi = (s: string | null) => (s == null ? null : potong(s));
+  return {
+    kategori: potong(p.kategori),
+    sub_kategori: potong(p.sub_kategori),
+    jenis_produk: potong(p.jenis_produk),
+    atribut_diketahui: {
+      bahan: opsi(at.bahan),
+      brand: opsi(at.brand),
+      harga: opsi(at.harga),
+      ukuran: opsi(at.ukuran),
+      warna: opsi(at.warna),
+      keunggulan: daftar(at.keunggulan),
+      target_pembeli: opsi(at.target_pembeli),
+      promo: opsi(at.promo),
+    },
+    atribut_tidak_diketahui: daftar(p.atribut_tidak_diketahui),
+    asumsi: daftar(p.asumsi),
+    ringkasan: potong(p.ringkasan),
+    cukup_untuk_script: p.cukup_untuk_script,
+  };
+}
+
+/**
+ * Satu-satunya pintu input dari luar. Balikin null kalau ada yang nggak cocok —
+ * nggak ada "dibenerin diam-diam" buat isian user, biar app yang salah ketahuan.
+ */
+export function bacaPermintaan(raw: unknown): Permintaan | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const produk = teks(o.produk, BATAS_ISIAN.produk, true);
+  const kategori = teks(o.kategori, BATAS_ISIAN.kategori, true);
+  const notes = teks(o.notes, BATAS_ISIAN.notes);
+  if (produk == null || kategori == null || notes == null) return null;
+
+  if (o.tugas === 'analisis') return { tugas: 'analisis', produk, kategori, notes };
+  if (o.tugas !== 'script') return null;
+
+  const gaya = teks(o.gaya, BATAS_ISIAN.gaya, true);
+  if (gaya == null) return null;
+
+  let durasi: number | null = null;
+  if (o.durasi != null) {
+    if (typeof o.durasi !== 'number' || !Number.isInteger(o.durasi) || o.durasi < 5 || o.durasi > 600) return null;
+    durasi = o.durasi;
+  }
+
+  if (typeof o.premis !== 'string' || !premisKolam(kategori).some((p) => p[1] === o.premis)) return null;
+  const premis = o.premis;
+
+  if (typeof o.cta !== 'number' || !Number.isInteger(o.cta) || o.cta < 0 || o.cta >= CTA_GAYA.length) return null;
+
+  const sb = o.sebelumnya ?? [];
+  if (!Array.isArray(sb) || sb.length > 1) return null;
+  const sebelumnya: PermintaanScript['sebelumnya'] = [];
+  for (const x of sb) {
+    if (!x || typeof x !== 'object') return null;
+    const d = x as Record<string, unknown>;
+    const hook = teks(d.hook, BATAS_ISIAN.sebelumnya);
+    const reveal = teks(d.reveal, BATAS_ISIAN.sebelumnya);
+    const cta = teks(d.cta, BATAS_ISIAN.sebelumnya);
+    if (hook == null || reveal == null || cta == null) return null;
+    sebelumnya.push({ hook, reveal, cta });
+  }
+
+  const kr = o.koreksi ?? [];
+  if (!Array.isArray(kr) || kr.length > BATAS_ISIAN.koreksi) return null;
+  const koreksi: string[][] = [];
+  for (const putaran of kr) {
+    if (!Array.isArray(putaran) || !putaran.length || putaran.length > BATAS_ISIAN.kataPerKoreksi) return null;
+    // Cuma kata dari daftar ROBOT yang boleh lewat — ini teks yang masuk prompt.
+    if (!putaran.every((k) => typeof k === 'string' && kataRobotSah(k))) return null;
+    koreksi.push(putaran as string[]);
+  }
+
+  const paham = o.paham == null ? undefined : rapikanPaham(o.paham, kategori);
+
+  return { tugas: 'script', produk, kategori, notes, durasi, gaya, premis, cta: o.cta, sebelumnya, paham, koreksi };
+}
+
+/** Prompt lengkap buat satu permintaan. Dipanggil di server (dan jalur lab). */
+export function susunPesan(p: Permintaan): Message[] {
+  if (p.tugas === 'analisis') return buildAnalyzeMessages(p.produk, p.kategori, p.notes);
+  const slot = premisKolam(p.kategori).find((x) => x[1] === p.premis);
+  if (!slot) throw new Error('premis nggak dikenal');
+  const msgs = buildMessages({
+    produk: p.produk,
+    kategori: p.kategori,
+    notes: p.notes,
+    durasi: p.durasi,
+    gaya: p.gaya,
+    slot,
+    sebelumnya: p.sebelumnya as Draft[],
+    ctaGaya: CTA_GAYA[p.cta],
+    grounding: p.paham ? groundingBlock(p.paham) : undefined,
+  });
+  for (const kena of p.koreksi) msgs.push(pesanKoreksi(kena));
+  return msgs;
+}
+
+export function pesanKoreksi(kena: string[]): Message {
+  return {
+    role: 'user',
+    content:
+      `Draftmu barusan pakai kata tulisan: ${kena.join(', ')}. Itu bunyi orang ` +
+      `NGETIK, bukan orang NGOMONG depan kamera. Tulis ulang script yang sama ` +
+      `tanpa kata-kata itu. Jangan diganti sinonim yang sama kakunya, ganti ` +
+      `kalimatnya jadi kejadian yang bisa dilihat. Balas JSON dengan bentuk yang sama.`,
+  };
+}
+
+/** Batas panjang tiap bagian script dari model. Script 60 detik ±150 kata. */
+const MAKS_FIELD = 2000;
+const MAKS_HASHTAG = 10;
+
+/**
+ * Jawaban model dicek bentuknya sebelum keluar dari server. Yang dibalikin
+ * cuma field yang dikenal, dipotong — jadi walau ada yang berhasil ngebelokin
+ * modelnya, keluarannya tetap cuma "kotak-kotak script", bukan jawaban bebas.
+ *
+ * Script yang nggak lengkap dibalikin sebagai `{}`: app nganggep itu gagal
+ * dan ngulang, sama persis kayak dulu waktu ngeceknya di app.
+ */
+export function periksaJawaban(p: Permintaan, isi: string): string {
+  let data: unknown;
+  try {
+    data = JSON.parse(isi);
+  } catch {
+    return '{}';
+  }
+  if (p.tugas === 'analisis') return JSON.stringify(rapikanPaham(data, p.kategori));
+
+  let d: Partial<Draft>;
+  try {
+    d = ambilScript(JSON.stringify(data));
+  } catch {
+    return '{}';
+  }
+  const s = (v: unknown) => (typeof v === 'string' ? v.slice(0, MAKS_FIELD) : undefined);
+  const bersih: Partial<Draft> = {
+    premis: s(d.premis),
+    hook: s(d.hook),
+    body: s(d.body),
+    reveal: s(d.reveal),
+    visual: s(d.visual),
+    cta: s(d.cta),
+    caption: s(d.caption),
+    hashtag: Array.isArray(d.hashtag)
+      ? d.hashtag.filter((x): x is string => typeof x === 'string').slice(0, MAKS_HASHTAG).map((x) => x.slice(0, 60))
+      : undefined,
+  };
+  return isValid(bersih) ? JSON.stringify(bersih) : '{}';
+}

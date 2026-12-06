@@ -2,9 +2,15 @@
 // nggak pernah di app — apa pun yang diawali EXPO_PUBLIC_ ikut ke-bundle dan
 // bisa dibongkar dari file .ipa siapa aja yang install.
 //
-// Yang ditentuin server, bukan app: model, suhu, batas token keluaran, dan
-// jatah harian. App cuma ngirim `messages`. Jadi app yang dibongkar pun
-// nggak bisa minta model mahal atau jawaban sepanjang novel.
+// Yang ditentuin server, bukan app: model, suhu, batas token keluaran, jatah
+// harian, DAN prompt-nya. App cuma ngirim isian form (produk, kategori,
+// catatan, gaya, ...) — lihat _shared/ai/permintaanAI.ts. Dulu app ngirim
+// `messages` mentah, jadi siapa pun yang punya sesi bisa nyuruh model apa aja
+// atas biaya kita (terbukti 2026-12-06: server mau nulisin kode Python).
+// Jawaban model juga dicek bentuknya dulu; yang keluar cuma kotak-kotak script.
+//
+// Kode prompt di _shared/ai/ itu SALINAN dari mobile/lib — ubah di sana, lalu
+// `npm run sync-prompt` di mobile/, baru deploy.
 //
 // Siapa yang boleh: semua yang punya sesi Supabase — akun beneran ATAU tamu
 // (sesi anonim, dibikin otomatis waktu tamu pertama kali pakai AI). Jatahnya
@@ -14,6 +20,7 @@
 // hapus-akun: pengecekan bawaan platform cuma ngerti kunci lama. Token dicek
 // sendiri di bawah lewat auth.getUser.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { bacaPermintaan, periksaJawaban, susunPesan, type Permintaan } from '../_shared/ai/permintaanAI.ts';
 
 const kunciAdmin = () => {
   const baru = Deno.env.get('SUPABASE_SECRET_KEYS');
@@ -49,16 +56,14 @@ const OPENAI = {
     .filter(Boolean),
   model: Deno.env.get('OPENAI_MODEL') || 'gpt-4.1',
   temperature: angka('OPENAI_TEMPERATURE', 1),
-  // Generator v3 nulis semua variasi dalam satu jawaban, jadi jangan terlalu
-  // pelit. Script tunggal cuma butuh sepersepuluhnya.
-  maxTokens: angka('OPENAI_MAX_TOKENS', 4000),
+  // Satu panggilan = satu script (±600 token) atau satu analisa produk. Generator
+  // v3 (semua variasi sekaligus) cuma jalan di lab, nggak lewat sini lagi.
+  maxTokens: angka('OPENAI_MAX_TOKENS', 1500),
   timeoutMs: angka('OPENAI_TIMEOUT_MS', 60_000),
 };
 
-/** Batas isi permintaan. System prompt (playbook + contoh emas) ±12rb karakter. */
-const MAKS_PESAN = 30;
-const MAKS_KARAKTER = 60_000;
-const PERAN = new Set(['system', 'user', 'assistant']);
+/** Badan permintaan maksimal segini. Isian form + hasil analisa jauh di bawahnya. */
+const MAKS_BADAN = 32_000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -73,21 +78,6 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   });
 
 type Pesan = { role: string; content: string };
-
-/** Bentuk `messages` dicek ketat — ini satu-satunya input dari luar. */
-function bacaPesan(body: unknown): Pesan[] | null {
-  const m = (body as { messages?: unknown } | null)?.messages;
-  if (!Array.isArray(m) || !m.length || m.length > MAKS_PESAN) return null;
-  let total = 0;
-  for (const x of m) {
-    if (!x || typeof x !== 'object') return null;
-    const { role, content } = x as Record<string, unknown>;
-    if (typeof role !== 'string' || !PERAN.has(role) || typeof content !== 'string') return null;
-    total += content.length;
-  }
-  if (total > MAKS_KARAKTER) return null;
-  return m.map((x) => ({ role: x.role, content: x.content }));
-}
 
 /** Satu kunci, dengan batas waktu sendiri. */
 async function tembak(key: string, messages: Pesan[]) {
@@ -125,14 +115,17 @@ Deno.serve(async (req) => {
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return json({ error: 'unauthorized' }, 401);
 
-  let body: unknown;
+  // Isian dicek ketat — ini satu-satunya input dari luar. `messages` mentah
+  // (app versi lama / orang iseng) ditolak di sini, sebelum makan jatah.
+  let permintaan: Permintaan | null = null;
   try {
-    body = await req.json();
+    const mentah = await req.text();
+    if (mentah.length <= MAKS_BADAN) permintaan = bacaPermintaan(JSON.parse(mentah));
   } catch {
-    return json({ error: 'bentuk' }, 400);
+    // jatuh ke 'bentuk'
   }
-  const messages = bacaPesan(body);
-  if (!messages) return json({ error: 'bentuk' }, 400);
+  if (!permintaan) return json({ error: 'bentuk' }, 400);
+  const messages: Pesan[] = susunPesan(permintaan);
 
   // Jatah dicek SEBELUM OpenAI dipanggil — yang dihitung itu percobaan, jadi
   // permintaan yang ditolak OpenAI pun tetap makan jatah. Sengaja: kalau nggak,
@@ -165,7 +158,7 @@ Deno.serve(async (req) => {
     if (res.ok) {
       const isi = (await res.json())?.choices?.[0]?.message?.content;
       if (typeof isi !== 'string') return json({ error: 'format' }, 502);
-      return json({ content: isi });
+      return json({ content: periksaJawaban(permintaan, isi) });
     }
     const teks = await res.text().catch(() => '');
     if (res.status === 429) {

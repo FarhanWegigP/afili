@@ -416,3 +416,9 @@ export function kataRobot(s: Partial<Draft>, gaya: string): string[] {
   const teks = WAJIB.map((f) => String(s[f] ?? '')).join(' ');
   return [...new Set((teks.match(ROBOT) ?? []).map((x) => x.toLowerCase()))];
 }
+
+/** `k` persis satu kata dari daftar ROBOT? Server cuma nerima koreksi yang lolos ini. */
+export function kataRobotSah(k: string): boolean {
+  const m = k.match(ROBOT);
+  return !!m && m.length === 1 && m[0].toLowerCase() === k.toLowerCase();
+}

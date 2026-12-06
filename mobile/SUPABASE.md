@@ -83,6 +83,12 @@ Sekali setup (jalanin dari folder root repo, bukan `mobile/`):
    npx supabase functions deploy llm --no-verify-jwt
    npx supabase functions deploy hapus-akun --no-verify-jwt
    ```
+   Prompt AI disusun di server dari salinan `mobile/lib` di
+   `supabase/functions/_shared/ai/`. Habis ngubah `prompt.ts`, `analyze.ts`,
+   `permintaanAI.ts`, atau file `.md` prompt: jalanin `npm run sync-prompt`
+   di `mobile/` dulu, baru deploy `llm` (`npm test` gagal kalau lupa).
+   Server cuma nerima isian form, jadi **app versi lama (yang ngirim
+   `messages`) nggak bisa pakai AI lagi** setelah `llm` versi ini di-deploy.
 
 Setelan opsional (secret, semua punya nilai bawaan):
 
@@ -90,7 +96,7 @@ Setelan opsional (secret, semua punya nilai bawaan):
 |---|---|---|
 | `OPENAI_MODEL` | `gpt-4.1` | model yang dipakai |
 | `OPENAI_TEMPERATURE` | `1` | suhu |
-| `OPENAI_MAX_TOKENS` | `4000` | batas panjang jawaban |
+| `OPENAI_MAX_TOKENS` | `1500` | batas panjang jawaban (satu script / satu analisa) |
 | `AI_BATAS_AKUN` | `200` | panggilan/hari per akun (1 batch 10 variasi ≈ 21) |
 | `AI_BATAS_TAMU` | `60` | panggilan/hari per tamu |
 | `AI_BATAS_GLOBAL` | `5000` | rem darurat semua user per hari — batas atas tagihan |

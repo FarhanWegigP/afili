@@ -51,7 +51,7 @@
     "web": "expo start --web",
     "sync-prompt": "node scripts/sync-prompt.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsc lib/selftest.ts --outDir .testbuild --rootDir . --module node16 --moduleResolution node16 --target es2022 --esModuleInterop --ignoreConfig --types node,react --skipLibCheck --strict --jsx react-jsx && node .testbuild/lib/selftest.js",
+    "test": "tsc lib/selftest.ts --outDir .testbuild --rootDir . --module node16 --moduleResolution node16 --target es2022 --esModuleInterop --ignoreConfig --types node,react --skipLibCheck --strict --jsx react-jsx && node .testbuild/lib/selftest.js && node scripts/sync-prompt.mjs --cek",
     "cek": "tsc lib/labCek.ts --outDir .testbuild --rootDir . --module node16 --moduleResolution node16 --target es2022 --esModuleInterop --ignoreConfig --types node,react --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labCek.js",
     "lab:v3": "tsc lib/labV3.ts --outDir .testbuild --rootDir . --module node16 --moduleResolution node16 --target es2022 --esModuleInterop --ignoreConfig --types node,react --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/labV3.js",
     "lab": "tsc lib/promptLab.ts --outDir .testbuild --rootDir . --module node16 --moduleResolution node16 --target es2022 --esModuleInterop --ignoreConfig --types node,react --skipLibCheck --strict --jsx react-jsx && node -r ./scripts/loadenv.js .testbuild/lib/promptLab.js",
