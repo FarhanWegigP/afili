@@ -13,7 +13,7 @@ import { useSyncExternalStore } from 'react';
 
 import { REMINDER } from './config';
 import { migrasiKunci } from './migrasiKunci';
-import { DEFAULT_DURASI, DEFAULT_TONE, DEFAULT_VARIASI, DURASI, TONE, VARIASI } from './options';
+import { DEFAULT_DURASI, DEFAULT_TONE, DEFAULT_VARIASI, DURASI, TONE, VARIASI_MAX, VARIASI_MIN } from './options';
 
 const KEY = 'affili.setelan.v1';
 
@@ -60,7 +60,10 @@ function rapikan(x: Partial<Setelan>): Setelan {
       typeof x.menitSebelum === 'number' && x.menitSebelum >= 0 ? x.menitSebelum : BAWAAN.menitSebelum,
     durasi: typeof x.durasi === 'number' && DURASI.includes(x.durasi) ? x.durasi : BAWAAN.durasi,
     tone: TONE.some((t) => t.id === x.tone) ? (x.tone as string) : BAWAAN.tone,
-    variasi: typeof x.variasi === 'number' && VARIASI.includes(x.variasi) ? x.variasi : BAWAAN.variasi,
+    variasi:
+      typeof x.variasi === 'number' && Number.isInteger(x.variasi) && x.variasi >= VARIASI_MIN && x.variasi <= VARIASI_MAX
+        ? x.variasi
+        : BAWAAN.variasi,
     izinAI: x.izinAI === true,
   };
 }

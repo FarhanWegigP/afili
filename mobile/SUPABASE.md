@@ -96,7 +96,7 @@ Setelan opsional (secret, semua punya nilai bawaan):
 |---|---|---|
 | `OPENAI_MODEL` | `gpt-4.1` | model yang dipakai |
 | `OPENAI_TEMPERATURE` | `1` | suhu |
-| `OPENAI_MAX_TOKENS` | `1500` | batas panjang jawaban (satu script / satu analisa) |
+| `OPENAI_MAX_TOKENS` | `2500` | batas panjang jawaban (satu script / satu analisa) |
 | `AI_BATAS_AKUN` | `200` | panggilan/hari per akun (1 batch 10 variasi ≈ 21) |
 | `AI_BATAS_TAMU` | `60` | panggilan/hari per tamu |
 | `AI_BATAS_GLOBAL` | `5000` | rem darurat semua user per hari — batas atas tagihan |

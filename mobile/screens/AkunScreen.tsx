@@ -36,7 +36,8 @@ import {
 import { LINK } from '../lib/config';
 import { nyalakanPengingat } from '../lib/notify';
 import { scriptSekarang } from '../lib/store';
-import { DURASI, TONE, VARIASI } from '../lib/options';
+import { DURASI, TONE, VARIASI_MAX, VARIASI_MIN } from '../lib/options';
+import InputJumlah from '../components/InputJumlah';
 import { PILIHAN_MENIT, ubahSetelan, useSetelan } from '../lib/setelan';
 import { useStatusSync } from '../lib/sync';
 import type { Nav } from '../navigation';
@@ -358,7 +359,13 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
           <Garis />
           <View style={styles.blok}>
             <Text style={styles.blokLabel}>Jumlah variasi</Text>
-            <Pilihan opsi={VARIASI} nilai={setelan.variasi} onPilih={(v) => ubahSetelan({ variasi: v })} segmen />
+            <InputJumlah
+              label="Jumlah variasi"
+              nilai={setelan.variasi}
+              min={VARIASI_MIN}
+              maks={VARIASI_MAX}
+              onUbah={(v) => ubahSetelan({ variasi: v })}
+            />
           </View>
         </View>
 

@@ -26,6 +26,7 @@ import CentangGambar from '../components/CentangGambar';
 import IzinAI from '../components/IzinAI';
 import { KerangkaScript, Muncul } from '../components/Kerangka';
 import Tap from '../components/Tap';
+import InputJumlah from '../components/InputJumlah';
 import {
   CalendarIcon,
   CheckIcon,
@@ -45,7 +46,8 @@ import {
   DURASI,
   KATEGORI,
   TONE,
-  VARIASI,
+  VARIASI_MAX,
+  VARIASI_MIN,
 } from '../lib/options';
 import {
   addScript,
@@ -808,7 +810,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             {mode === 'ai' ? (
               <View style={styles.col}>
                 <Text style={[styles.label, styles.labelTight]}>Jumlah variasi</Text>
-                <Segmented options={VARIASI} value={variasi} onChange={setVariasi} />
+                <InputJumlah label="Jumlah variasi" nilai={variasi} min={VARIASI_MIN} maks={VARIASI_MAX} onUbah={setVariasi} />
               </View>
             ) : null}
           </View>

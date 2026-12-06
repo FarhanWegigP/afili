@@ -56,9 +56,10 @@ const OPENAI = {
     .filter(Boolean),
   model: Deno.env.get('OPENAI_MODEL') || 'gpt-4.1',
   temperature: angka('OPENAI_TEMPERATURE', 1),
-  // Satu panggilan = satu script (±600 token) atau satu analisa produk. Generator
+  // Satu panggilan = satu script (±600 token) atau satu analisa produk; 2500 biar
+  // lega — yang ditagih cuma yang beneran ditulis, bukan batasnya. Generator
   // v3 (semua variasi sekaligus) cuma jalan di lab, nggak lewat sini lagi.
-  maxTokens: angka('OPENAI_MAX_TOKENS', 1500),
+  maxTokens: angka('OPENAI_MAX_TOKENS', 2500),
   timeoutMs: angka('OPENAI_TIMEOUT_MS', 60_000),
 };
 

@@ -38,7 +38,6 @@ const env: Record<string, string | undefined> = {
   EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
   EXPO_PUBLIC_SUPPORT_EMAIL: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
   EXPO_PUBLIC_TERMS_URL: process.env.EXPO_PUBLIC_TERMS_URL,
-  EXPO_PUBLIC_VARIASI_PILIHAN: process.env.EXPO_PUBLIC_VARIASI_PILIHAN,
 };
 
 const str = (v: string | undefined, fallback: string) => {
@@ -133,7 +132,6 @@ export const FORM = {
   durasi: num(env.EXPO_PUBLIC_DEFAULT_DURASI, 30),
   variasi: num(env.EXPO_PUBLIC_DEFAULT_VARIASI, 3),
   durasiPilihan: nums(env.EXPO_PUBLIC_DURASI_PILIHAN, [15, 30, 45, 60]),
-  variasiPilihan: nums(env.EXPO_PUBLIC_VARIASI_PILIHAN, [2, 3, 5]),
   /** Jam mulai bawaan waktu form dibuka. */
   jamMulai: str(env.EXPO_PUBLIC_JAM_MULAI, '19:00'),
 } as const;

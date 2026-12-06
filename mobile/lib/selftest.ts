@@ -24,7 +24,7 @@ import { pesanAuth, putusKoneksi } from './pesanGagal';
 import { BATAS_ISIAN, bacaPermintaan, periksaJawaban, susunPesan } from './permintaanAI';
 import { BATAS, dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
-import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
+import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI_MAX } from './options';
 import { arahGeser, EDGE, swipeBack, swipeMaju } from '../navigation';
 import {
   emberChart,
@@ -498,7 +498,7 @@ for (const k of KATEGORI) {
     kolam.length >= 6 + 8,
     `kategori '${k.label}' cuma punya ${kolam.length} premis, tambahin di PREMIS`,
   );
-  assert.equal(premisBuat(k.label, Math.max(...VARIASI)).length, Math.max(...VARIASI), `premis '${k.label}' kurang`);
+  assert.equal(premisBuat(k.label, VARIASI_MAX).length, VARIASI_MAX, `premis '${k.label}' kurang`);
 }
 // Nama premis harus unik: dipakai sebagai label di kartu hasil.
 assert.equal(new Set(PREMIS.map((p) => p[1])).size, PREMIS.length, 'ada nama premis dobel');
