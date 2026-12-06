@@ -11,7 +11,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   BackHandler,
   Linking,
@@ -24,8 +23,7 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import GantiLayar from './components/GantiLayar';
-import PasswordBaru from './components/PasswordBaru';
-import { AuthError, bukaLinkReset, loadAuth, useAuth } from './lib/auth';
+import { loadAuth, useAuth } from './lib/auth';
 import { useGerakPelan, durasiGerak } from './lib/gerakPelan';
 import { DURASI, GERAK, PEGAS } from './lib/motion';
 import { sudahOnboarding, tandaiOnboarding } from './lib/onboarding';
@@ -294,20 +292,6 @@ export default function App() {
   useEffect(() => {
     loadAuth();
     loadSetelan();
-    // Link reset password dari email. Dua jalan masuk: app ketutup terus
-    // kebuka GARA-GARA link-nya (initial URL), atau app udah kebuka (event).
-    // Ditunggu sampai sesi lama kebaca, biar sesi dari link nggak ketimpa.
-    const urus = (url?: string | null) => {
-      if (!url) return;
-      loadAuth().then(() =>
-        bukaLinkReset(url).catch((e) =>
-          Alert.alert('Reset password gagal', e instanceof AuthError ? e.message : 'Coba minta link baru.'),
-        ),
-      );
-    };
-    Linking.getInitialURL().then(urus);
-    const dengar = Linking.addEventListener('url', ({ url }) => urus(url));
-    return () => dengar.remove();
   }, []);
 
   // Store selalu ngikut siapa yang login; logout ngosongin tanpa hapus disk.
@@ -710,7 +694,6 @@ export default function App() {
       >
         {isiPintu}
       </GantiLayar>
-      {auth.user && auth.pulih ? <PasswordBaru /> : null}
     </SafeAreaProvider>
   );
 }

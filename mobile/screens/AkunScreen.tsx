@@ -29,7 +29,6 @@ import {
   AuthError,
   daftarDariTamu,
   hapusAkun,
-  lupaPassword,
   signOut,
   ubahNama,
   useAuth,
@@ -168,15 +167,6 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
       Alert.alert('Nama belum keganti', e instanceof AuthError ? e.message : 'Coba lagi sebentar.');
     } finally {
       setSibuk(null);
-    }
-  };
-
-  const gantiPassword = async () => {
-    try {
-      await lupaPassword(user.email);
-      Alert.alert('Cek email kamu', `Link ganti password udah dikirim ke ${user.email}.`);
-    } catch (e) {
-      Alert.alert('Link belum kekirim', e instanceof AuthError ? e.message : 'Coba lagi sebentar.');
     }
   };
 
@@ -408,12 +398,6 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
 
         {/* Akun */}
         <View style={[styles.kartu, styles.kartuJarak]}>
-          {user.penyedia === 'email' ? (
-            <>
-              <Baris label="Ganti password" onPress={gantiPassword} />
-              <Garis />
-            </>
-          ) : null}
           <Baris label="Keluar" onPress={keluar} aksi />
         </View>
 

@@ -1,8 +1,9 @@
 /**
  * Masuk / daftar, dari desain "Affili Auth".
  *
- * Tampilannya ikut desain, jalannya tetap yang lama: Supabase kalau server
- * disetel, akun lokal kalau belum. "Lewati" di pojok kanan atas = pakai tanpa
+ * Cuma Apple & Google — email + password sengaja nggak ada (keputusan
+ * 2026-12-06: provider email di Supabase dimatiin). Masuk dan daftar jalannya
+ * sama; `mode` cuma ngatur judul. "Coba tanpa akun" di pojok kanan atas = pakai tanpa
  * akun, dan itu bukan pintu belakang buat demo. App Store nolak app yang
  * ngunci fitur di balik registrasi padahal fiturnya jalan tanpa akun, dan
  * semua script di app ini emang disimpan di HP.
@@ -10,58 +11,26 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  LayoutAnimation,
-  Linking,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputInstance,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { Animated, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getarGagal } from '../lib/getar';
 import { umumkan } from '../lib/umumkan';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Tap from '../components/Tap';
-import {
-  appleTersedia,
-  AuthError,
-  lupaPassword,
-  signIn,
-  signInLocal,
-  signInWithApple,
-  signInWithGoogle,
-  signUp,
-} from '../lib/auth';
+import { appleTersedia, AuthError, signInLocal, signInWithApple, signInWithGoogle } from '../lib/auth';
 import { durasiGerak, useGerakPelan } from '../lib/gerakPelan';
 import { LINK } from '../lib/config';
-import { DURASI, BUKA_TUTUP, GERAK } from '../lib/motion';
+import { BUKA_TUTUP, GERAK } from '../lib/motion';
 import { FONT, INK, WARNA } from '../theme';
 
 export type Mode = 'masuk' | 'daftar';
 
-/** Isian tombol Masuk / Daftar. Warnanya dari desain dan DIPERTAHANKAN — yang
- *  digelapin labelnya (lihat WARNA.labelDi*), bukan isiannya. */
-const BIRU = '#6f9edb';
-const OREN = '#e8983f';
-/** Oren yang sama, tapi buat TEKS (judul). #e8983f di krem cuma 2.1:1. */
+/** Oren buat TEKS judul. #e8983f di krem cuma 2.1:1, ini lolos kontras. */
 const OREN_TEKS = '#cd7819';
 const COKLAT = '#6a6257';
 const ABU = INK.muted;
-const MERAH = WARNA.bahaya;
 const TAUTAN = WARNA.tautan;
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-type Salah = Partial<Record<'nama' | 'email' | 'password' | 'setuju', string>>;
 
 export default function LoginScreen({
   mode: modeAwal = 'masuk',
@@ -72,70 +41,18 @@ export default function LoginScreen({
   onKembali: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<Mode>(modeAwal);
-  const pelanMode = useGerakPelan();
-  const [nama, setNama] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [lihatPw, setLihatPw] = useState(false);
-  const [setuju, setSetuju] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [salah, setSalah] = useState<Salah>({});
   const [toast, setToast] = useState('');
 
-  const daftar = mode === 'daftar';
-  // Lompat antar kolom pakai tombol Next di keyboard, Go = kirim.
-  const refEmail = useRef<TextInputInstance>(null);
-  const refPassword = useRef<TextInputInstance>(null);
-  /** Label gelap di atas isian terang: putih di BIRU cuma 2.5:1, di OREN 2.1:1. */
-  const labelKirim = daftar ? WARNA.labelDiOren : '#ffffff';
+  const daftar = modeAwal === 'daftar';
 
   const kabari = useToast(setToast);
-
-  const ubah = (k: keyof Salah, set: (v: string) => void) => (v: string) => {
-    set(v);
-    if (salah[k]) setSalah((s) => ({ ...s, [k]: '' }));
-  };
-
-  /**
-   * Cek di layar dulu, biar salah ketik ketahuan per kolom, bukan satu kalimat
-   * error di bawah tombol. Aturan yang sama dicek lagi di `auth.ts`, karena itu
-   * pintu yang beneran.
-   */
-  const periksa = (): Salah => {
-    const s: Salah = {};
-    if (daftar && !nama.trim()) s.nama = 'Nama masih kosong.';
-    if (!EMAIL.test(email.trim())) s.email = 'Tulis email lengkap, contoh nama@email.com.';
-    if (daftar ? password.length < 8 : password.length < 6) {
-      s.password = daftar ? 'Password minimal 8 karakter.' : 'Password minimal 6 karakter.';
-    }
-    if (daftar && !setuju) s.setuju = 'Centang dulu syarat & ketentuannya.';
-    return s;
-  };
-
-  const kirim = async () => {
-    if (busy) return;
-    const s = periksa();
-    setSalah(s);
-    umumkan(Object.values(s).filter(Boolean).join(' '));
-    if (Object.values(s).some(Boolean)) return;
-    setBusy(true);
-    try {
-      if (daftar) await signUp(email, password, nama);
-      else await signIn(email, password);
-      // Berhasil = App.tsx pindah layar sendiri begitu sesinya kebaca.
-    } catch (e) {
-      kabari(e instanceof AuthError ? e.message : 'Gagal masuk. Coba lagi.');
-      getarGagal();
-      setBusy(false);
-    }
-  };
 
   const tamu = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      await signInLocal(nama.trim() || 'Kreator');
+      await signInLocal();
     } catch {
       setBusy(false);
     }
@@ -175,31 +92,6 @@ export default function LoginScreen({
     }
   };
 
-  const lupa = async () => {
-    // Tanpa ini, ketukan beruntun = beberapa email reset sekaligus, dan
-    // Supabase ngunci pengiriman email (rate limit) buat semua user.
-    if (busy) return;
-    setBusy(true);
-    try {
-      await lupaPassword(email);
-      kabari('Link reset password dikirim ke email kamu.');
-    } catch (e) {
-      kabari(e instanceof AuthError ? e.message : 'Gagal ngirim link. Coba lagi.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const gantiMode = () => {
-    // Kolom Nama / Lupa password muncul-hilang = accordion (transitions.dev:
-    // 250ms simetris), bukan loncat. Kurangi Gerakan = langsung.
-    if (!pelanMode) {
-      LayoutAnimation.configureNext(LayoutAnimation.create(DURASI.sedang, 'easeInEaseOut', 'opacity'));
-    }
-    setMode(daftar ? 'masuk' : 'daftar');
-    setSalah({});
-  };
-
   return (
     <View style={styles.screen}>
       <Image
@@ -208,192 +100,72 @@ export default function LoginScreen({
         contentFit="cover"
         contentPosition="top"
       />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={[
-            styles.scroll,
-            { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.atas}>
-            <Tap style={styles.kembali} onPress={onKembali} accessibilityLabel="Kembali">
-              <View style={styles.panah} />
-            </Tap>
-            <Tap style={styles.lewati} onPress={tamu} disabled={busy}>
-              <Text style={styles.lewatiText}>Coba tanpa akun</Text>
-            </Tap>
-          </View>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.atas}>
+          <Tap style={styles.kembali} onPress={onKembali} accessibilityLabel="Kembali">
+            <View style={styles.panah} />
+          </Tap>
+          <Tap style={styles.lewati} onPress={tamu} disabled={busy}>
+            <Text style={styles.lewatiText}>Coba tanpa akun</Text>
+          </Tap>
+        </View>
 
-          <View style={styles.isi}>
-            <Text style={styles.judul}>{daftar ? 'Buat akun' : 'Masuk'}</Text>
-            <Text style={styles.sub}>
-              {daftar
-                ? 'Sekali daftar, semua kerjaan konten jadi satu tempat.'
-                : 'Lanjut bikin script dan rekamanmu.'}
-            </Text>
+        <View style={styles.isi}>
+          <Text style={styles.judul}>{daftar ? 'Buat akun' : 'Masuk'}</Text>
+          <Text style={styles.sub}>
+            {daftar
+              ? 'Sekali daftar, semua kerjaan konten jadi satu tempat.'
+              : 'Lanjut bikin script dan rekamanmu.'}
+          </Text>
 
-            <View style={styles.form}>
-              {daftar ? (
-                <Kolom
-                  label="Nama"
-                  value={nama}
-                  onChangeText={ubah('nama', setNama)}
-                  placeholder="Nama kamu"
-                  autoCapitalize="words"
-                  textContentType="name"
-                  maxLength={40}
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  onSubmitEditing={() => refEmail.current?.focus()}
-                  salah={salah.nama}
-                />
-              ) : null}
-
-              <Kolom
-                ref={refEmail}
-                label="Email"
-                value={email}
-                onChangeText={ubah('email', setEmail)}
-                placeholder="nama@email.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                textContentType="emailAddress"
-                maxLength={254}
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => refPassword.current?.focus()}
-                salah={salah.email}
-              />
-
-              <Kolom
-                ref={refPassword}
-                label="Password"
-                value={password}
-                onChangeText={ubah('password', setPassword)}
-                placeholder="Password kamu"
-                secureTextEntry={!lihatPw}
-                autoCapitalize="none"
-                autoCorrect={false}
-                textContentType={daftar ? 'newPassword' : 'password'}
-                maxLength={72}
-                returnKeyType="go"
-                onSubmitEditing={kirim}
-                salah={salah.password}
-                // Petunjuk aturan cuma pas daftar. Di layar masuk dia bohong ke
-                // akun lama yang passwordnya dibikin waktu aturannya masih 6.
-                bantu={daftar ? 'Minimal 8 karakter' : undefined}
-                kanan={
-                  <Tap style={styles.lihat} onPress={() => setLihatPw((v) => !v)}>
-                    <Text style={styles.lihatText}>{lihatPw ? 'Sembunyi' : 'Lihat'}</Text>
-                  </Tap>
+          {/* Apple WAJIB ada begitu ada Google (pedoman 4.8), dan ditaruh
+              paling atas dengan ukuran setara. Pakai tombol native Apple:
+              gaya & teksnya diatur Apple sendiri (HIG), jadi aman di review. */}
+          {/* Selama satu jalur masuk lagi jalan, dua tombol ini diredupin dan
+              nggak nerima ketukan. Tanpa itu dia
+              keliatan aktif tapi diam aja waktu dipencet. */}
+          <View
+            style={[styles.sosial, busy && styles.sosialSibuk]}
+            pointerEvents={busy ? 'none' : 'auto'}
+            accessibilityState={{ disabled: busy, busy }}
+          >
+            {bisaApple ? (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={
+                  daftar
+                    ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP
+                    : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
                 }
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={26}
+                style={styles.apple}
+                onPress={apple}
               />
-
-              {!daftar ? (
-                <Tap style={styles.lupa} onPress={lupa}>
-                  <Text style={styles.lupaText}>Lupa password?</Text>
-                </Tap>
-              ) : (
-                <View>
-                  <View style={styles.setujuBaris}>
-                    <Tap
-                      style={styles.centangTap}
-                      onPress={() => {
-                        setSetuju((v) => !v);
-                        if (salah.setuju) setSalah((s) => ({ ...s, setuju: '' }));
-                      }}
-                      accessibilityRole="checkbox"
-                      accessibilityLabel="Setuju dengan Syarat & Ketentuan dan Kebijakan Privasi"
-                      accessibilityState={{ checked: setuju }}
-                    >
-                      <View style={[styles.centang, setuju && styles.centangOn]}>
-                        {setuju ? <View style={styles.centangTanda} /> : null}
-                      </View>
-                    </Tap>
-                    <Text style={styles.setujuText}>
-                      {/* Ditebelin, BUKAN gaya tautan: halamannya belum ada.
-                          Warna & garis bawah tautan janjiin bisa dipencet, dan
-                          janji itu bohong. Begitu URL-nya ada, jadiin Tap yang
-                          buka Linking.openURL. */}
-                      Aku setuju dengan <Tautan url={LINK.syarat}>{'Syarat & Ketentuan'}</Tautan> dan{' '}
-                      <Tautan url={LINK.privasi}>{'Kebijakan Privasi'}</Tautan> Affili.
-                    </Text>
-                  </View>
-                  {salah.setuju ? <Text style={[styles.salah, styles.salahSetuju]}>{salah.setuju}</Text> : null}
-                </View>
-              )}
-
-              <Tap
-                tekan
-                style={[styles.kirim, { backgroundColor: daftar ? OREN : WARNA.aksenIsi }]}
-                onPress={kirim}
-                disabled={busy}
-              >
-                {busy ? <ActivityIndicator color={labelKirim} size="small" /> : null}
-                <Text style={[styles.kirimText, { color: labelKirim }]}>
-                  {busy ? 'Tunggu sebentar…' : daftar ? 'Daftar' : 'Masuk'}
-                </Text>
-              </Tap>
-            </View>
-
-            <View style={styles.atau}>
-              <View style={styles.garis} />
-              <Text style={styles.atauText}>atau</Text>
-              <View style={styles.garis} />
-            </View>
-
-            {/* Apple WAJIB ada begitu ada Google (pedoman 4.8), dan ditaruh
-                paling atas dengan ukuran setara. Pakai tombol native Apple:
-                gaya & teksnya diatur Apple sendiri (HIG), jadi aman di review. */}
-            {/* Selama satu jalur masuk lagi jalan, dua tombol ini diredupin dan
-                nggak nerima ketukan — sama kayak tombol Masuk. Tanpa itu dia
-                keliatan aktif tapi diam aja waktu dipencet. */}
-            <View
-              style={[styles.sosial, busy && styles.sosialSibuk]}
-              pointerEvents={busy ? 'none' : 'auto'}
-              accessibilityState={{ disabled: busy, busy }}
+            ) : null}
+            <Tap
+              style={styles.google}
+              onPress={google}
+              disabled={busy}
             >
-              {bisaApple ? (
-                <AppleAuthentication.AppleAuthenticationButton
-                  buttonType={
-                    daftar
-                      ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP
-                      : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
-                  }
-                  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                  cornerRadius={26}
-                  style={styles.apple}
-                  onPress={apple}
-                />
-              ) : null}
-              <Tap
-                style={styles.google}
-                onPress={google}
-                disabled={busy}
-              >
-                <LogoGoogle />
-                <Text style={styles.googleText}>{daftar ? 'Daftar' : 'Masuk'} dengan Google</Text>
-              </Tap>
-            </View>
-            {/* Jalur Apple/Google nggak lewat centang S&K di atas, jadi persetujuannya
-                dinyatain di sini — standar "dengan melanjutkan, kamu setuju". */}
-            <Text style={styles.setujuGoogle}>
-              Dengan lanjut pakai {bisaApple ? 'Apple atau Google' : 'Google'}, kamu setuju <Tautan url={LINK.syarat}>{'Syarat & Ketentuan'}</Tautan> dan{' '}
-              <Tautan url={LINK.privasi}>{'Kebijakan Privasi'}</Tautan> Affili.
-            </Text>
-
-            <View style={styles.ganti}>
-              <Text style={styles.gantiTanya}>{daftar ? 'Sudah punya akun?' : 'Belum punya akun?'}</Text>
-              <Tap style={styles.gantiTap} onPress={gantiMode}>
-                <Text style={styles.gantiCta}>{daftar ? 'Masuk' : 'Daftar'}</Text>
-              </Tap>
-            </View>
+              <LogoGoogle />
+              <Text style={styles.googleText}>{daftar ? 'Daftar' : 'Masuk'} dengan Google</Text>
+            </Tap>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          {/* Nggak ada centang S&K, jadi persetujuannya dinyatain di sini —
+              standar "dengan melanjutkan, kamu setuju". */}
+          <Text style={styles.setujuGoogle}>
+            Dengan lanjut pakai {bisaApple ? 'Apple atau Google' : 'Google'}, kamu setuju <Tautan url={LINK.syarat}>{'Syarat & Ketentuan'}</Tautan> dan{' '}
+            <Tautan url={LINK.privasi}>{'Kebijakan Privasi'}</Tautan> Affili.
+          </Text>
+        </View>
+      </ScrollView>
 
       <Toast teks={toast} bawah={insets.bottom + 34} />
     </View>
@@ -412,58 +184,6 @@ function Tautan({ url, children }: { url: string; children: string }) {
     <Text style={styles.tautan} accessibilityRole="link" onPress={() => Linking.openURL(url)}>
       {children}
     </Text>
-  );
-}
-
-/* ------------------------------------------------------------------ kolom */
-
-function Kolom({
-  label,
-  salah,
-  bantu,
-  kanan,
-  style,
-  ...rest
-}: TextInputProps & {
-  label: string;
-  salah?: string;
-  bantu?: string;
-  kanan?: React.ReactNode;
-  /** React 19: ref cukup jadi prop biasa, diterusin ke TextInput lewat ...rest. */
-  ref?: React.Ref<TextInputInstance>;
-}) {
-  const [fokus, setFokus] = useState(false);
-  return (
-    <View>
-      <Text style={styles.label}>{label}</Text>
-      <View>
-        <TextInput
-          {...rest}
-          // Label di atas cuma Text tetangga — tanpa ini VoiceOver bacain placeholder.
-          accessibilityLabel={label}
-          accessibilityHint={salah || bantu}
-          onFocus={(e) => {
-            setFokus(true);
-            rest.onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setFokus(false);
-            rest.onBlur?.(e);
-          }}
-          placeholderTextColor={ABU}
-          style={[
-            styles.input,
-            kanan ? styles.inputKanan : null,
-            fokus && styles.inputFokus,
-            salah ? styles.inputSalah : null,
-            style,
-          ]}
-        />
-        {kanan ? <View style={styles.kananSlot}>{kanan}</View> : null}
-      </View>
-      {bantu ? <Text style={styles.bantu}>{bantu}</Text> : null}
-      {salah ? <Text style={styles.salah}>{salah}</Text> : null}
-    </View>
   );
 }
 
@@ -534,7 +254,6 @@ function LogoGoogle() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f7f3ea' },
-  flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 26, alignItems: 'center' },
 
   atas: {
@@ -568,55 +287,6 @@ const styles = StyleSheet.create({
   judul: { fontFamily: FONT.bold, fontSize: 32, lineHeight: 37, letterSpacing: -0.4, color: OREN_TEKS, marginBottom: 8 },
   sub: { fontFamily: FONT.regular, fontSize: 14.5, lineHeight: 22, color: ABU, maxWidth: 340, marginBottom: 30 },
 
-  form: { gap: 16 },
-  label: { fontFamily: FONT.medium, fontSize: 13, color: COKLAT, marginBottom: 7 },
-  input: {
-    minHeight: 54,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#e7ded0',
-    backgroundColor: '#fff',
-    fontFamily: FONT.regular,
-    fontSize: 15,
-    color: '#3d3a34',
-  },
-  inputKanan: { paddingRight: 96 },
-  inputFokus: { borderColor: OREN, boxShadow: '0 0 0 4px rgba(232,152,63,.14)' },
-  inputSalah: { borderColor: MERAH },
-  kananSlot: { position: 'absolute', top: 5, right: 6 },
-  lihat: { height: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12 },
-  lihatText: { fontFamily: FONT.semibold, fontSize: 12.5, color: TAUTAN },
-  bantu: { fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 19, color: COKLAT, marginTop: 8 },
-  salah: { fontFamily: FONT.medium, fontSize: 12.5, color: MERAH, marginTop: 6 },
-  salahSetuju: { marginTop: 0 },
-
-  lupa: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, marginTop: -4 },
-  lupaText: { fontFamily: FONT.semibold, fontSize: 13, color: TAUTAN },
-
-  setujuBaris: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
-  centangTap: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
-  centang: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: WARNA.garisKontrol,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centangOn: { backgroundColor: OREN, borderColor: OREN },
-  centangTanda: {
-    width: 9,
-    height: 5,
-    marginTop: -2,
-    borderLeftWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: '#fff',
-    transform: [{ rotate: '-45deg' }],
-  },
-  setujuText: { flex: 1, marginLeft: 8, fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 19, color: COKLAT },
   tebal: { fontFamily: FONT.semibold, color: '#3d3a34' },
   tautan: { fontFamily: FONT.semibold, color: TAUTAN, textDecorationLine: 'underline' },
   setujuGoogle: {
@@ -627,22 +297,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 14,
   },
-
-  kirim: {
-    marginTop: 8,
-    minHeight: 56,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    boxShadow: '0 12px 26px -12px rgba(120,90,40,.55)',
-  },
-  kirimText: { fontFamily: FONT.semibold, fontSize: 17, letterSpacing: 0.2 },
-
-  atau: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 26, marginBottom: 20 },
-  garis: { flex: 1, height: 1, backgroundColor: '#e5dbca' },
-  atauText: { fontFamily: FONT.medium, fontSize: 12, letterSpacing: 0.6, color: COKLAT },
 
   sosial: { gap: 12 },
   sosialSibuk: { opacity: 0.5 },
@@ -659,11 +313,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   googleText: { fontFamily: FONT.semibold, fontSize: 15, color: '#3d3a34' },
-
-  ganti: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28 },
-  gantiTanya: { fontFamily: FONT.regular, fontSize: 13.5, color: ABU },
-  gantiTap: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  gantiCta: { fontFamily: FONT.semibold, fontSize: 13.5, color: TAUTAN },
 
   toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 24 },
   toast: { backgroundColor: 'rgba(32,29,25,.9)', borderRadius: 999, paddingVertical: 11, paddingHorizontal: 18 },
