@@ -16,6 +16,7 @@ import { GOOGLE } from './config';
 import { kunciFoto } from './image';
 import { migrasiKunci } from './migrasiKunci';
 import { catatPindah, jalankanPindah } from './pindahLokal';
+import { pesanAuth } from './pesanGagal';
 import { flushStore, kunciScript, type Script } from './store';
 import { isRemote, supabase } from './supabase';
 import { hentikanSync, kunciSync } from './sync';
@@ -517,13 +518,8 @@ function hash(s: string) {
 
 /** Pesan Supabase itu bahasa Inggris teknis; yang sering muncul diterjemahin. */
 function translate(msg: string) {
-  const m = msg.toLowerCase();
-  if (m.includes('invalid login')) return 'Email atau passwordnya salah.';
-  if (m.includes('already registered')) return 'Email ini udah kedaftar. Coba masuk aja.';
-  if (m.includes('email not confirmed')) return 'Emailnya belum dikonfirmasi. Cek inbox kamu.';
-  if (m.includes('network') || m.includes('fetch')) return 'Nggak bisa nyambung ke server. Cek koneksimu.';
-  if (m.includes('rate limit') || m.includes('too many')) return 'Kebanyakan percobaan. Tunggu beberapa menit, lalu coba lagi.';
-  if (m.includes('password') && m.includes('least')) return 'Password minimal 8 karakter.';
+  const kenal = pesanAuth(msg);
+  if (kenal) return kenal;
   // Sisanya teks Inggris teknis dari server — jangan ditunjukin mentah.
   console.warn('auth', msg);
   return 'Belum bisa masuk. Cek koneksimu, lalu coba lagi.';

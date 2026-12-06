@@ -12,6 +12,7 @@
 import { buildAnalyzeMessages, groundingBlock, parsePaham, type Paham } from './analyze';
 import { parseCaption } from './caption';
 import { aiTersedia, LAB, LLM, SUPABASE } from './config';
+import { putusKoneksi } from './pesanGagal';
 import {
   ambilScript,
   buildMessages,
@@ -98,7 +99,13 @@ async function tokenSesi(): Promise<string> {
   // tanpa ini tamu yang baru pertama kali pakai AI dibikinin beberapa akun anonim.
   masukTamu ??= (async () => {
     try {
-      const { data: d, error } = await supabase.auth.signInAnonymously();
+      const { data: d, error } = await supabase.auth.signInAnonymously().catch((e: unknown) => ({
+        data: { session: null },
+        error: e,
+      }));
+      // Offline = sesi tamu gagal dibikin. Itu masalah koneksi, bukan "butuh
+      // akun" — tamu yang sama tadi bisa pakai AI.
+      if (putusKoneksi(error)) throw new LlmError('Gagal nyambung ke server AI. Cek koneksi internet kamu.');
       if (error || !d.session) {
         throw new LlmError('Bikin pakai AI butuh akun dulu. Masuk atau daftar, gratis kok.');
       }

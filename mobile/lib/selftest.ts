@@ -20,6 +20,7 @@ import {
 import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
+import { pesanAuth, putusKoneksi } from './pesanGagal';
 import { BATAS, dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI } from './options';
@@ -1080,6 +1081,22 @@ for (const [nama, isi] of [
   const terdaftar = new Set([...src.matchAll(/process\.env\.(EXPO_PUBLIC_[A-Z_]+)/g)].map((m) => m[1]));
   for (const n of dipakai) assert.ok(terdaftar.has(n), `${n} dipakai tapi nggak ditulis process.env.${n} di config.ts`);
   assert.ok(!/=\s*process\.env\s+as\b/.test(src), 'jangan alias process.env: Expo nggak bisa nyisipin nilainya');
+}
+
+// --- pesan gagal auth (QA 2026-12-06) ---------------------------------------
+// Provider email dimatiin di Supabase -> dulu user dibilang "cek koneksimu".
+{
+  assert.match(pesanAuth('Email logins are disabled') ?? '', /email/i);
+  assert.doesNotMatch(pesanAuth('Email logins are disabled') ?? '', /koneksi/i);
+  assert.match(pesanAuth('Email signups are disabled') ?? '', /email/i);
+  assert.match(pesanAuth('Signups not allowed for this instance') ?? '', /daftar/i);
+  assert.equal(pesanAuth('Invalid login credentials'), 'Email atau passwordnya salah.');
+  assert.equal(pesanAuth('sesuatu yang aneh'), null);
+  // Offline waktu bikin sesi tamu buat AI: itu koneksi, bukan "butuh akun".
+  assert.equal(putusKoneksi({ name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' }), true);
+  assert.equal(putusKoneksi(new TypeError('Failed to fetch')), true);
+  assert.equal(putusKoneksi({ name: 'AuthApiError', status: 422, message: 'Anonymous sign-ins are disabled' }), false);
+  assert.equal(putusKoneksi(null), false);
 }
 
 console.log('selftest OK');
