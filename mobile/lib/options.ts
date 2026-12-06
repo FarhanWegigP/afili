@@ -38,9 +38,6 @@ export const clampDurasi = (n: number) =>
 export const VARIASI: readonly number[] = FORM.variasiPilihan;
 
 /** Nilai awal form Buat Script. Dari .env, jadi bisa diubah tanpa nyentuh kode. */
-export const DEFAULT_KATEGORI =
-  KATEGORI.find((k) => k.label.toLowerCase() === FORM.kategori.toLowerCase())?.label ??
-  KATEGORI[1].label;
 export const DEFAULT_TONE = TONE.find((t) => t.id === FORM.tone)?.id ?? TONE[0].id;
 /** Default yang nggak ada di daftar pilihan bikin segmented control kosong. */
 export const DEFAULT_DURASI = DURASI.includes(FORM.durasi) ? FORM.durasi : DURASI[0];

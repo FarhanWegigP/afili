@@ -16,7 +16,6 @@
  */
 const env: Record<string, string | undefined> = {
   EXPO_PUBLIC_DEFAULT_DURASI: process.env.EXPO_PUBLIC_DEFAULT_DURASI,
-  EXPO_PUBLIC_DEFAULT_KATEGORI: process.env.EXPO_PUBLIC_DEFAULT_KATEGORI,
   EXPO_PUBLIC_DEFAULT_TONE: process.env.EXPO_PUBLIC_DEFAULT_TONE,
   EXPO_PUBLIC_DEFAULT_VARIASI: process.env.EXPO_PUBLIC_DEFAULT_VARIASI,
   EXPO_PUBLIC_DURASI_PILIHAN: process.env.EXPO_PUBLIC_DURASI_PILIHAN,
@@ -130,7 +129,6 @@ export const LAB = {
 export const aiTersedia = LAB.keys.length > 0 || Boolean(SUPABASE.url && SUPABASE.anonKey);
 
 export const FORM = {
-  kategori: str(env.EXPO_PUBLIC_DEFAULT_KATEGORI, 'Fashion'),
   tone: str(env.EXPO_PUBLIC_DEFAULT_TONE, 'fun'),
   durasi: num(env.EXPO_PUBLIC_DEFAULT_DURASI, 30),
   variasi: num(env.EXPO_PUBLIC_DEFAULT_VARIASI, 3),

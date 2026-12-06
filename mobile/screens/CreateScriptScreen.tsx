@@ -41,7 +41,6 @@ import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { AgendaError, hapusAcara, keKalender } from '../lib/agenda';
 import { aiTersedia, generateScripts, LlmError } from '../lib/llm';
 import {
-  DEFAULT_KATEGORI,
   DEFAULT_TONE,
   DURASI,
   KATEGORI,
@@ -150,6 +149,8 @@ const KOSONG = {
   produkAI: 'Isi dulu produknya. Itu bahan utama scriptnya.',
   produkManual: 'Isi dulu produknya biar gampang dicari di kalender.',
   teks: 'Scriptnya masih kosong.',
+  kategori: 'Pilih kategori produknya dulu.',
+  kategoriKustom: 'Tulis kategorinya dulu, misal: stik golf.',
 };
 
 export default function CreateScriptScreen({ nav }: { nav: Nav }) {
@@ -158,7 +159,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [mode, setMode] = useState<'ai' | 'manual'>('ai');
   const [produk, setProduk] = useState('');
   const [notes, setNotes] = useState('');
-  const [kategori, setKategori] = useState(DEFAULT_KATEGORI);
+  // Sengaja kosong: dulu keisi Fashion, dan yang lupa ganti dapet script soal
+  // baju buat botol minum (QA 2026-12-06). User wajib milih sendiri.
+  const [kategori, setKategori] = useState('');
   /**
    * Kategori diketik sendiri. Lima pilihan bawaan nggak akan pernah nutupin
    * semua barang di TikTok Shop — "stik golf" nggak masuk satu pun, dan maksa
@@ -274,7 +277,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     // Kategori nyetir dua hal di prompt: arahan sisi mana yang layak dijual, dan
     // kolam angle. Dikosongin bikin dua-duanya jatuh ke yang paling umum.
     if (!kategori.trim()) {
-      setError('Kategorinya masih kosong. Tulis barangnya apa, misal: stik golf.');
+      setError(kustom ? KOSONG.kategoriKustom : KOSONG.kategori);
       return;
     }
     // Belum pernah setuju = belum boleh ada satu byte pun yang berangkat.
@@ -354,6 +357,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     }
     if (!draft.teks.trim()) {
       setError(KOSONG.teks);
+      return;
+    }
+    if (!kategori.trim()) {
+      setError(kustom ? KOSONG.kategoriKustom : KOSONG.kategori);
       return;
     }
     setError(null);
@@ -669,6 +676,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 onPress={() => {
                   setKustom(false);
                   setKategori(k.label);
+                  lepasKosong([KOSONG.kategori, KOSONG.kategoriKustom], k.label);
                 }}
               />
             ))}
@@ -684,7 +692,10 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                 <StrokeIcon name="pencil" size={18} color="#fff" />
                 <TextInput
                   value={kategori}
-                  onChangeText={setKategori}
+                  onChangeText={(v) => {
+                    setKategori(v);
+                    lepasKosong([KOSONG.kategori, KOSONG.kategoriKustom], v);
+                  }}
                   placeholder="Tulis kategorinya"
                   accessibilityLabel="Kategori lain"
                   maxLength={40}
