@@ -37,7 +37,9 @@ const cors = (asal: string | null) => ({
   Vary: 'Origin',
 });
 
-const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Tanda kurung sudut, koma, kutip dll. bukan bagian alamat email biasa. Dulu
+// '<script>@x.com' lolos, masuk tabel, lalu dicoba dikirimi email (QA 2026-12-06).
+const POLA_EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
 
 async function sha256(teks: string) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(teks));
