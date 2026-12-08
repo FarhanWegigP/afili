@@ -1,0 +1,155 @@
+{
+  "outputDir": "/Users/wegig/afili/audit/laporan/tmp/semgrep",
+  "rawDir": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw",
+  "reposPath": "/Users/wegig/afili/audit/laporan/tmp/semgrep/repos",
+  "mode": "run-all",
+  "pro": false,
+  "excludePattern": "audit/laporan/tmp/semgrep",
+  "maxTargetBytes": 20000000,
+  "scans": [
+    {
+      "lang": "all",
+      "ruleset": "p/secrets",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-secrets.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-secrets.sarif",
+      "findings": 0,
+      "filesScanned": 316,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "all",
+      "ruleset": "p/security-audit",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-security-audit.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-security-audit.sarif",
+      "findings": 0,
+      "filesScanned": 316,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "all",
+      "ruleset": "https://github.com/trailofbits/semgrep-rules",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-trailofbits-semgrep-rules.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-trailofbits-semgrep-rules.sarif",
+      "findings": 0,
+      "filesScanned": 316,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "all",
+      "ruleset": "https://github.com/elttam/semgrep-rules",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-elttam-semgrep-rules.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-elttam-semgrep-rules.sarif",
+      "findings": 0,
+      "filesScanned": 316,
+      "partial": true,
+      "exitCode": 2
+    },
+    {
+      "lang": "all",
+      "ruleset": "https://github.com/akabe1/akabe1-semgrep-rules",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-akabe1-akabe1-semgrep-rules.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-akabe1-akabe1-semgrep-rules.sarif",
+      "findings": 0,
+      "filesScanned": 2,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "all",
+      "ruleset": "https://github.com/apiiro/malicious-code-ruleset",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-apiiro-malicious-code-ruleset.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/all-apiiro-malicious-code-ruleset.sarif",
+      "findings": 14,
+      "filesScanned": 102,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "github-actions",
+      "ruleset": "p/github-actions",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/github-actions-github-actions.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/github-actions-github-actions.sarif",
+      "findings": 3,
+      "filesScanned": 2,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "javascript",
+      "ruleset": "p/javascript",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-javascript.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-javascript.sarif",
+      "findings": 0,
+      "filesScanned": 94,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "javascript",
+      "ruleset": "p/nodejs",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-nodejs.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-nodejs.sarif",
+      "findings": 0,
+      "filesScanned": 94,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "javascript",
+      "ruleset": "p/react",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-react.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-react.sarif",
+      "findings": 0,
+      "filesScanned": 94,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "javascript",
+      "ruleset": "p/typescript",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-typescript.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/javascript-typescript.sarif",
+      "findings": 0,
+      "filesScanned": 94,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "python",
+      "ruleset": "p/python",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/python-python.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/python-python.sarif",
+      "findings": 0,
+      "filesScanned": 1,
+      "partial": false,
+      "exitCode": 0
+    },
+    {
+      "lang": "swift",
+      "ruleset": "p/swift",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/swift-swift.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/swift-swift.sarif",
+      "findings": 0,
+      "filesScanned": 2,
+      "partial": false,
+      "exitCode": 0
+    }
+  ],
+  "failed": [
+    {
+      "lang": "yaml",
+      "ruleset": "p/yaml",
+      "json": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/yaml-yaml.json",
+      "sarif": "/Users/wegig/afili/audit/laporan/tmp/semgrep/raw/yaml-yaml.sarif",
+      "error": "Paths that match both --include and --exclude will be skipped by Semgrep."
+    }
+  ],
+  "skipped": [],
+  "alsoShared": [],
+  "unscoped": [],
+  "coveredNothing": [],
+  "oversized": []
+}

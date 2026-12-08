@@ -1,0 +1,14 @@
+{
+  "baseline": ["p/security-audit", "p/secrets"],
+  "javascript": ["p/javascript", "p/typescript", "p/react", "p/nodejs"],
+  "python": ["p/python"],
+  "swift": ["p/swift"],
+  "github-actions": ["p/github-actions"],
+  "yaml": ["p/yaml"],
+  "third_party": [
+    "https://github.com/trailofbits/semgrep-rules",
+    "https://github.com/elttam/semgrep-rules",
+    "https://github.com/akabe1/akabe1-semgrep-rules",
+    "https://github.com/apiiro/malicious-code-ruleset"
+  ]
+}
