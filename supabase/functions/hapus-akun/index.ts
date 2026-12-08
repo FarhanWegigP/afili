@@ -42,9 +42,17 @@ Deno.serve(async (req) => {
 
   // Foto produk di Storage nggak ikut kehapus sama ON DELETE CASCADE (itu
   // cuma buat baris tabel), jadi dibersihin manual. Folder = id user.
-  const { data: files } = await admin.storage.from('foto').list(uid, { limit: 1000 });
-  if (files?.length) {
-    await admin.storage.from('foto').remove(files.map((f) => `${uid}/${f.name}`));
+  // Diulang sampai foldernya kosong: list() maksimal 1000 per panggilan, dan
+  // dulu sisanya nyangkut di server (QA ISSUE-016). Gagal di tengah = berhenti,
+  // tapi akunnya tetap dihapus.
+  for (let putaran = 0; putaran < 100; putaran++) {
+    const { data: files, error: errList } = await admin.storage.from('foto').list(uid, { limit: 1000 });
+    if (errList || !files?.length) break;
+    const { error: errHapus } = await admin.storage.from('foto').remove(files.map((f) => `${uid}/${f.name}`));
+    if (errHapus) {
+      console.error('hapus foto', errHapus.message);
+      break;
+    }
   }
 
   // Baris di profil / script / simpanan / chat_kuota ikut kehapus lewat

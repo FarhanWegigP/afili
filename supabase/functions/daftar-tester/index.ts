@@ -16,6 +16,10 @@ import nodemailer from 'npm:nodemailer@6';
 
 const ASAL_BOLEH = ['https://affili.id', 'https://www.affili.id', 'https://affili-sandy.vercel.app', 'http://localhost:4173'];
 const BATAS_PER_IP = 5; // per 10 menit
+// Total pendaftar baru per 24 jam. IP diambil dari x-forwarded-for yang mungkin
+// bisa dipalsukan (QA ISSUE-012); tiap alamat memang cuma dikirimi sekali, tapi
+// tanpa batas total orang iseng bisa nyuruh server ngirim ke ribuan alamat.
+const BATAS_HARIAN = Number(Deno.env.get('TESTER_BATAS_HARIAN')) || 50;
 
 const kunciAdmin = () => {
   const baru = Deno.env.get('SUPABASE_SECRET_KEYS');
@@ -144,6 +148,13 @@ Deno.serve(async (req) => {
   const sejak = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { count } = await admin.from('tester').select('id', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('dibuat', sejak);
   if ((count ?? 0) >= BATAS_PER_IP) return json({ error: 'terlalu-sering' }, 429);
+  const sehari = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: harian, error: errHarian } = await admin
+    .from('tester')
+    .select('id', { count: 'exact', head: true })
+    .gte('dibuat', sehari);
+  if (errHarian) return json({ error: 'gagal-simpan' }, 500);
+  if ((harian ?? 0) >= BATAS_HARIAN) return json({ error: 'terlalu-sering' }, 429);
 
   const sumber = typeof body.sumber === 'string' ? body.sumber.slice(0, 40) : 'web';
   const { data: baris, error } = await admin
