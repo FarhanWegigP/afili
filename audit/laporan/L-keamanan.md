@@ -1,8 +1,8 @@
-# L. Audit keamanan (metode plugin Trail of Bits)
+# L. Review keamanan cepat (manual, BUKAN audit plugin)
 
 Tanggal 2026-12-08, branch `audit/ui-ux`. Audit ini cuma membaca, tidak ada kode yang diubah.
 
-Metode yang dipakai: `audit-context-building` (petakan kode dulu), lalu sapuan `insecure-defaults`, `sharp-edges` dan `supply-chain-risk-auditor`, lalu tiap temuan diverifikasi ala `fp-check` (dilacak sampai ke sumbernya, bukan cuma "kelihatan bahaya"). Plugin aslinya butuh tool `Workflow` yang belum aktif di sesi ini, jadi langkahnya dijalankan manual.
+**Batasan:** tidak ada plugin Trail of Bits yang benar-benar dijalankan (tool `Workflow` belum aktif di sesi ini). Instruksi `insecure-defaults`, `audit-context-building` dan `fp-check` cuma dibaca lalu idenya ditiru manual. Hanya sekitar 10 file paling rawan yang dibaca. Tidak ada analisis per fungsi, Semgrep, CodeQL, sharp-edges atau supply-chain-risk-auditor. Audit lengkap menyusul di laporan M.
 
 Yang dicek: `supabase/functions/*` (llm, hapus-akun, daftar-tester), `supabase/migrations/0001–0007`, `mobile/lib` (auth, supabase, llm, config, devJalan), `mobile/app.json`, `.gitignore` + riwayat git, dependensi npm. Folder `web/` (halaman legal statis) tidak dicek.
 
