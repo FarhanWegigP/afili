@@ -1,0 +1,3491 @@
+{
+  "coverage": {
+    "criteria": {
+      "advisories": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "archived": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "binary_artifacts": {
+        "assessed_clean": 6,
+        "assessed_flagged": 26,
+        "unassessable": 5
+      },
+      "code_review": {
+        "assessed_clean": 32,
+        "assessed_flagged": 0,
+        "unassessable": 5
+      },
+      "dangerous_workflow": {
+        "assessed_clean": 32,
+        "assessed_flagged": 0,
+        "unassessable": 5
+      },
+      "deprecated": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "downloads": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "install_script": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "provenance": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "publisher_concentration": {
+        "assessed_clean": 4,
+        "assessed_flagged": 2,
+        "unassessable": 31
+      },
+      "security_policy": {
+        "assessed_clean": 37,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "staleness": {
+        "assessed_clean": 36,
+        "assessed_flagged": 1,
+        "unassessable": 0
+      },
+      "token_permissions": {
+        "assessed_clean": 32,
+        "assessed_flagged": 0,
+        "unassessable": 5
+      }
+    },
+    "total_dependencies": 37
+  },
+  "dependencies": [
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "@expo-google-fonts/plus-jakarta-sans",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/google-fonts",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "370,476 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 370476
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "no publish provenance",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "publisher_concentration": {
+          "detail": "4 human publishers hold publish rights",
+          "state": "assessed_clean",
+          "value": [
+            "brentvatne",
+            "ccheever",
+            "kadikraman",
+            "jake7"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 4 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-03T15:18:18Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "0.4.2",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "@expo/metro-runtime",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "14,168,791 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 14168791
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.17",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": true,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "staleness",
+        "binary_artifacts"
+      ],
+      "name": "@expo/ngrok",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/ngrok",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "1,031,616 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 1031616
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "no publish provenance",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "publisher_concentration": {
+          "detail": "12 human publishers hold publish rights",
+          "state": "assessed_clean",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "no push in 3 years (last 2023-11-17)",
+          "state": "assessed_flagged",
+          "value": "2023-11-17T11:37:38Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "4.1.3",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "@react-native-async-storage/async-storage",
+      "non_registry_reason": null,
+      "repo": "github.com/react-native-async-storage/async-storage",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 8/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 8
+        },
+        "code_review": {
+          "detail": "Code-Review scores 5/10",
+          "state": "assessed_clean",
+          "value": 5
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "11,714,332 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 11714332
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "krizzu"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 2 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-05T16:53:08Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "2.2.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "@react-native-google-signin/google-signin",
+      "non_registry_reason": null,
+      "repo": "github.com/react-native-google-signin/google-signin",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 9/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 9
+        },
+        "code_review": {
+          "detail": "Code-Review scores 2/10",
+          "state": "assessed_clean",
+          "value": 2
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "2,058,573 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 2058573
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "vonovak"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 39 days ago",
+          "state": "assessed_clean",
+          "value": "2026-10-29T20:00:11Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "17.0.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "@supabase/supabase-js",
+      "non_registry_reason": null,
+      "repo": "github.com/supabase/supabase-js",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "68,470,720 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 68470720
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "etienne_supa",
+            "mandarini"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T08:48:45Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "2.111.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": true,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "publisher_concentration"
+      ],
+      "name": "@types/node",
+      "non_registry_reason": null,
+      "repo": "github.com/DefinitelyTyped/DefinitelyTyped",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "720,837,898 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 720837898
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "no publish provenance",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "publisher_concentration": {
+          "detail": "single human publisher (types) of 1 listed",
+          "state": "assessed_flagged",
+          "value": [
+            "types"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T08:47:48Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "26.4.1",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": true,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "publisher_concentration"
+      ],
+      "name": "@types/react",
+      "non_registry_reason": null,
+      "repo": "github.com/DefinitelyTyped/DefinitelyTyped",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "262,161,694 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 262161694
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "no publish provenance",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "publisher_concentration": {
+          "detail": "single human publisher (types) of 1 listed",
+          "state": "assessed_flagged",
+          "value": [
+            "types"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T08:47:48Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "19.3.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "18,859,271 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 18859271
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.1.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-apple-authentication",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "4,141,147 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 4141147
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.3",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-asset",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "18,608,500 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 18608500
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.21",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-calendar",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "1,293,389 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 1293389
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.8",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-camera",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "5,301,790 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 5301790
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.14",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-clipboard",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "8,260,721 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 8260721
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.4",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-constants",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "20,015,176 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 20015176
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.16",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-crypto",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "10,663,460 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 10663460
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.9",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-dev-client",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "9,931,096 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 9931096
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.22",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-font",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "18,507,002 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 18507002
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.12",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-haptics",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "9,611,367 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 9611367
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.8",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-image",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "8,518,729 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 8518729
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.19",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-image-manipulator",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "5,610,334 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 5610334
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.16",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-image-picker",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "10,067,711 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 10067711
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.10",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-linear-gradient",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "5,761,105 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 5761105
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.4",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-linking",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "14,904,582 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 14904582
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.17",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-media-library",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "2,469,731 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 2469731
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.14",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-notifications",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "11,102,296 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 11102296
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.1.10",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-splash-screen",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "12,693,191 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 12693191
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.15",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-status-bar",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "15,093,926 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 15093926
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.5",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-video",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "4,652,597 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 4652597
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.0.14",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "binary_artifacts"
+      ],
+      "name": "expo-web-browser",
+      "non_registry_reason": null,
+      "repo": "github.com/expo/expo",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 0/10 (below 10)",
+          "state": "assessed_flagged",
+          "value": 0
+        },
+        "code_review": {
+          "detail": "Code-Review scores 9/10",
+          "state": "assessed_clean",
+          "value": 9
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "11,735,382 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 11735382
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "ide",
+            "brentvatne",
+            "expoadmin",
+            "exponent",
+            "bycedric",
+            "kudochien",
+            "alanhughes",
+            "tsapeta",
+            "expo-bot",
+            "philpl",
+            "ccheever",
+            "szdziedzic",
+            "wschurman"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:14:15Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "58.1.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "react",
+      "non_registry_reason": null,
+      "repo": "github.com/react/react",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "code_review": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "dangerous_workflow": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "287,798,944 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 287798944
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "fb",
+            "react-bot"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T09:46:27Z"
+        },
+        "token_permissions": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        }
+      },
+      "version": "19.3.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "react-dom",
+      "non_registry_reason": null,
+      "repo": "github.com/react/react",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "code_review": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "dangerous_workflow": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "272,210,064 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 272210064
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "fb",
+            "react-bot"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T09:46:27Z"
+        },
+        "token_permissions": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        }
+      },
+      "version": "19.3.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "react-native",
+      "non_registry_reason": null,
+      "repo": "github.com/react/react-native",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "code_review": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "dangerous_workflow": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "23,665,507 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 23665507
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "react-native-bot",
+            "fb",
+            "lunaleaps",
+            "eliwhite",
+            "cortinico",
+            "fkgozali"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T09:28:43Z"
+        },
+        "token_permissions": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        }
+      },
+      "version": "0.88.1",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "react-native-safe-area-context",
+      "non_registry_reason": null,
+      "repo": "github.com/appandflow/react-native-safe-area-context",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "code_review": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "dangerous_workflow": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "18,496,184 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 18496184
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "janicduplessis",
+            "melvalesca"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 34 days ago",
+          "state": "assessed_clean",
+          "value": "2026-11-04T04:15:14Z"
+        },
+        "token_permissions": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        }
+      },
+      "version": "5.11.1",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "react-native-svg",
+      "non_registry_reason": null,
+      "repo": "github.com/software-mansion/react-native-svg",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "code_review": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "dangerous_workflow": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "14,973,877 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 14973877
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "jake7",
+            "swm-bot"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 1 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-06T17:44:55Z"
+        },
+        "token_permissions": {
+          "detail": "OpenSSF Scorecard has no report for this repository",
+          "state": "unassessable",
+          "value": null
+        }
+      },
+      "version": "15.16.0",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "react-native-web",
+      "non_registry_reason": null,
+      "repo": "github.com/necolas/react-native-web",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 5/10",
+          "state": "assessed_clean",
+          "value": 5
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "12,337,697 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 12337697
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "no publish provenance",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "publisher_concentration": {
+          "detail": "3 human publishers hold publish rights",
+          "state": "assessed_clean",
+          "value": [
+            "necolas",
+            "brentvatne",
+            "zoontek"
+          ]
+        },
+        "security_policy": {
+          "detail": "no security policy found",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T10:08:23Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "0.21.4",
+      "version_source": "lockfile"
+    },
+    {
+      "dev": true,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "typescript",
+      "non_registry_reason": null,
+      "repo": "github.com/microsoft/TypeScript",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "474,559,949 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 474559949
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "no publish provenance",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "publisher_concentration": {
+          "detail": "6 human publishers hold publish rights",
+          "state": "assessed_clean",
+          "value": [
+            "microsoft1es",
+            "typescript-bot",
+            "weswigham",
+            "andrewbranch",
+            "typescript-deploys",
+            "microsoft-oss-releases",
+            "jakebailey"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T01:07:59Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "6.0.3",
+      "version_source": "lockfile"
+    }
+  ],
+  "ecosystems": {
+    "npm": 37
+  },
+  "notes": [
+    "Repository-level criteria (archived, maintenance activity, security policy, and the Scorecard checks) describe the source repository rather than the package. 37 dependencies resolve to 13 distinct repositories, so one repository can appear as several findings. Shared: github.com/DefinitelyTyped/DefinitelyTyped, github.com/expo/expo, github.com/react/react",
+    "Optional tooling detected: npm. Not installed, so not used: bundler-audit, cargo-audit, osv-scanner, pip-audit.",
+    "Every criterion except advisories applies to direct dependencies only. The 556 registry-verified packages resolved by package-lock.json were checked for known advisories at their locked versions, and for nothing else.",
+    "HTTP sources: 104 fetched, 111 served from cache (oldest 0.0h old), 0 refetched as stale, 0 unavailable offline, 0 errors."
+  ],
+  "scan": {
+    "commit": null,
+    "manifests": [
+      "package.json",
+      "package-lock.json"
+    ],
+    "path": "/Users/wegig/afili/mobile",
+    "scanned_at": "2026-12-08T10:19:14+00:00",
+    "subject": "mobile"
+  },
+  "target": "/Users/wegig/afili/mobile",
+  "transitive": {
+    "checked": 556,
+    "examined": true,
+    "excluded_direct": 37,
+    "flagged": [
+      {
+        "advisories": [
+          "GHSA-ghv9-86vm-4v8m",
+          "GHSA-m6qr-m48x-3xhh",
+          "GHSA-w3gc-668g-rf8f"
+        ],
+        "dev": false,
+        "ecosystem": "npm",
+        "name": "cross-spawn",
+        "version": "7.0.6"
+      },
+      {
+        "advisories": [
+          "GHSA-c859-jr93-m5j4",
+          "GHSA-g3hv-75wg-m249"
+        ],
+        "dev": false,
+        "ecosystem": "npm",
+        "name": "minimatch",
+        "version": "10.2.6"
+      },
+      {
+        "advisories": [
+          "GHSA-pqg4-j6r4-53mv"
+        ],
+        "dev": false,
+        "ecosystem": "npm",
+        "name": "shell-quote",
+        "version": "1.10.0"
+      },
+      {
+        "advisories": [
+          "GHSA-6jpm-p5cq-9q44"
+        ],
+        "dev": false,
+        "ecosystem": "npm",
+        "name": "terser",
+        "version": "5.49.0"
+      },
+      {
+        "advisories": [
+          "GHSA-w5hq-g745-h8pq"
+        ],
+        "dev": true,
+        "ecosystem": "npm",
+        "name": "uuid",
+        "version": "3.4.0"
+      },
+      {
+        "advisories": [
+          "GHSA-37g9-w4hg-h9qr"
+        ],
+        "dev": false,
+        "ecosystem": "npm",
+        "name": "ws",
+        "version": "7.5.13"
+      }
+    ],
+    "lockfile_entries": 593,
+    "reason": null,
+    "sources": [
+      "package-lock.json"
+    ],
+    "total": 556,
+    "unverifiable": []
+  }
+}

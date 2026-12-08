@@ -1,0 +1,1 @@
+{"name":"edge-functions-synthetic","dependencies":{"@supabase/supabase-js":"^2","nodemailer":"^6"}}

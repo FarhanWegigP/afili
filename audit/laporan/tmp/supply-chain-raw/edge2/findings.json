@@ -1,0 +1,289 @@
+{
+  "coverage": {
+    "criteria": {
+      "advisories": {
+        "assessed_clean": 1,
+        "assessed_flagged": 1,
+        "unassessable": 0
+      },
+      "archived": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "binary_artifacts": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "code_review": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "dangerous_workflow": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "deprecated": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "downloads": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "install_script": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "provenance": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "publisher_concentration": {
+        "assessed_clean": 0,
+        "assessed_flagged": 0,
+        "unassessable": 2
+      },
+      "security_policy": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "staleness": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      },
+      "token_permissions": {
+        "assessed_clean": 2,
+        "assessed_flagged": 0,
+        "unassessable": 0
+      }
+    },
+    "total_dependencies": 2
+  },
+  "dependencies": [
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [],
+      "name": "@supabase/supabase-js",
+      "non_registry_reason": null,
+      "repo": "github.com/supabase/supabase-js",
+      "signals": {
+        "advisories": {
+          "detail": "no advisories recorded",
+          "state": "assessed_clean",
+          "value": []
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "68,470,720 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 68470720
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "etienne_supa",
+            "mandarini"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 0 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-08T08:48:45Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "2.120.0",
+      "version_source": "manifest-pin"
+    },
+    {
+      "dev": false,
+      "ecosystem": "npm",
+      "exists": true,
+      "flagged": [
+        "advisories"
+      ],
+      "name": "nodemailer",
+      "non_registry_reason": null,
+      "repo": "github.com/nodemailer/nodemailer",
+      "signals": {
+        "advisories": {
+          "detail": "22 advisories affect the pinned 6.10.1",
+          "state": "assessed_flagged",
+          "value": [
+            "GHSA-268h-hp4c-crq3",
+            "GHSA-2x7j-588g-ccc2",
+            "GHSA-39m8-27wv-hr27",
+            "GHSA-4ffr-jq9g-5ffx",
+            "GHSA-4g23-2xm8-66gc",
+            "GHSA-6vj9-mwq6-2f5v",
+            "GHSA-85x2-q946-cp5h",
+            "GHSA-8c8m-p3m8-cjg8",
+            "GHSA-8m3c-c648-2xjj",
+            "GHSA-8vvx-rff5-p5rq",
+            "GHSA-c7w3-x93f-qmm8",
+            "GHSA-cc9r-2j5m-2m83",
+            "GHSA-g73g-hqqh-jr95",
+            "GHSA-m943-m63m-w62w",
+            "GHSA-mm7p-fcc7-pg87",
+            "GHSA-p6gq-j5cr-w38f",
+            "GHSA-r7g4-qg5f-qqm2",
+            "GHSA-rcmh-qjqh-p98v",
+            "GHSA-v53p-9fqp-m79j",
+            "GHSA-vvjj-xcjg-gr5g",
+            "GHSA-wmmp-3585-3rmp",
+            "GHSA-wqvq-jvpq-h66f"
+          ]
+        },
+        "archived": {
+          "detail": "repository is active",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "binary_artifacts": {
+          "detail": "Binary-Artifacts scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "code_review": {
+          "detail": "Code-Review scores 1/10",
+          "state": "assessed_clean",
+          "value": 1
+        },
+        "dangerous_workflow": {
+          "detail": "Dangerous-Workflow scores 10/10",
+          "state": "assessed_clean",
+          "value": 10
+        },
+        "deprecated": {
+          "detail": "not deprecated",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "downloads": {
+          "detail": "43,542,597 downloads/week (normal volume)",
+          "state": "assessed_clean",
+          "value": 43542597
+        },
+        "install_script": {
+          "detail": "no install script",
+          "state": "assessed_clean",
+          "value": false
+        },
+        "provenance": {
+          "detail": "publishes with provenance",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "publisher_concentration": {
+          "detail": "publishes from CI with provenance, so the effective publisher set is whoever can merge to the release branch \u2014 not externally observable",
+          "state": "unassessable",
+          "value": [
+            "andris"
+          ]
+        },
+        "security_policy": {
+          "detail": "publishes a security policy",
+          "state": "assessed_clean",
+          "value": true
+        },
+        "staleness": {
+          "detail": "pushed 1 days ago",
+          "state": "assessed_clean",
+          "value": "2026-12-06T14:58:25Z"
+        },
+        "token_permissions": {
+          "detail": "Token-Permissions scores 0/10",
+          "state": "assessed_clean",
+          "value": 0
+        }
+      },
+      "version": "6.10.1",
+      "version_source": "manifest-pin"
+    }
+  ],
+  "ecosystems": {
+    "npm": 2
+  },
+  "notes": [
+    "Optional tooling detected: npm. Not installed, so not used: bundler-audit, cargo-audit, osv-scanner, pip-audit.",
+    "Direct dependencies only. Advisories attach to the package that ships the affected code, so an umbrella package can look clean while its components are not \u2014 rails 5.0.0 reports 0 advisories where actionpack 5.0.0 reports 10. Transitive dependencies were not examined: no lockfile resolves the transitive tree (package-lock.json, uv.lock, or a go 1.17+ go.mod).",
+    "HTTP sources: 1 fetched, 15 served from cache (oldest 0.0h old), 0 refetched as stale, 0 unavailable offline, 0 errors."
+  ],
+  "scan": {
+    "commit": null,
+    "manifests": [
+      "package.json"
+    ],
+    "path": "/private/tmp/claude-501/s/425039439954/scratchpad/sc/edge-pin",
+    "scanned_at": "2026-12-08T10:19:47+00:00",
+    "subject": "edge-pin"
+  },
+  "target": "/private/tmp/claude-501/s/425039439954/scratchpad/sc/edge-pin",
+  "transitive": {
+    "checked": 0,
+    "examined": false,
+    "excluded_direct": 0,
+    "flagged": [],
+    "lockfile_entries": 0,
+    "reason": "no lockfile resolves the transitive tree (package-lock.json, uv.lock, or a go 1.17+ go.mod)",
+    "sources": [],
+    "total": 0,
+    "unverifiable": []
+  }
+}
