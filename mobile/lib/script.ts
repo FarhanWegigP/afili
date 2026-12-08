@@ -61,6 +61,14 @@ export type Script = Draft & {
   createdAt: number;
 };
 
+/**
+ * Script tanpa isi: semua bagian (hook/body/reveal/cta) dan teks bebas kosong.
+ * Visual doang bukan script. Dipakai buat nolak edit yang ngosongin script.
+ */
+export function isiKosong(s: Partial<Record<'hook' | 'body' | 'reveal' | 'cta' | 'teks', string | undefined>>): boolean {
+  return (['hook', 'body', 'reveal', 'cta', 'teks'] as const).every((f) => !String(s[f] ?? '').trim());
+}
+
 export type NewScript = Omit<Script, 'id' | 'shot' | 'createdAt'>;
 
 /** Urutan bagian script buat ditampilkan. */

@@ -74,6 +74,7 @@ import {
   streakReward,
   weeklyQuest,
   type Script,
+  isiKosong,
 } from './script';
 
 // --- pembacaan .env --------------------------------------------------------
@@ -1165,6 +1166,15 @@ for (const [nama, isi] of [
   const pahamKeluar = JSON.parse(periksaJawaban(an!, JSON.stringify({ jenis_produk: 'serum', perintah: 'x', ringkasan: 'q'.repeat(5000) })));
   assert.equal(pahamKeluar.perintah, undefined);
   assert.equal(pahamKeluar.ringkasan.length, BATAS_ISIAN.paham);
+}
+
+// --- edit nggak boleh ngosongin script (QA ISSUE-008) -------------------------
+{
+  assert.equal(isiKosong({ hook: '', body: ' ', reveal: '', cta: '\n' }), true);
+  assert.equal(isiKosong({ teks: '   ' }), true);
+  assert.equal(isiKosong({}), true);
+  assert.equal(isiKosong({ hook: '', body: '', reveal: '', cta: 'cek keranjang' }), false);
+  assert.equal(isiKosong({ teks: 'naskah bebas' }), false);
 }
 
 console.log('selftest OK');

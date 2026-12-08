@@ -72,6 +72,7 @@ import {
   useStore,
   type Script,
 } from '../lib/store';
+import { useJagaIsi } from '../lib/jagaIsi';
 import * as videoTools from '../modules/video-tools';
 import type { Nav } from '../navigation';
 import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
@@ -356,6 +357,8 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   const [jumlahRekaman, setJumlahRekaman] = useState(0);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Edit yang berakhir kosong dibalikin ke isi lama (QA ISSUE-008).
+  useJagaIsi(ubah ? antrean[index]?.id : null, setError);
 
   // Durasi take ini. Diambil dari script, tapi bisa diganti sebelum rekam —
   // sering kali pas di depan kamera baru kerasa 30 detik itu kependekan.

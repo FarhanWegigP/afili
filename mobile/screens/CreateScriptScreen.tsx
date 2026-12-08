@@ -60,6 +60,7 @@ import {
   useStore,
   type Script,
 } from '../lib/store';
+import { useJagaIsi } from '../lib/jagaIsi';
 import type { Nav } from '../navigation';
 import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
 import { getSetelan, ubahSetelan } from '../lib/setelan';
@@ -230,6 +231,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   /** Kartu yang lagi dibuka: cuma dia yang nampilin tombol-tombolnya. */
   const [aktif, setAktif] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
+  useJagaIsi(editId, setError);
 
   // Batalin panggilan yang masih jalan kalau layar ditutup di tengah generate.
   const abort = useRef<AbortController | null>(null);

@@ -56,6 +56,7 @@ import {
   useStore,
   type Script,
 } from '../lib/store';
+import { useJagaIsi } from '../lib/jagaIsi';
 import type { Nav } from '../navigation';
 import {
   BLUE,
@@ -191,6 +192,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
   const [keHp, setKeHp] = useState(false);
   const hariIni = byDate(scripts, selected);
   const active = hariIni.find((s) => s.id === activeId) ?? hariIni[0] ?? null;
+  // Edit yang berakhir kosong dibalikin ke isi lama (QA ISSUE-008).
+  useJagaIsi(edit ? active?.id : null, setError);
   const warna = warnaKategori(active?.kategori ?? '');
   const fotoAktif = useFoto(active?.fotoId);
 
