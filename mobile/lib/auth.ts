@@ -22,6 +22,12 @@ import { isRemote, supabase } from './supabase';
 import { hentikanSync, kunciSync } from './sync';
 
 const KEY = 'affili.session.v1';
+/**
+ * Nama tamu disimpan terpisah dari sesi. Sesi dihapus waktu tamu tap "Daftar"
+ * (signOut), jadi kalau dia batal lalu balik lewat "Coba tanpa akun", nama
+ * yang tadi dia ganti dulu hilang jadi "Kreator" (QA ISSUE-009).
+ */
+const KEY_NAMA_TAMU = 'affili.namaTamu.v1';
 
 export type User = {
   id: string;
@@ -268,11 +274,12 @@ export async function signInWithApple(): Promise<User | null> {
 }
 
 /** Masuk tanpa backend — buat demo dan buat kerja offline. */
-export async function signInLocal(name = 'Kreator') {
+export async function signInLocal(name?: string) {
   // Email ini SENGAJA tetap ejaan lama (satu f). Id akun lokal diturunin dari
   // email, dan id itu nama laci script-nya — ganti satu huruf = script akun
   // "Lewati" yang udah ada nggak ketemu lagi.
-  return localSession('demo@afili.local', name);
+  const tersimpan = name ? null : await AsyncStorage.getItem(KEY_NAMA_TAMU).catch(() => null);
+  return localSession('demo@afili.local', name || tersimpan || 'Kreator');
 }
 
 async function localSession(email: string, name?: string) {
@@ -336,6 +343,7 @@ export async function ubahNama(nama: string) {
   const baru = { ...u, name: bersih };
   set({ ready: true, user: baru });
   await persist(baru);
+  if (u.local) await AsyncStorage.setItem(KEY_NAMA_TAMU, bersih).catch(() => {});
 }
 
 /**
@@ -373,7 +381,12 @@ export async function hapusAkun() {
     const raw = await AsyncStorage.getItem(kunciScript(u.id));
     const scripts: Script[] = raw ? JSON.parse(raw) : [];
     const foto = [...new Set(scripts.map((s) => s.fotoId).filter((f): f is string => !!f))];
-    await AsyncStorage.multiRemove([kunciScript(u.id), kunciSync(u.id), ...foto.map(kunciFoto)]);
+    await AsyncStorage.multiRemove([
+      kunciScript(u.id),
+      kunciSync(u.id),
+      ...foto.map(kunciFoto),
+      ...(u.local ? [KEY_NAMA_TAMU] : []),
+    ]);
   } catch {
     // Sisa di HP yang gagal dibersihin nggak bikin akunnya hidup lagi.
   }
