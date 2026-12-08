@@ -1,0 +1,290 @@
+{
+ "status": "findings",
+ "coverage": {
+  "scope": ".",
+  "files_scanned": 1363,
+  "categories_run": [
+   "fallback-secrets",
+   "default-credentials",
+   "fail-open-security",
+   "weak-crypto",
+   "permissive-access",
+   "debug-features"
+  ],
+  "files_scanned_by_category": {
+   "fallback-secrets": 159,
+   "default-credentials": 287,
+   "fail-open-security": 287,
+   "weak-crypto": 364,
+   "permissive-access": 146,
+   "debug-features": 120
+  },
+  "unsearched_categories": [],
+  "patterns_run": 76,
+  "seed_only_sweeps": [],
+  "raw_candidates": 25,
+  "unique_candidates": 25,
+  "files_with_candidates": 8,
+  "batches_run": 5,
+  "batches_verified": 5,
+  "unadjudicated": []
+ },
+ "findings": [
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 179,
+   "refuted": false,
+   "shape": "unconditional",
+   "severity": "LOW",
+   "sink": "supabase/functions/llm/index.ts:179",
+   "rationale": "For any upstream OpenAI status other than 2xx or 429, the handler copies the raw upstream error into the HTTP response with no flag. sebab is taken from OpenAI's error.message, or from the first 200 characters of the raw body if parsing fails (supabase/functions/llm/index.ts:172-177), and is returned as json({error:'openai', status, sebab}, 502) (index.ts:179). The in-code comment says this is deliberate, for tracing. This matches the corpus 'Verbose error messages' VULNERABLE pattern. Callers only need a valid Supabase JWT, and anonymous sessions qualify (index.ts:16, 111-117, 134). Severity is LOW: the full API key is not leaked (OpenAI masks it), but the message can reveal the key's last characters on a 401 'Incorrect API key provided: sk-...xxxx', the configured model name or context limits on a 400 or 404, organization/project identifiers, and provider status text.",
+   "exploitation": "An anonymous guest signs in automatically, calls the llm function with input that makes OpenAI return a 400 (for example a malformed or over-long prompt), or calls it while the configured key or model is invalid (401/404). The response body then contains OpenAI's raw error message, which reveals the backend model name, the masked key suffix, and org or project details.",
+   "category": "debug-features"
+  }
+ ],
+ "refuted": [
+  {
+   "file": "generate.py",
+   "line": 55,
+   "refuted": true,
+   "refuted_at_step": 1,
+   "shape": "configurable",
+   "rationale": "generate.py is a local dev script at the repo root. It reads mobile/.env or .env (generate.py:40-47) and is not referenced by any deploy manifest (render-video.yml, vercel.json, eas.json, app.json), so it never ships to production. Even if it did, the defaults are a model name ('gpt-4.1') and the public OpenAI base URL (generate.py:59-61). Neither is a secret, and no credential has a literal fallback.",
+   "severity": "LOW",
+   "category": "fallback-secrets"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 22,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "configurable",
+   "rationale": "TESTER_BATAS_HARIAN is a numeric rate-limit cap, not a secret. The fallback of 50 is a restrictive limit and does not feed signing, encryption, session or token machinery. The corpus Skip-when rule covers it.",
+   "severity": "LOW",
+   "category": "fallback-secrets"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 92,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "configurable",
+   "rationale": "SMTP_PORT defaults to 465, and supabase/functions/daftar-tester/index.ts:93 sets secure=true for port 465, so the fallback is actually the more secure, implicit-TLS choice. It is not a secret. The SMTP credentials (SMTP_HOST, SMTP_USER, SMTP_PASS, TESTFLIGHT_LINK) have no fallback: if any is missing the mailer is disabled (index.ts:91 returns null).",
+   "severity": "LOW",
+   "category": "fallback-secrets"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 121,
+   "refuted": true,
+   "refuted_at_step": 2,
+   "shape": "configurable",
+   "rationale": "TESTER_ADMIN_TOKEN has no literal fallback. At supabase/functions/daftar-tester/index.ts:123, `if (!token || dari !== token) return 401` fails closed when the variable is unset or empty, so an empty header cannot match an absent token. The !== comparison is not constant-time, but that is a different weakness, not a fallback secret.",
+   "severity": "LOW",
+   "category": "fallback-secrets"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 52,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "configurable",
+   "rationale": "When OPENAI_BASE_URL is unset, it falls back to the legitimate public host https://api.openai.com/v1. That is not a secret, and the unconfigured state is the secure one: the API key goes to OpenAI itself (llm/index.ts:88-90). Only an operator who explicitly sets the variable can redirect the key.",
+   "severity": "LOW",
+   "category": "fallback-secrets"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 53,
+   "refuted": true,
+   "refuted_at_step": 2,
+   "shape": "configurable",
+   "rationale": "When OPENAI_API_KEY is unset, the key list is empty after .filter(Boolean) (llm/index.ts:53-56). At llm/index.ts:108 every request is then rejected with 503 'belum_siap' before any auth or outbound call, so this fails closed. No unauthenticated request goes to OpenAI, and the function does not run with a usable default key.",
+   "severity": "LOW",
+   "category": "fallback-secrets"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 17,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "sink": "supabase/functions/daftar-tester/index.ts:150",
+   "rationale": "A hardcoded abuse throttle is not a fail-open switch. BATAS_PER_IP=5 is enforced at :146-150. The x-forwarded-for spoofability at :146 is a weakness of the rate-limit key, not an insecure default. Abuse of outbound mail is still bounded by the global daily cap at :151-157, which counts all rows regardless of IP. Each address is mailed at most once because of the upsert with ignoreDuplicates at :160-166. The admin bulk-send path requires TESTER_ADMIN_TOKEN and fails closed when it is unset (:121-123). No configuration absence disables a control here.",
+   "exploitation": "Rotating x-forwarded-for gets past the per-IP limit, but the 24h total cap (default 50) still limits how many emails go out.",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 22,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "configurable",
+   "sink": "supabase/functions/daftar-tester/index.ts:157",
+   "rationale": "When TESTER_BATAS_HARIAN is unset, the cap is a finite 50 signups per 24h, enforced at :157. That unconfigured state is restrictive, not permissive. A value of 0 does fall back to 50, which is a usability quirk, but the fallback is still a working limit, not a disabled control. This matches the corpus 'Skip when: unconfigured value is the secure one'.",
+   "deployment_supplies_var": "never",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 38,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "sink": "supabase/functions/daftar-tester/index.ts:37-42",
+   "rationale": "The CORS policy is a strict allowlist. An unknown origin is answered with ASAL_BOLEH[0] (https://affili.id), which does not match the requesting origin, so the browser blocks the read. No credentials header is set. The public signup endpoint needs no auth anyway, so the http://localhost:4173 entry grants nothing an attacker could not get with a direct request. This is the SECURE pattern.",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "supabase/functions/hapus-akun/index.ts",
+   "line": 9,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "sink": "supabase/functions/hapus-akun/index.ts:39-40",
+   "rationale": "Authentication does not depend on the platform verify_jwt setting. The function always rejects a missing bearer token (:32-33), and it validates the token with admin.auth.getUser before any destructive action (:39-40). The uid to delete comes only from the validated token (:41, :60), never from the request body. Whether verify_jwt is on or off in deployment (mobile/SUPABASE.md:84 deploys with --no-verify-jwt), the in-function check runs every time. A missing config.toml cannot open the endpoint up. Turning verify_jwt on would only add a second check.",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 45,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "configurable",
+   "sink": "supabase/functions/llm/index.ts:134-142",
+   "rationale": "angka() (:38-41) falls back to finite defaults: 200 per account, 60 per guest and 5000 globally. These are the documented intended values (mobile/SUPABASE.md:100-102), and they are passed to the pakai_ai RPC, which enforces them (:135-142). The unconfigured state is a working, bounded quota, not a disabled one. Treating 0 or invalid values as the default is a quirk, not a fail-open control.",
+   "deployment_supplies_var": "unknown",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 70,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "sink": "supabase/functions/llm/index.ts:110-117",
+   "rationale": "The wildcard ACAO is set without Access-Control-Allow-Credentials, and auth uses an explicit Authorization bearer token (:110-117), not cookies. A malicious origin cannot get the browser to attach a victim's Supabase session token, so cross-origin reads give an attacker nothing they could not already do with their own token from curl. The real gate is getUser plus the quota RPC, and both apply to every caller. This is not the cookie/credentialed CORS case the corpus targets.",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 134,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "sink": "supabase/functions/llm/index.ts:135-142",
+   "rationale": "This is a deliberate product decision, not a fail-open default. Guests get anonymous sessions by design (llm/index.ts:15-17, mobile/lib/llm.ts:94). Anonymous sign-in has to be explicitly turned ON in the Supabase dashboard (mobile/SUPABASE.md:68-69), and Supabase ships with it off, so the unconfigured state rejects anonymous users. Every call is still authenticated (:116-117) and metered by a per-user quota of 60 and a global daily ceiling of 5000 (:134-142, migrations/0005_ai_kuota.sql:21,45). Those caps bound the cost from minting many anonymous accounts. The missing CAPTCHA and the plan to require login are known business-risk items (mobile/SUPABASE.md:106-108, project memory). They are not an insecure default within this category.",
+   "category": "fail-open-security"
+  },
+  {
+   "file": "mobile/lib/image.ts",
+   "line": 40,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "newId() (mobile/lib/image.ts:40) is used only in simpanFoto (mobile/lib/image.ts:99) to build the on-device AsyncStorage key and in-memory cache key for a saved photo. bacaFoto and hapusFoto (mobile/lib/image.ts:104-115) look up and delete on the same device. The ID is never sent anywhere as a secret, token or authorization credential. Under the corpus's Skip-when rule, this is a non-security identifier, like a cache key, so Math.random is acceptable here.",
+   "sink": "mobile/lib/image.ts:101 (AsyncStorage.setItem local key, not a security decision)",
+   "category": "weak-crypto"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 123,
+   "refuted": true,
+   "refuted_at_step": 2,
+   "shape": "configurable",
+   "rationale": "The admin token comes from Deno.env.get('TESTER_ADMIN_TOKEN') (supabase/functions/daftar-tester/index.ts:121). If it is not set, the `!token` check at line 123 returns 401 for every request, so the missing-config case fails secure. No fallback literal exists. The remaining concern is that `!==` is not a constant-time string comparison. That is not a broken or non-cryptographic primitive standing in for a secure one, which is what the weak-crypto corpus covers. A remote timing attack against a JS string compare over a network edge function is also impractical. The configured path is not insecure-by-default.",
+   "sink": "supabase/functions/daftar-tester/index.ts:123",
+   "category": "weak-crypto"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 22,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "configurable",
+   "rationale": "When TESTER_BATAS_HARIAN is unset, the code falls back to a cap of 50 new signups per 24h (index.ts:22), enforced at index.ts:157. That fallback is a bounded abuse throttle on a public form that is meant to be open (comment at index.ts:13). It does not grant access to any party, so it is not a permissive-access default. The endpoint has more layers on top: a per-IP limit (index.ts:18,150), a honeypot (index.ts:141), email validation (index.ts:144) and send-once-per-address (index.ts:162-168). Even unconfigured, the limit is a secure value.",
+   "sink": "supabase/functions/daftar-tester/index.ts:157",
+   "category": "permissive-access"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 121,
+   "refuted": true,
+   "refuted_at_step": 2,
+   "shape": "configurable",
+   "rationale": "This fails secure. If TESTER_ADMIN_TOKEN is unset, `!token` is true and the admin action returns 401 (index.ts:123), so the unconfigured state denies access. The `!==` compare is not constant-time, but a remote timing attack over an edge-function network path is impractical, and that is a crypto/timing issue, not permissive access.",
+   "sink": "supabase/functions/daftar-tester/index.ts:123",
+   "category": "permissive-access"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 19,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "Platform verify_jwt is turned off, but the function checks auth itself. A missing bearer token returns 401 (llm/index.ts:110-111). The token is validated server-side with admin.auth.getUser, and an error or missing user returns 401 (llm/index.ts:116-117). The quota RPC uses the verified data.user.id, not anything the client supplies (llm/index.ts:135-139). hapus-akun has the same check (hapus-akun/index.ts:32-41) and derives the uid it deletes from the verified token. daftar-tester is a public form by design (daftar-tester/index.ts:13), and its admin action is token-gated (index.ts:121-123). The permissiveness is gated by an authorization layer at the same trust boundary.",
+   "sink": "supabase/functions/llm/index.ts:116",
+   "category": "permissive-access"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 70,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "`Access-Control-Allow-Origin: *` is set without Access-Control-Allow-Credentials (llm/index.ts:69-73). Auth is an explicit bearer token in the Authorization header that the caller must already hold (llm/index.ts:110,116), not an ambient cookie. A cross-origin site therefore gains nothing it could not do with a direct request, and no credentials can be stolen. This does not match the vulnerable CORS shape, which needs `*` plus credentials.",
+   "sink": "supabase/functions/llm/index.ts:116",
+   "category": "permissive-access"
+  },
+  {
+   "file": "supabase/migrations/0005_ai_kuota.sql",
+   "line": 48,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "EXECUTE is revoked from public, anon and authenticated for both SECURITY DEFINER functions: pakai_ai at 0005_ai_kuota.sql:70 and sapu_ai at 0005_ai_kuota.sql:87. The chatbot equivalents are revoked the same way, pakai_kuota at 0001_chatbot.sql:68 and sapu_kuota at 0001_chatbot.sql:84. Execute is granted only to service_role (0006_hak_service_role.sql:11-12,22). Both functions also pin search_path = '' (0005:49,81). Client roles cannot call them.",
+   "sink": "supabase/migrations/0005_ai_kuota.sql:70",
+   "category": "permissive-access"
+  },
+  {
+   "file": "supabase/migrations/0006_hak_service_role.sql",
+   "line": 9,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "The grants go only to service_role, the server-only admin key used by the edge functions, which bypasses RLS anyway. The file grants nothing to anon or authenticated (0006_hak_service_role.sql:8-29). 0004_kunci_akses.sql:10-13 revokes all from anon, including default privileges, and 0004:17,21-22 limits authenticated to specific tables. Access is granted only to the intended party.",
+   "sink": "supabase/migrations/0006_hak_service_role.sql:9",
+   "category": "permissive-access"
+  },
+  {
+   "file": "mobile/App.tsx",
+   "line": 349,
+   "refuted": true,
+   "refuted_at_step": 1,
+   "shape": "unconditional",
+   "rationale": "The whole effect returns immediately when __DEV__ is false (mobile/App.tsx:349). The Metro/Expo bundler sets __DEV__ to false in release builds, so the require('./lib/devJalan') inside it is never reached and the deep-link listener and localhost:8099 polling never start in production. Even under DEV, the poll goes only to loopback (mobile/App.tsx:358). That matches the corpus Skip rule: a debug feature bound to loopback and off by default.",
+   "sink": "mobile/App.tsx:352",
+   "category": "debug-features"
+  },
+  {
+   "file": "supabase/functions/daftar-tester/index.ts",
+   "line": 133,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "The SMTP exception text is written only to tester.catatan. It is not returned in the response: the handler returns just counts (supabase/functions/daftar-tester/index.ts:136). That path is reached only after the admin x-admin-token check (index.ts:121-123). The tester table has RLS enabled with no policies, revokes all from anon and authenticated, and grants only service_role (supabase/migrations/0007_tester.sql:25-27). So only privileged parties can read it, and there is no exposure path to a lower-privileged party.",
+   "sink": "supabase/migrations/0007_tester.sql:26",
+   "category": "debug-features"
+  },
+  {
+   "file": "supabase/functions/llm/index.ts",
+   "line": 70,
+   "refuted": true,
+   "refuted_at_step": 3,
+   "shape": "unconditional",
+   "rationale": "This is wildcard CORS, which is permissive access, not debug or introspection exposure. The endpoint requires a bearer token that it checks with auth.getUser (supabase/functions/llm/index.ts:111-117), and it does not use cookie credentials. The header itself exposes no internal detail, so it falls outside the debug-features category.",
+   "category": "debug-features"
+  }
+ ],
+ "report": "# Insecure-Defaults Audit Report\n\nScope: `.` (repo root)\n\n## 1. Summary\n\n| Severity | Count |\n|---|---|\n| HIGH | 0 |\n| MEDIUM | 0 |\n| LOW | 1 |\n\nThe only confirmed exposure is verbose upstream error passthrough in the `llm` edge function. Any caller with a Supabase JWT, including an anonymous guest, can read OpenAI's raw error text. That text can leak the model name, the masked key suffix and org or project details.\n\n- **Unconditional (1):** the verbose error passthrough is insecure as written. No configuration changes it, so it needs a code fix.\n- **Configurable (0):** no fallback-secret or fail-open default was confirmed. Every missing-variable path was traced and fails closed or falls back to a bounded value.\n\n## 2. Findings\n\n### Finding: Raw upstream OpenAI error returned to client\nLocation: `supabase/functions/llm/index.ts:179`\nPattern: `json({error:'openai', status, sebab}, 502)`\n\nVerification:\n- For any upstream status other than 2xx or 429, the handler returns `sebab` in the response body.\n- `sebab` is OpenAI's `error.message`. If the body does not parse, it is the first 200 characters of the raw body (`index.ts:172-177`).\n- The in-code comment says this is deliberate, for tracing.\n- This matches the corpus \"Verbose error messages\" pattern.\n- Callers need only a valid Supabase JWT, and anonymous sessions qualify (`index.ts:16, 111-117, 134`).\n- The full API key is not leaked, because OpenAI masks it.\n- The message can still contain:\n  - the key's last characters on a 401 (\"Incorrect API key provided: sk-...xxxx\");\n  - the model name or context limits on a 400 or 404;\n  - organization or project identifiers;\n  - provider status text.\n\nProduction Impact: Unconditional. No environment variable or manifest setting can mitigate it. It fires whenever OpenAI returns a non-2xx, non-429 status.\n\nExploitation: An anonymous guest signs in automatically and calls `llm` with input that makes OpenAI return a 400, such as a malformed or over-long prompt. If the configured key or model is invalid (401 or 404), any call triggers it. The 502 body then carries OpenAI's raw message. It reveals the backend model, the masked key suffix and org or project details.\n\n## 3. Remediation\n\n**Sanitize the upstream error (fixes the one finding).**\n- File: `supabase/functions/llm/index.ts`, around lines 172-179.\n- Log `sebab` server-side only (`console.error`).\n- Return a generic body to the client, such as `{error:'openai', status}` with no upstream text.\n- If client tracing is still needed, return a short mapped code per status instead of free text.\n\nNo other changes are warranted by this audit.\n\n## 4. Coverage and limits\n\n- **Scope:** `.`\n- **Files scanned:** 1363 (union). Per category:\n\n| Category | Files scanned |\n|---|---|\n| fallback-secrets | 159 |\n| default-credentials | 287 |\n| fail-open-security | 287 |\n| weak-crypto | 364 |\n| permissive-access | 146 |\n| debug-features | 120 |\n\n- **Categories run:** all six: fallback-secrets, default-credentials, fail-open-security, weak-crypto, permissive-access, debug-features.\n- **Patterns run:** 76 distinct patterns. I don't have the seed count, so I can't say how far the sweeps adapted to this stack.\n- **Candidates:** 25 raw, 25 unique, across 8 files. 1 was confirmed and 24 were refuted. The refuted ones are listed in section 5.\n- **Verification:** 5 of 5 batches verified.\n\n**Not searched:** none. Every category scanned more than 0 files.\n\n**Not verified:** none. `unadjudicated` is empty.\n\n**Batch shortfall:** none. `batches_verified` equals `batches_run`.\n\n**Seed-only sweeps:** none.\n\nLimits:\n- The default-credentials category produced no candidates, so it reports nothing, not a confirmed clean result.\n- Only candidates raised by the sweeps were adjudicated. This is a pattern-driven audit, not a full code review.\n- Several refutations rest on deployment facts taken from repo docs, such as `mobile/SUPABASE.md` saying anonymous sign-in is off by default. Those facts were not checked against the live Supabase project.\n\n## 5. Refuted candidates\n\n| Location | Step | Reason |\n|---|---|---|\n| `generate.py:55` | 1 | Local dev script, not deployed. Defaults are a model name and the public OpenAI URL, not secrets. |\n| `supabase/functions/daftar-tester/index.ts:22` (fallback-secrets) | 3 | `TESTER_BATAS_HARIAN` is a numeric cap, not a secret. The fallback of 50 is restrictive. |\n| `supabase/functions/daftar-tester/index.ts:92` | 3 | `SMTP_PORT` defaults to 465, which turns on implicit TLS. SMTP credentials have no fallback. |\n| `supabase/functions/daftar-tester/index.ts:121` (fallback-secrets) | 2 | `TESTER_ADMIN_TOKEN` has no literal fallback. An unset token returns 401 at `:123`. |\n| `supabase/functions/llm/index.ts:52` | 3 | `OPENAI_BASE_URL` falls back to the public `api.openai.com`. That is the secure state. |\n| `supabase/functions/llm/index.ts:53` | 2 | Unset `OPENAI_API_KEY` gives an empty key list. Every request gets 503 at `:108`, so it fails closed. |\n| `supabase/functions/daftar-tester/index.ts:17` | 3 | `BATAS_PER_IP=5` is a throttle, not a fail-open switch. The global daily cap and send-once upsert still bound abuse. |\n| `supabase/functions/daftar-tester/index.ts:22` (fail-open) | 3 | An unset cap becomes a finite 50 per day, which is restrictive, not disabled. |\n| `supabase/functions/daftar-tester/index.ts:38` | 3 | CORS is a strict allowlist with no credentials header. This is the secure pattern. |\n| `supabase/functions/hapus-akun/index.ts:9` | 3 | The function always checks the bearer token with `admin.auth.getUser`, whatever `verify_jwt` is. The uid comes from the token. |\n| `supabase/functions/llm/index.ts:45` | 3 | `angka()` falls back to finite documented quotas (200, 60, 5000), enforced by the RPC. |\n| `supabase/functions/llm/index.ts:70` (fail-open) | 3 | Wildcard `Access-Control-Allow-Origin` without credentials. Auth is a bearer header, so cross-origin reads give an attacker nothing extra. |\n| `supabase/functions/llm/index.ts:134` | 3 | Anonymous sessions are a product decision. Anonymous sign-in is off by default in Supabase, and per-user and global quotas apply. |\n| `mobile/lib/image.ts:40` | 3 | `Math.random` builds an on-device storage and cache key. It is never used as a credential. |\n| `supabase/functions/daftar-tester/index.ts:123` | 2 | An unset token fails closed. The non-constant-time `!==` is a timing weakness, not weak crypto, and is impractical to exploit remotely. |\n| `supabase/functions/daftar-tester/index.ts:22` (permissive-access) | 3 | A bounded abuse throttle on an intentionally public form. It grants no access. |\n| `supabase/functions/daftar-tester/index.ts:121` (permissive-access) | 2 | An unset token returns 401, so it fails secure. |\n| `supabase/functions/llm/index.ts:19` | 3 | Platform `verify_jwt` is off, but the function checks the token itself (401 on a missing or invalid token). The quota RPC uses the verified user id. |\n| `supabase/functions/llm/index.ts:70` (permissive-access) | 3 | `*` without credentials, with bearer-token auth. This is not the credentialed CORS case. |\n| `supabase/migrations/0005_ai_kuota.sql:48` | 3 | `EXECUTE` is revoked from public, anon and authenticated, and granted only to `service_role`. `search_path` is pinned. |\n| `supabase/migrations/0006_hak_service_role.sql:9` | 3 | Grants go only to `service_role`. Nothing is granted to anon or authenticated. |\n| `mobile/App.tsx:349` | 1 | The effect returns when `__DEV__` is false, and the dev poll goes only to loopback. |\n| `supabase/functions/daftar-tester/index.ts:133` | 3 | The SMTP error is written only to a service-role-only table and is not returned in the response. The path is behind the admin token. |\n| `supabase/functions/llm/index.ts:70` (debug-features) | 3 | Wildcard CORS is not debug exposure. The endpoint is bearer-authenticated and the header leaks no internals. |\n"
+}
