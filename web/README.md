@@ -7,8 +7,8 @@ Figma "Affili — Landing page".
 web/
   index.html              landing page
   bantuan.html            halaman Bantuan (dipakai juga sebagai Support URL App Store)
-  kebijakan-privasi.html  salinan dari legal/ (sumbernya tetap legal/)
-  syarat-ketentuan.html   salinan dari legal/
+  kebijakan-privasi.html  kebijakan privasi (sumber aslinya di sini; legal/ cuma pengalih ke affili.id)
+  syarat-ketentuan.html   syarat & ketentuan (sumber aslinya di sini)
   style.css               token warna, bayangan (beautiful-shadows), gerak (transitions.dev)
   app.js                  navbar dinamis, muncul-saat-digulir, menu aktif, video & Kurangi Gerakan
   assets/                 logo, maskot, screenshot app (WebP), ikon, og.png
@@ -29,9 +29,10 @@ lalu buka http://localhost:8080.
    iPhone terbaru (lebar 640px, WebP). Kartu "Rekam" (`app-rekam.webp`) butuh screenshot layar kamera.
 3. **Video demo:** lihat komentar di bagian `#video` index.html (desktop 16:9, HP 9:16, tanpa suara).
 4. **Link App Store** sudah memakai id app (`id6840705488`); aktif setelah app rilis.
-5. Kalau legal/ diubah, salin ulang ke web/.
+5. Halaman legal diedit langsung di web/. Folder legal/ isinya cuma pengalih ke affili.id.
 
 ## Deploy
+- **Vercel (yang dipakai sekarang):** dari folder `web/`, jalankan `npx vercel deploy --prod` (project `affili` sudah ter-link di `web/.vercel`).
 - **Cloudflare Pages / Netlify:** arahkan ke folder `web/`, tanpa build command.
 - **GitHub Pages:** publish isi `web/` ke branch `gh-pages` (halaman legal sekarang juga di sana).
 - **Domain sendiri:** tambahkan domain di dashboard hosting, lalu atur DNS (CNAME) di tempat beli domain.
