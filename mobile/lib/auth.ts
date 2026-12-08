@@ -13,6 +13,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { GOOGLE } from './config';
+import { kunciDraf } from './drafBikin';
 import { kunciFoto } from './image';
 import { migrasiKunci } from './migrasiKunci';
 import { catatPindah, jalankanPindah } from './pindahLokal';
@@ -386,6 +387,7 @@ export async function hapusAkun() {
       kunciSync(u.id),
       ...foto.map(kunciFoto),
       ...(u.local ? [KEY_NAMA_TAMU] : []),
+      kunciDraf(u.id),
     ]);
   } catch {
     // Sisa di HP yang gagal dibersihin nggak bikin akunnya hidup lagi.

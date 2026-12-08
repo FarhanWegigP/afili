@@ -48,12 +48,15 @@ import {
   TONE,
   VARIASI_MAX,
   VARIASI_MIN,
+  clampVariasi,
 } from '../lib/options';
+import { hapusDraf, muatDraf, simpanDraf, type DrafBikin } from '../lib/drafBikin';
 import {
   addScript,
   asPlainText,
   countsByDate,
   removeScript,
+  pemilikSekarang,
   scriptSekarang,
   shotByDate,
   updateScript,
@@ -233,6 +236,73 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [editId, setEditId] = useState<string | null>(null);
   useJagaIsi(editId, setError);
 
+  /*
+   * Isian yang belum jadi script disimpan di HP (QA ISSUE-015): app ketutup /
+   * refresh di tengah ngetik dulu = isian ilang semua. Lihat lib/drafBikin.ts.
+   */
+  const pemilik = useRef(pemilikSekarang()).current;
+  const drafKini: DrafBikin = {
+    mode, produk, notes, kategori, kustom, tone, toneKustom, durasi, variasi,
+    premis: draft.premis, teks: draft.teks,
+  };
+  /** Draf baru boleh ditulis setelah draf lama selesai dibaca — kalau nggak, form kosong nimpa duluan. */
+  const [drafSiap, setDrafSiap] = useState(false);
+  /** User udah ngetik sebelum draf lama kebaca? Kalau iya, ketikannya yang menang. */
+  const disentuh = useRef(false);
+  /** Isian persis waktu script jadi. Selama belum diubah lagi, nggak disimpan ulang. */
+  const jadi = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pemilik) return setDrafSiap(true);
+    let batal = false;
+    muatDraf(pemilik).then((d) => {
+      if (batal) return;
+      if (d && !disentuh.current) {
+        setMode(d.mode);
+        setProduk(d.produk);
+        setNotes(d.notes);
+        setKategori(d.kategori);
+        setKustom(d.kustom);
+        if (d.tone) setTone(d.tone);
+        setToneKustom(d.toneKustom);
+        if (DURASI.includes(d.durasi)) setDurasi(d.durasi);
+        if (Number.isFinite(d.variasi)) setVariasi(clampVariasi(d.variasi));
+        setDraft({ premis: d.premis, teks: d.teks });
+      }
+      setDrafSiap(true);
+    });
+    return () => {
+      batal = true;
+    };
+  }, [pemilik]);
+  const drafJson = JSON.stringify(drafKini);
+  const drafAwal = useRef(drafJson).current;
+  useEffect(() => {
+    if (!drafSiap && drafJson !== drafAwal) disentuh.current = true;
+  }, [drafJson, drafSiap, drafAwal]);
+  const drafTerakhir = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pemilik || !drafSiap || drafJson === jadi.current) return;
+    drafTerakhir.current = drafJson;
+    const t = setTimeout(() => {
+      drafTerakhir.current = null;
+      simpanDraf(pemilik, JSON.parse(drafJson));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [drafJson, drafSiap, pemilik]);
+  // Layar ditutup sebelum jeda 400ms lewat: yang ketunda ditulis sekarang.
+  useEffect(
+    () => () => {
+      if (pemilik && drafTerakhir.current) simpanDraf(pemilik, JSON.parse(drafTerakhir.current));
+    },
+    [pemilik],
+  );
+  /** Script udah jadi: draf dibuang. `sisa` = isian yang masih nongol di form. */
+  const drafSelesai = (sisa: DrafBikin) => {
+    jadi.current = JSON.stringify(sisa);
+    drafTerakhir.current = null;
+    if (pemilik) hapusDraf(pemilik);
+  };
+
   // Batalin panggilan yang masih jalan kalau layar ditutup di tengah generate.
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -343,6 +413,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       else if (gagal) getarGagal();
       if (sinkron && !ctrl.signal.aborted) await keKalenderHp(dibuat);
       if (dibuat.length && !ctrl.signal.aborted) tawarkanPengingat(scriptSekarang());
+      if (dibuat.length) drafSelesai(drafKini);
     } catch (e) {
       if (ctrl.signal.aborted) return;
       setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
@@ -397,6 +468,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       setAktif(null);
       setEditId(null);
       setDraft(DRAFT_KOSONG);
+      drafSelesai({ ...drafKini, premis: DRAFT_KOSONG.premis, teks: DRAFT_KOSONG.teks });
       keHasil();
     } catch {
       setError('Gagal nyimpen scriptnya. Coba lagi.');
