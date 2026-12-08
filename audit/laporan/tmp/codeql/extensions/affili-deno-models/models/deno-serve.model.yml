@@ -1,0 +1,10 @@
+extensions:
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: sourceModel
+    data:
+      # Deno.serve(handler): Request dari internet (Edge Functions Supabase)
+      - ["global", "Member[Deno].Member[serve].Argument[0].Parameter[0]", "remote"]
+      - ["global", "Member[Deno].Member[serve].Argument[0].Parameter[0].Member[json].ReturnValue.Awaited", "remote"]
+      - ["global", "Member[Deno].Member[serve].Argument[0].Parameter[0].Member[text].ReturnValue.Awaited", "remote"]
+      - ["global", "Member[Deno].Member[serve].Argument[0].Parameter[0].Member[headers].Member[get].ReturnValue", "remote"]
