@@ -1231,6 +1231,9 @@ const styles = StyleSheet.create({
     color: '#fff',
     textAlign: 'center',
     letterSpacing: -0.8,
+    // Tombol back mengambang (48pt, di gutter kiri) numpuk sama baris pertama
+    // judul yang panjang (QA ISSUE-010). Kiri-kanan sama biar tetap di tengah.
+    paddingHorizontal: 36,
   },
   detailPremis: {
     fontFamily: FONT.semibold,
