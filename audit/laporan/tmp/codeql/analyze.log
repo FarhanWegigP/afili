@@ -1,0 +1,976 @@
+Running queries.
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+[1/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DoubleCompilation.qlx.
+[2/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DisablingSce.qlx.
+[3/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/IdentityReplacement.qlx.
+[4/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/InsecureUrlWhitelist.qlx.
+[5/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-830/FunctionalityFromUntrustedSource.qlx.
+[6/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-830/FunctionalityFromUntrustedDomain.qlx.
+[7/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-201/PostMessageStar.qlx.
+[8/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/CodeInjection.qlx.
+[9/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/UnsafeDynamicMethodAccess.qlx.
+[10/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/ImproperCodeSanitization.qlx.
+[11/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-209/StackTraceExposure.qlx.
+[12/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-200/PrivateFileExposure.qlx.
+[13/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-601/ClientSideUrlRedirect.qlx.
+[14/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-601/ServerSideUrlRedirect.qlx.
+[15/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-326/InsufficientKeySize.qlx.
+[16/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-178/CaseSensitiveMiddlewarePath.qlx.
+[17/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-327/BrokenCryptoAlgorithm.qlx.
+[18/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-327/BadRandomness.qlx.
+[19/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-916/InsufficientPasswordHash.qlx.
+[20/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-918/RequestForgery.qlx.
+[21/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-942/CorsPermissiveConfiguration.qlx.
+[22/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-598/SensitiveGetQuery.qlx.
+[23/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-614/ClearTextCookie.qlx.
+[24/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-073/TemplateObjectInjection.qlx.
+[25/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-089/SqlInjection.qlx.
+[26/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/UselessRegExpCharacterEscape.qlx.
+[27/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncompleteUrlSchemeCheck.qlx.
+[28/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncompleteHostnameRegExp.qlx.
+[29/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncorrectSuffixCheck.qlx.
+[30/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncompleteUrlSubstringSanitization.qlx.
+[31/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/OverlyLargeRange.qlx.
+[32/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-640/HostHeaderPoisoningInEmailGeneration.qlx.
+[33/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-400/DeepObjectResourceExhaustion.qlx.
+[34/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-834/LoopBoundInjection.qlx.
+[35/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-1427/SystemPromptInjection.qlx.
+[36/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-693/InsecureHelmet.qlx.
+[37/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-295/DisablingCertificateValidation.qlx.
+[38/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-347/MissingJWTKeyVerification.qlx.
+[39/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-770/MissingRateLimiting.qlx.
+[40/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-770/ResourceExhaustion.qlx.
+[41/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/IncompleteSanitization.qlx.
+[42/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-346/CorsMisconfigurationForCredentials.qlx.
+[43/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/BadTagFilter.qlx.
+[44/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/UnsafeHtmlExpansion.qlx.
+[45/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/DoubleEscaping.qlx.
+[46/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/IncompleteMultiCharacterSanitization.qlx.
+[47/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/IncompleteHtmlAttributeSanitization.qlx.
+[48/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-915/PrototypePollutingAssignment.qlx.
+[49/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-915/PrototypePollutingMergeCall.qlx.
+[50/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-915/PrototypePollutingFunction.qlx.
+[51/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-776/XmlBomb.qlx.
+[52/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-312/CleartextStorage.qlx.
+[53/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-312/BuildArtifactLeak.qlx.
+[54/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-312/CleartextLogging.qlx.
+[55/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-134/TaintedFormatString.qlx.
+[56/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-754/UnvalidatedDynamicMethodCall.qlx.
+[57/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-352/MissingCsrfMiddleware.qlx.
+[58/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-300/InsecureDependencyResolution.qlx.
+[59/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-338/InsecureRandomness.qlx.
+[60/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-502/UnsafeDeserialization.qlx.
+[61/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-730/ServerCrash.qlx.
+[62/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-730/RegExpInjection.qlx.
+[63/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-1004/ClientExposedCookie.qlx.
+[64/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-022/ZipSlip.qlx.
+[65/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-022/TaintedPath.qlx.
+[66/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-843/TypeConfusionThroughParameterTampering.qlx.
+[67/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/UselessUseOfCat.qlx.
+[68/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-611/Xxe.qlx.
+[69/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/CommandInjection.qlx.
+[70/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/UnsafeShellCommandConstruction.qlx.
+[71/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/ShellCommandInjectionFromEnvironment.qlx.
+[72/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/SecondOrderCommandInjection.qlx.
+[73/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-643/XpathInjection.qlx.
+[74/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-829/InsecureDownload.qlx.
+[75/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/ReflectedXss.qlx.
+[76/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/XssThroughDom.qlx.
+[77/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/UnsafeJQueryPlugin.qlx.
+[78/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/Xss.qlx.
+[79/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/ExceptionXss.qlx.
+[80/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/UnsafeHtmlConstruction.qlx.
+[81/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/StoredXss.qlx.
+[82/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Performance/ReDoS.qlx.
+[83/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Electron/AllowRunningInsecureContent.qlx.
+[84/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Electron/DisablingWebSecurity.qlx.
+[85/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Performance/PolynomialReDoS.qlx.
+[86/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/UnsafeCodeConstruction.qlx.
+[87/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-807/ConditionalBypass.qlx.
+[88/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-862/EmptyPasswordInConfigurationFile.qlx.
+[89/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-200/FileAccessToHttp.qlx.
+[90/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-1275/SameSiteNoneCookie.qlx.
+[91/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-367/FileSystemRace.qlx.
+[92/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-918/ClientSideRequestForgery.qlx.
+[93/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/MissingRegExpAnchor.qlx.
+[94/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-506/HardcodedDataInterpretedAsCode.qlx.
+[95/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/MissingOriginCheck.qlx.
+[96/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-400/RemotePropertyInjection.qlx.
+[97/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-117/LogInjection.qlx.
+[98/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-377/InsecureTemporaryFile.qlx.
+[99/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-384/SessionFixation.qlx.
+[100/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/IndirectCommandInjection.qlx.
+[101/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-912/HttpToFileAccess.qlx.
+[102/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Diagnostics/ExtractedFiles.qlx.
+[103/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Diagnostics/ExtractionErrors.qlx.
+[104/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Summary/LinesOfCode.qlx.
+[105/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/NodeJS/InvalidExport.qlx.
+[106/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Summary/LinesOfUserCode.qlx.
+[107/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/NodeJS/MissingExports.qlx.
+[108/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DuplicateDependency.qlx.
+[109/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/MissingExplicitInjection.qlx.
+[110/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DependencyMismatch.qlx.
+[111/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/IncompatibleService.qlx.
+[112/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/RepeatedInjection.qlx.
+[113/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/BackrefIntoNegativeLookahead.qlx.
+[114/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/UnmatchableDollar.qlx.
+[115/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/UseNgSrc.qlx.
+[116/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/EmptyCharacterClass.qlx.
+[117/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/BackrefBeforeGroup.qlx.
+[118/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/UnboundBackref.qlx.
+[119/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/UnmatchableCaret.qlx.
+[120/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/DuplicateCharacterInCharacterClass.qlx.
+[121/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/RegExpAlwaysMatches.qlx.
+[122/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ConditionalComments.qlx.
+[123/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Vue/ArrowMethodOnVueInstance.qlx.
+[124/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SpuriousArguments.qlx.
+[125/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/IllegalInvocation.qlx.
+[126/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/InvalidPrototype.qlx.
+[127/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/BadTypeof.qlx.
+[128/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ThisBeforeSuper.qlx.
+[129/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/WithStatement.qlx.
+[130/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/TemplateSyntaxInStringLiteral.qlx.
+[131/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/PropertyWriteOnPrimitive.qlx.
+[132/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/DeleteVar.qlx.
+[133/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SetterReturn.qlx.
+[134/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/LengthComparisonOffByOne.qlx.
+[135/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/UnusedIndexVariable.qlx.
+[136/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ExpressionClosures.qlx.
+[137/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SyntaxError.qlx.
+[138/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ForInComprehensionBlocks.qlx.
+[139/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SemicolonInsertion.qlx.
+[140/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/StrictModeCallStackIntrospection.qlx.
+[141/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/NonLinearPattern.qlx.
+[142/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/InconsistentNew.qlx.
+[143/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/YieldInNonGenerator.qlx.
+[144/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/ArgumentsRedefined.ql.
+[145/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DefaultArgumentReferencesNestedFunction.ql.
+[146/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UniqueParameterNames.qlx.
+[147/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UnreachableMethodOverloads.qlx.
+[148/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DuplicateVarDecl.ql.
+[149/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/ConflictingFunctions.ql.
+[150/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/IneffectiveParameterType.ql.
+[151/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/AssignmentToConst.ql.
+[152/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DeclBeforeUse.qlx.
+[153/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/SuspiciousMethodNameDeclaration.ql.
+[154/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UniquePropertyNames.qlx.
+[155/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/MixedStaticInstanceThisAccess.qlx.
+[156/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DeadStoreOfLocal.qlx.
+[157/245] No need to rerun /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/ClobberingVarInit.ql.
+[158/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/TemporalDeadZone.qlx.
+[159/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/MissingVarDecl.qlx.
+[160/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/MissingThisQualifier.qlx.
+[161/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DeadStoreOfProperty.qlx.
+[162/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UnusedVariable.qlx.
+[163/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/LabelInCase.qlx.
+[164/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/InconsistentLoopOrientation.qlx.
+[165/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UnreachableStatement.qlx.
+[166/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/IgnoreArrayResult.qlx.
+[167/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UselessComparisonTest.qlx.
+[168/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/DanglingElse.qlx.
+[169/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UselessConditional.qlx.
+[170/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/ReturnAssignsLocal.qlx.
+[171/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/LoopIterationSkippedDueToShifting.qlx.
+[172/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/MisleadingIndentationAfterControlStmt.qlx.
+[173/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UseOfReturnlessFunction.qlx.
+[174/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/SuspiciousUnusedLoopIterationVariable.qlx.
+[175/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/WhitespaceContradictsPrecedence.qlx.
+[176/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MissingSpaceInAppend.qlx.
+[177/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ImplicitOperandConversion.qlx.
+[178/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ShiftOutOfRange.qlx.
+[179/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MissingDotLengthInComparison.qlx.
+[180/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/RedundantExpression.qlx.
+[181/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnboundEventHandlerReceiver.qlx.
+[182/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ComparisonWithNaN.qlx.
+[183/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnclearOperatorPrecedence.qlx.
+[184/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/DuplicateProperty.qlx.
+[185/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnknownDirective.qlx.
+[186/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnneededDefensiveProgramming.qlx.
+[187/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/DuplicateSwitchCase.qlx.
+[188/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/StringInsteadOfRegex.qlx.
+[189/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/DuplicateCondition.qlx.
+[190/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/SelfAssignment.qlx.
+[191/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MisspelledVariableName.qlx.
+[192/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ExprHasNoEffect.qlx.
+[193/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/SuspiciousInvocation.qlx.
+[194/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MissingAwait.qlx.
+[195/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/HeterogeneousComparison.qlx.
+[196/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/SuspiciousPropAccess.qlx.
+[197/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/DOM/PseudoEval.qlx.
+[198/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/DOM/MalformedIdAttribute.qlx.
+[199/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/UnsupportedStateUpdateInLifecycleMethod.qlx.
+[200/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/DOM/DuplicateAttributes.qlx.
+[201/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/DirectStateMutation.qlx.
+[202/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/UnusedOrUndefinedStateProperty.qlx.
+[203/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/InconsistentStateUpdate.qlx.
+[204/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-918/SsrfIpv6TransitionIncompleteGuard.qlx.
+[205/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-094/CodeInjection.qlx.
+[206/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-020/UntrustedDataToExternalAPI.qlx.
+[207/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-770/ResourceExhaustion.qlx.
+[208/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-089/SqlInjection.qlx.
+[209/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-346/CorsMisconfigurationForCredentials.qlx.
+[210/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-915/PrototypePollutingAssignment.qlx.
+[211/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-776/XmlBomb.qlx.
+[212/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-134/TaintedFormatString.qlx.
+[213/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-502/UnsafeDeserialization.qlx.
+[214/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-730/RegExpInjection.qlx.
+[215/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-611/Xxe.qlx.
+[216/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-078/CommandInjection.qlx.
+[217/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-643/XpathInjection.qlx.
+[218/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-079/Xss.qlx.
+[219/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-807/ConditionalBypass.qlx.
+[220/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-522-DecompressionBombs/DecompressionBombs.qlx.
+[221/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-400/RemotePropertyInjection.qlx.
+[222/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-117/LogInjection.qlx.
+[223/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-918/SSRF.qlx.
+[224/245] Loaded /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-340/TokenBuiltFromUUID.qlx.
+[225/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-328/WeakHashingAlgorithm.qlx.
+[226/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-829/UnpinnedActionsTag.qlx.
+[227/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-079/XSSReact.qlx.
+[228/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-329/InsecureIV.qlx.
+[229/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/debugging/Sources.qlx.
+[230/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/debugging/Sinks.qlx.
+[231/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-094/CodeInjectionAudit.qlx.
+[232/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-094/BrowserExtensionCodeInjection.qlx.
+[233/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-918/BrowserRequestForgery.qlx.
+[234/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/browserAPI/BrowserInjectionFieldQuery.qlx.
+[235/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-089/SqlInjectionAudit.qlx.
+[236/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-020/BrowserMessageNoVerify.qlx.
+[237/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-676/UseOfEval.qlx.
+[238/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/templates/ForwardDataFlow.qlx.
+[239/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/templates/BackwardsDataFlow.qlx.
+[240/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-502/UnsafeDeserializationAudit.qlx.
+[241/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-611/XXEAudit.qlx.
+[242/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-078/CommandInjectionAudit.qlx.
+[243/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/browserAPI/BrowserInjectionObjectQuery.qlx.
+[244/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-079/XSSAudit.qlx.
+[245/245] Loaded /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/CVEs/CVE-2022-23631.qlx.
+Starting evaluation of codeql/javascript-queries/AngularJS/DependencyMismatch.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/DisablingSce.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/DoubleCompilation.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/DuplicateDependency.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/IncompatibleService.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/InsecureUrlWhitelist.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/MissingExplicitInjection.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/RepeatedInjection.ql.
+Starting evaluation of codeql/javascript-queries/AngularJS/UseNgSrc.ql.
+Starting evaluation of codeql/javascript-queries/DOM/DuplicateAttributes.ql.
+Starting evaluation of codeql/javascript-queries/DOM/MalformedIdAttribute.ql.
+Starting evaluation of codeql/javascript-queries/DOM/PseudoEval.ql.
+Starting evaluation of codeql/javascript-queries/Declarations/DeadStoreOfLocal.ql.
+Starting evaluation of codeql/javascript-queries/Declarations/DeadStoreOfProperty.ql.
+Starting evaluation of codeql/javascript-queries/Declarations/DeclBeforeUse.ql.
+[1/237 eval 6s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/DependencyMismatch.bqrs.
+[2/237 eval 6s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/DisablingSce.bqrs.
+[3/237 eval 6s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/DoubleCompilation.bqrs.
+[4/237 eval 1.5s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/DuplicateDependency.bqrs.
+[5/237 eval 1.5s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/IncompatibleService.bqrs.
+[6/237 eval 1.5s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/InsecureUrlWhitelist.bqrs.
+[7/237 eval 1.5s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/MissingExplicitInjection.bqrs.
+[8/237 eval 1.5s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/RepeatedInjection.bqrs.
+[9/237 eval 1.5s] Evaluation done; writing results to codeql/javascript-queries/AngularJS/UseNgSrc.bqrs.
+[10/237 eval 1.4s] Evaluation done; writing results to codeql/javascript-queries/DOM/DuplicateAttributes.bqrs.
+[11/237 eval 1.4s] Evaluation done; writing results to codeql/javascript-queries/DOM/MalformedIdAttribute.bqrs.
+[12/237 eval 1.4s] Evaluation done; writing results to codeql/javascript-queries/DOM/PseudoEval.bqrs.
+[13/237 eval 1.4s] Evaluation done; writing results to codeql/javascript-queries/Declarations/DeadStoreOfLocal.bqrs.
+[14/237 eval 1.3s] Evaluation done; writing results to codeql/javascript-queries/Declarations/DeadStoreOfProperty.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/MissingThisQualifier.ql.
+[15/237 eval 10ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/MissingThisQualifier.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/MissingVarDecl.ql.
+[16/237 eval 313ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/DeclBeforeUse.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/MixedStaticInstanceThisAccess.ql.
+Starting evaluation of codeql/javascript-queries/Declarations/TemporalDeadZone.ql.
+[17/237 eval 23ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/MixedStaticInstanceThisAccess.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/UniqueParameterNames.ql.
+[18/237 eval 39ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/MissingVarDecl.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/UniquePropertyNames.ql.
+[19/237 eval 71ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/UniqueParameterNames.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/UnreachableMethodOverloads.ql.
+[20/237 eval 66ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/UniquePropertyNames.bqrs.
+[21/237 eval 96ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/TemporalDeadZone.bqrs.
+Starting evaluation of codeql/javascript-queries/Declarations/UnusedVariable.ql.
+[22/237 eval 55ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/UnreachableMethodOverloads.bqrs.
+Starting evaluation of codeql/javascript-queries/Diagnostics/ExtractedFiles.ql.
+Starting evaluation of codeql/javascript-queries/Diagnostics/ExtractionErrors.ql.
+Starting evaluation of codeql/javascript-queries/Electron/AllowRunningInsecureContent.ql.
+[23/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/Diagnostics/ExtractedFiles.bqrs.
+[24/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/Diagnostics/ExtractionErrors.bqrs.
+[25/237 eval 19ms] Evaluation done; writing results to codeql/javascript-queries/Electron/AllowRunningInsecureContent.bqrs.
+Starting evaluation of codeql/javascript-queries/Electron/DisablingWebSecurity.ql.
+[26/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/Electron/DisablingWebSecurity.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/ComparisonWithNaN.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/DuplicateCondition.ql.
+[27/237 eval 6ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/ComparisonWithNaN.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/DuplicateProperty.ql.
+[28/237 eval 152ms] Evaluation done; writing results to codeql/javascript-queries/Declarations/UnusedVariable.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/DuplicateSwitchCase.ql.
+[29/237 eval 1ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/DuplicateProperty.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/ExprHasNoEffect.ql.
+[30/237 eval 192ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/DuplicateCondition.bqrs.
+[31/237 eval 119ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/DuplicateSwitchCase.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/HeterogeneousComparison.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/ImplicitOperandConversion.ql.
+[32/237 eval 173ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/ExprHasNoEffect.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/MissingAwait.ql.
+[33/237 eval 211ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/ImplicitOperandConversion.bqrs.
+[34/237 eval 284ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/HeterogeneousComparison.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/MissingDotLengthInComparison.ql.
+[35/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/MissingDotLengthInComparison.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/MissingSpaceInAppend.ql.
+[36/237 eval 61ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/MissingAwait.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/MisspelledVariableName.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/RedundantExpression.ql.
+[37/237 eval 13ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/MissingSpaceInAppend.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/SelfAssignment.ql.
+[38/237 eval 38ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/RedundantExpression.bqrs.
+[39/237 eval 14ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/SelfAssignment.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/ShiftOutOfRange.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/StringInsteadOfRegex.ql.
+[40/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/ShiftOutOfRange.bqrs.
+[41/237 eval 243ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/MisspelledVariableName.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/SuspiciousInvocation.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/SuspiciousPropAccess.ql.
+[42/237 eval 19ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/SuspiciousInvocation.bqrs.
+[43/237 eval 31ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/StringInsteadOfRegex.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/UnboundEventHandlerReceiver.ql.
+[44/237 eval 49ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/SuspiciousPropAccess.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/UnclearOperatorPrecedence.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/UnknownDirective.ql.
+[45/237 eval 35ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/UnclearOperatorPrecedence.bqrs.
+[46/237 eval 1ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/UnknownDirective.bqrs.
+Starting evaluation of codeql/javascript-queries/Expressions/UnneededDefensiveProgramming.ql.
+Starting evaluation of codeql/javascript-queries/Expressions/WhitespaceContradictsPrecedence.ql.
+[47/237 eval 90ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/UnboundEventHandlerReceiver.bqrs.
+[48/237 eval 98ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/UnneededDefensiveProgramming.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/BadTypeof.ql.
+[49/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/BadTypeof.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/ConditionalComments.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/DeleteVar.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/ExpressionClosures.ql.
+[50/237 eval 107ms] Evaluation done; writing results to codeql/javascript-queries/Expressions/WhitespaceContradictsPrecedence.bqrs.
+[51/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/ConditionalComments.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/ForInComprehensionBlocks.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/IllegalInvocation.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/InconsistentNew.ql.
+[52/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/ExpressionClosures.bqrs.
+[53/237 eval 12ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/DeleteVar.bqrs.
+[54/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/ForInComprehensionBlocks.bqrs.
+[55/237 eval 6ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/IllegalInvocation.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/InvalidPrototype.ql.
+[56/237 eval 54ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/InvalidPrototype.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/LengthComparisonOffByOne.ql.
+[57/237 eval 63ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/InconsistentNew.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/NonLinearPattern.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/PropertyWriteOnPrimitive.ql.
+[58/237 eval 5ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/NonLinearPattern.bqrs.
+[59/237 eval 26ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/LengthComparisonOffByOne.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/SemicolonInsertion.ql.
+[60/237 eval 91ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/SemicolonInsertion.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/SetterReturn.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/SpuriousArguments.ql.
+[61/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/SetterReturn.bqrs.
+[62/237 eval 126ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/PropertyWriteOnPrimitive.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/StrictModeCallStackIntrospection.ql.
+[63/237 eval 49ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/SpuriousArguments.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/SyntaxError.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/TemplateSyntaxInStringLiteral.ql.
+[64/237 eval 43ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/StrictModeCallStackIntrospection.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/ThisBeforeSuper.ql.
+[65/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/SyntaxError.bqrs.
+[66/237 eval 12ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/TemplateSyntaxInStringLiteral.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/UnusedIndexVariable.ql.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/WithStatement.ql.
+[67/237 eval 19ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/ThisBeforeSuper.bqrs.
+[68/237 eval 1ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/WithStatement.bqrs.
+Starting evaluation of codeql/javascript-queries/LanguageFeatures/YieldInNonGenerator.ql.
+Starting evaluation of codeql/javascript-queries/NodeJS/InvalidExport.ql.
+[69/237 eval 1ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/YieldInNonGenerator.bqrs.
+Starting evaluation of codeql/javascript-queries/NodeJS/MissingExports.ql.
+[70/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/LanguageFeatures/UnusedIndexVariable.bqrs.
+[71/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/NodeJS/InvalidExport.bqrs.
+Starting evaluation of codeql/javascript-queries/Performance/PolynomialReDoS.ql.
+[72/237 eval 306ms] Evaluation done; writing results to codeql/javascript-queries/NodeJS/MissingExports.bqrs.
+Starting evaluation of codeql/javascript-queries/Performance/ReDoS.ql.
+Starting evaluation of codeql/javascript-queries/React/DirectStateMutation.ql.
+[73/237 eval 28ms] Evaluation done; writing results to codeql/javascript-queries/Performance/ReDoS.bqrs.
+[74/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/React/DirectStateMutation.bqrs.
+Starting evaluation of codeql/javascript-queries/React/InconsistentStateUpdate.ql.
+Starting evaluation of codeql/javascript-queries/React/UnsupportedStateUpdateInLifecycleMethod.ql.
+[75/237 eval 22ms] Evaluation done; writing results to codeql/javascript-queries/React/InconsistentStateUpdate.bqrs.
+[76/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/React/UnsupportedStateUpdateInLifecycleMethod.bqrs.
+Starting evaluation of codeql/javascript-queries/React/UnusedOrUndefinedStateProperty.ql.
+Starting evaluation of codeql/javascript-queries/RegExp/BackrefBeforeGroup.ql.
+[77/237 eval 21ms] Evaluation done; writing results to codeql/javascript-queries/React/UnusedOrUndefinedStateProperty.bqrs.
+Starting evaluation of codeql/javascript-queries/RegExp/BackrefIntoNegativeLookahead.ql.
+Starting evaluation of codeql/javascript-queries/RegExp/DuplicateCharacterInCharacterClass.ql.
+Starting evaluation of codeql/javascript-queries/RegExp/EmptyCharacterClass.ql.
+Starting evaluation of codeql/javascript-queries/RegExp/IdentityReplacement.ql.
+[78/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/BackrefBeforeGroup.bqrs.
+[79/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/BackrefIntoNegativeLookahead.bqrs.
+[80/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/DuplicateCharacterInCharacterClass.bqrs.
+[81/237 eval 1ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/EmptyCharacterClass.bqrs.
+[82/237 eval 27ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/IdentityReplacement.bqrs.
+Starting evaluation of codeql/javascript-queries/RegExp/RegExpAlwaysMatches.ql.
+[83/237 eval 10ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/RegExpAlwaysMatches.bqrs.
+Starting evaluation of codeql/javascript-queries/RegExp/UnboundBackref.ql.
+[84/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/UnboundBackref.bqrs.
+Starting evaluation of codeql/javascript-queries/RegExp/UnmatchableCaret.ql.
+Starting evaluation of codeql/javascript-queries/RegExp/UnmatchableDollar.ql.
+[85/237 eval 5ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/UnmatchableCaret.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/IncompleteHostnameRegExp.ql.
+[86/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/RegExp/UnmatchableDollar.bqrs.
+[87/237 eval 37ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/IncompleteHostnameRegExp.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/IncompleteUrlSchemeCheck.ql.
+[88/237 eval 989ms] Evaluation done; writing results to codeql/javascript-queries/Performance/PolynomialReDoS.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/IncompleteUrlSubstringSanitization.ql.
+[89/237 eval 42ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/IncompleteUrlSchemeCheck.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/IncorrectSuffixCheck.ql.
+[90/237 eval 20ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/IncompleteUrlSubstringSanitization.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/MissingOriginCheck.ql.
+[91/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/MissingOriginCheck.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/MissingRegExpAnchor.ql.
+[92/237 eval 19ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/IncorrectSuffixCheck.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/OverlyLargeRange.ql.
+[93/237 eval 23ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/MissingRegExpAnchor.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-020/UselessRegExpCharacterEscape.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-022/TaintedPath.ql.
+[94/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/OverlyLargeRange.bqrs.
+[95/237 eval 75ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-020/UselessRegExpCharacterEscape.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-022/ZipSlip.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-073/TemplateObjectInjection.ql.
+[96/237 eval 69ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-022/ZipSlip.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-078/CommandInjection.ql.
+[97/237 eval 21ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-073/TemplateObjectInjection.bqrs.
+[98/237 eval 885ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-078/CommandInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-078/IndirectCommandInjection.ql.
+[99/237 eval 1.1s] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-022/TaintedPath.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-078/SecondOrderCommandInjection.ql.
+[100/237 eval 32ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-078/IndirectCommandInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-078/ShellCommandInjectionFromEnvironment.ql.
+[101/237 eval 54ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-078/SecondOrderCommandInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-078/UnsafeShellCommandConstruction.ql.
+[102/237 eval 5ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-078/UnsafeShellCommandConstruction.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-078/UselessUseOfCat.ql.
+[103/237 eval 45ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-078/ShellCommandInjectionFromEnvironment.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/ExceptionXss.ql.
+[104/237 eval 19ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-078/UselessUseOfCat.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/ReflectedXss.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/StoredXss.ql.
+[105/237 eval 378ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/ExceptionXss.bqrs.
+[106/237 eval 321ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/StoredXss.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/UnsafeHtmlConstruction.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/UnsafeJQueryPlugin.ql.
+[107/237 eval 59ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/UnsafeHtmlConstruction.bqrs.
+[108/237 eval 30ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/UnsafeJQueryPlugin.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/Xss.ql.
+[109/237 eval 205ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/Xss.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-079/XssThroughDom.ql.
+[110/237 eval 892ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/ReflectedXss.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-089/SqlInjection.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-094/CodeInjection.ql.
+[111/237 eval 95ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-089/SqlInjection.bqrs.
+[112/237 eval 237ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-079/XssThroughDom.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-094/ImproperCodeSanitization.ql.
+[113/237 eval 28ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-094/ImproperCodeSanitization.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-094/UnsafeCodeConstruction.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-094/UnsafeDynamicMethodAccess.ql.
+[114/237 eval 5ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-094/UnsafeCodeConstruction.bqrs.
+[115/237 eval 181ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-094/CodeInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-1004/ClientExposedCookie.ql.
+[116/237 eval 165ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-094/UnsafeDynamicMethodAccess.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-116/BadTagFilter.ql.
+[117/237 eval 52ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-116/BadTagFilter.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-116/DoubleEscaping.ql.
+[118/237 eval 399ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-1004/ClientExposedCookie.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-116/IncompleteHtmlAttributeSanitization.ql.
+[119/237 eval 22ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-116/DoubleEscaping.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-116/IncompleteMultiCharacterSanitization.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-116/IncompleteSanitization.ql.
+[120/237 eval 28ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-116/IncompleteMultiCharacterSanitization.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-116/UnsafeHtmlExpansion.ql.
+[121/237 eval 47ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-116/IncompleteHtmlAttributeSanitization.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-117/LogInjection.ql.
+[122/237 eval 10ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-116/IncompleteSanitization.bqrs.
+[123/237 eval 15ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-116/UnsafeHtmlExpansion.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-1275/SameSiteNoneCookie.ql.
+[124/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-1275/SameSiteNoneCookie.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-134/TaintedFormatString.ql.
+[125/237 eval 637ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-134/TaintedFormatString.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-1427/SystemPromptInjection.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-178/CaseSensitiveMiddlewarePath.ql.
+[126/237 eval 660ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-117/LogInjection.bqrs.
+[127/237 eval 13ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-178/CaseSensitiveMiddlewarePath.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-200/FileAccessToHttp.ql.
+[128/237 eval 27ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-1427/SystemPromptInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-200/PrivateFileExposure.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-201/PostMessageStar.ql.
+[129/237 eval 59ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-200/PrivateFileExposure.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-209/StackTraceExposure.ql.
+[130/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-201/PostMessageStar.bqrs.
+[131/237 eval 86ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-200/FileAccessToHttp.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-295/DisablingCertificateValidation.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-300/InsecureDependencyResolution.ql.
+[132/237 eval 13ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-295/DisablingCertificateValidation.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-312/BuildArtifactLeak.ql.
+[133/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-300/InsecureDependencyResolution.bqrs.
+[134/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-312/BuildArtifactLeak.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-312/CleartextLogging.ql.
+[135/237 eval 148ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-209/StackTraceExposure.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-312/CleartextStorage.ql.
+[136/237 eval 96ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-312/CleartextStorage.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-326/InsufficientKeySize.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-327/BadRandomness.ql.
+[137/237 eval 27ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-326/InsufficientKeySize.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-327/BrokenCryptoAlgorithm.ql.
+[138/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-327/BadRandomness.bqrs.
+[139/237 eval 32ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-327/BrokenCryptoAlgorithm.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-338/InsecureRandomness.ql.
+[140/237 eval 435ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-312/CleartextLogging.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-346/CorsMisconfigurationForCredentials.ql.
+[141/237 eval 23ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-346/CorsMisconfigurationForCredentials.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-347/MissingJWTKeyVerification.ql.
+[142/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-347/MissingJWTKeyVerification.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-352/MissingCsrfMiddleware.ql.
+[143/237 eval 6ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-352/MissingCsrfMiddleware.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-367/FileSystemRace.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-377/InsecureTemporaryFile.ql.
+[144/237 eval 112ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-367/FileSystemRace.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-384/SessionFixation.ql.
+[145/237 eval 14ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-377/InsecureTemporaryFile.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-400/DeepObjectResourceExhaustion.ql.
+[146/237 eval 14ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-384/SessionFixation.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-400/RemotePropertyInjection.ql.
+[147/237 eval 16ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-400/DeepObjectResourceExhaustion.bqrs.
+[148/237 eval 304ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-338/InsecureRandomness.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-502/UnsafeDeserialization.ql.
+[149/237 eval 19ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-502/UnsafeDeserialization.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-506/HardcodedDataInterpretedAsCode.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-598/SensitiveGetQuery.ql.
+[150/237 eval 49ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-506/HardcodedDataInterpretedAsCode.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-601/ClientSideUrlRedirect.ql.
+[151/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-598/SensitiveGetQuery.bqrs.
+[152/237 eval 355ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-601/ClientSideUrlRedirect.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-601/ServerSideUrlRedirect.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-611/Xxe.ql.
+[153/237 eval 33ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-601/ServerSideUrlRedirect.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-614/ClearTextCookie.ql.
+[154/237 eval 24ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-611/Xxe.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-640/HostHeaderPoisoningInEmailGeneration.ql.
+[155/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-614/ClearTextCookie.bqrs.
+[156/237 eval 15ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-640/HostHeaderPoisoningInEmailGeneration.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-643/XpathInjection.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-693/InsecureHelmet.ql.
+[157/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-643/XpathInjection.bqrs.
+[158/237 eval 8ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-693/InsecureHelmet.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-730/RegExpInjection.ql.
+[159/237 eval 565ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-400/RemotePropertyInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-730/ServerCrash.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-754/UnvalidatedDynamicMethodCall.ql.
+[160/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-730/ServerCrash.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-770/MissingRateLimiting.ql.
+[161/237 eval 94ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-730/RegExpInjection.bqrs.
+[162/237 eval 10ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-770/MissingRateLimiting.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-770/ResourceExhaustion.ql.
+[163/237 eval 254ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-754/UnvalidatedDynamicMethodCall.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-776/XmlBomb.ql.
+[164/237 eval 9ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-776/XmlBomb.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-807/ConditionalBypass.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-829/InsecureDownload.ql.
+[165/237 eval 246ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-807/ConditionalBypass.bqrs.
+[166/237 eval 475ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-770/ResourceExhaustion.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-830/FunctionalityFromUntrustedDomain.ql.
+[167/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-830/FunctionalityFromUntrustedDomain.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-830/FunctionalityFromUntrustedSource.ql.
+[168/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-830/FunctionalityFromUntrustedSource.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-834/LoopBoundInjection.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-843/TypeConfusionThroughParameterTampering.ql.
+[169/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-834/LoopBoundInjection.bqrs.
+[170/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-843/TypeConfusionThroughParameterTampering.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-862/EmptyPasswordInConfigurationFile.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-912/HttpToFileAccess.ql.
+[171/237 eval 126ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-829/InsecureDownload.bqrs.
+[172/237 eval 613ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-862/EmptyPasswordInConfigurationFile.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-915/PrototypePollutingAssignment.ql.
+[173/237 eval 590ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-912/HttpToFileAccess.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-915/PrototypePollutingFunction.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-915/PrototypePollutingMergeCall.ql.
+[174/237 eval 47ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-915/PrototypePollutingFunction.bqrs.
+[175/237 eval 113ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-915/PrototypePollutingAssignment.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-916/InsufficientPasswordHash.ql.
+[176/237 eval 12ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-916/InsufficientPasswordHash.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-918/ClientSideRequestForgery.ql.
+[177/237 eval 148ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-915/PrototypePollutingMergeCall.bqrs.
+Starting evaluation of codeql/javascript-queries/Security/CWE-918/RequestForgery.ql.
+Starting evaluation of codeql/javascript-queries/Security/CWE-942/CorsPermissiveConfiguration.ql.
+[178/237 eval 4ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-942/CorsPermissiveConfiguration.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/DanglingElse.ql.
+[179/237 eval 83ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-918/ClientSideRequestForgery.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/IgnoreArrayResult.ql.
+[180/237 eval 208ms] Evaluation done; writing results to codeql/javascript-queries/Statements/DanglingElse.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/InconsistentLoopOrientation.ql.
+[181/237 eval 20ms] Evaluation done; writing results to codeql/javascript-queries/Statements/IgnoreArrayResult.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/LabelInCase.ql.
+Starting evaluation of codeql/javascript-queries/Statements/LoopIterationSkippedDueToShifting.ql.
+[182/237 eval 8ms] Evaluation done; writing results to codeql/javascript-queries/Statements/InconsistentLoopOrientation.bqrs.
+[183/237 eval 2ms] Evaluation done; writing results to codeql/javascript-queries/Statements/LabelInCase.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/MisleadingIndentationAfterControlStmt.ql.
+[184/237 eval 6ms] Evaluation done; writing results to codeql/javascript-queries/Statements/LoopIterationSkippedDueToShifting.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/ReturnAssignsLocal.ql.
+[185/237 eval 153ms] Evaluation done; writing results to codeql/javascript-queries/Statements/MisleadingIndentationAfterControlStmt.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/SuspiciousUnusedLoopIterationVariable.ql.
+[186/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Statements/ReturnAssignsLocal.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/UnreachableStatement.ql.
+[187/237 eval 95ms] Evaluation done; writing results to codeql/javascript-queries/Statements/SuspiciousUnusedLoopIterationVariable.bqrs.
+[188/237 eval 631ms] Evaluation done; writing results to codeql/javascript-queries/Security/CWE-918/RequestForgery.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/UseOfReturnlessFunction.ql.
+[189/237 eval 123ms] Evaluation done; writing results to codeql/javascript-queries/Statements/UnreachableStatement.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/UselessComparisonTest.ql.
+[190/237 eval 37ms] Evaluation done; writing results to codeql/javascript-queries/Statements/UseOfReturnlessFunction.bqrs.
+Starting evaluation of codeql/javascript-queries/Statements/UselessConditional.ql.
+Starting evaluation of codeql/javascript-queries/Summary/LinesOfCode.ql.
+[191/237 eval 108ms] Evaluation done; writing results to codeql/javascript-queries/Statements/UselessConditional.bqrs.
+Starting evaluation of codeql/javascript-queries/Summary/LinesOfUserCode.ql.
+[192/237 eval 3ms] Evaluation done; writing results to codeql/javascript-queries/Summary/LinesOfCode.bqrs.
+[193/237 eval 126ms] Evaluation done; writing results to codeql/javascript-queries/Statements/UselessComparisonTest.bqrs.
+Starting evaluation of codeql/javascript-queries/Vue/ArrowMethodOnVueInstance.ql.
+Starting evaluation of codeql/javascript-queries/experimental/Security/CWE-340/TokenBuiltFromUUID.ql.
+[194/237 eval 93ms] Evaluation done; writing results to codeql/javascript-queries/Summary/LinesOfUserCode.bqrs.
+[195/237 eval 7ms] Evaluation done; writing results to codeql/javascript-queries/Vue/ArrowMethodOnVueInstance.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/Security/CWE-522-DecompressionBombs/DecompressionBombs.ql.
+[196/237 eval 25ms] Evaluation done; writing results to codeql/javascript-queries/experimental/Security/CWE-340/TokenBuiltFromUUID.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/Security/CWE-918/SSRF.ql.
+[197/237 eval 42ms] Evaluation done; writing results to codeql/javascript-queries/experimental/Security/CWE-522-DecompressionBombs/DecompressionBombs.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/Security/CWE-918/SsrfIpv6TransitionIncompleteGuard.ql.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-020/UntrustedDataToExternalAPI.ql.
+[198/237 eval 997ms] Evaluation done; writing results to codeql/javascript-queries/experimental/Security/CWE-918/SSRF.bqrs.
+[199/237 eval 977ms] Evaluation done; writing results to codeql/javascript-queries/experimental/Security/CWE-918/SsrfIpv6TransitionIncompleteGuard.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-078/CommandInjection.ql.
+[200/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-078/CommandInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-079/Xss.ql.
+[201/237 eval 94ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-079/Xss.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-089/SqlInjection.ql.
+[202/237 eval 5ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-089/SqlInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-094/CodeInjection.ql.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-117/LogInjection.ql.
+[203/237 eval 250ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-094/CodeInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-134/TaintedFormatString.ql.
+[204/237 eval 886ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-020/UntrustedDataToExternalAPI.bqrs.
+[205/237 eval 197ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-134/TaintedFormatString.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-346/CorsMisconfigurationForCredentials.ql.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-400/RemotePropertyInjection.ql.
+[206/237 eval 11ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-346/CorsMisconfigurationForCredentials.bqrs.
+[207/237 eval 609ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-117/LogInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-502/UnsafeDeserialization.ql.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-611/Xxe.ql.
+[208/237 eval 159ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-502/UnsafeDeserialization.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-643/XpathInjection.ql.
+[209/237 eval 146ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-611/Xxe.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-730/RegExpInjection.ql.
+[210/237 eval 12ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-643/XpathInjection.bqrs.
+[211/237 eval 73ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-730/RegExpInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-770/ResourceExhaustion.ql.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-776/XmlBomb.ql.
+[212/237 eval 436ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-400/RemotePropertyInjection.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-807/ConditionalBypass.ql.
+[213/237 eval 9ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-776/XmlBomb.bqrs.
+Starting evaluation of codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-915/PrototypePollutingAssignment.ql.
+[214/237 eval 104ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-807/ConditionalBypass.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/CVEs/CVE-2022-23631.ql.
+[215/237 eval 184ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-770/ResourceExhaustion.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-020/BrowserMessageNoVerify.ql.
+[216/237 eval 48ms] Evaluation done; writing results to codeql/javascript-queries/experimental/heuristics/ql/src/Security/CWE-915/PrototypePollutingAssignment.bqrs.
+[217/237 eval 3ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-020/BrowserMessageNoVerify.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-078/CommandInjectionAudit.ql.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-079/XSSAudit.ql.
+[218/237 eval 4ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-078/CommandInjectionAudit.bqrs.
+[219/237 eval 5ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-079/XSSAudit.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-089/SqlInjectionAudit.ql.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-094/BrowserExtensionCodeInjection.ql.
+[220/237 eval 8ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-089/SqlInjectionAudit.bqrs.
+[221/237 eval 228ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/CVEs/CVE-2022-23631.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-094/CodeInjectionAudit.ql.
+[222/237 eval 67ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-094/BrowserExtensionCodeInjection.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-502/UnsafeDeserializationAudit.ql.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-611/XXEAudit.ql.
+[223/237 eval 2ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-502/UnsafeDeserializationAudit.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-676/UseOfEval.ql.
+[224/237 eval 4ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-611/XXEAudit.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/CWE-918/BrowserRequestForgery.ql.
+[225/237 eval 142ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-094/CodeInjectionAudit.bqrs.
+[226/237 eval 13ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-676/UseOfEval.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/browserAPI/BrowserInjectionFieldQuery.ql.
+[227/237 eval 11ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/CWE-918/BrowserRequestForgery.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/browserAPI/BrowserInjectionObjectQuery.ql.
+[228/237 eval 15ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/browserAPI/BrowserInjectionFieldQuery.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/templates/BackwardsDataFlow.ql.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/audit/templates/ForwardDataFlow.ql.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/debugging/Sinks.ql.
+[229/237 eval 2ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/templates/BackwardsDataFlow.bqrs.
+[230/237 eval 1ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/templates/ForwardDataFlow.bqrs.
+[231/237 eval 25ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/audit/browserAPI/BrowserInjectionObjectQuery.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/debugging/Sources.ql.
+[232/237 eval 5ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/debugging/Sources.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/security/CWE-079/XSSReact.ql.
+[233/237 eval 34ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/debugging/Sinks.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/security/CWE-328/WeakHashingAlgorithm.ql.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/security/CWE-329/InsecureIV.ql.
+[234/237 eval 7ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/security/CWE-328/WeakHashingAlgorithm.bqrs.
+[235/237 eval 7ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/security/CWE-329/InsecureIV.bqrs.
+Starting evaluation of githubsecuritylab/codeql-javascript-queries/security/CWE-829/UnpinnedActionsTag.ql.
+[236/237 eval 5ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/security/CWE-829/UnpinnedActionsTag.bqrs.
+[237/237 eval 638ms] Evaluation done; writing results to githubsecuritylab/codeql-javascript-queries/security/CWE-079/XSSReact.bqrs.
+Shutting down query evaluator.
+Interpreting results.
+Resolving extensions
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DisablingSce.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DoubleCompilation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/InsecureUrlWhitelist.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/IdentityReplacement.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-201/PostMessageStar.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-830/FunctionalityFromUntrustedSource.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-830/FunctionalityFromUntrustedDomain.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/CodeInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/UnsafeDynamicMethodAccess.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/ImproperCodeSanitization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-209/StackTraceExposure.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-200/PrivateFileExposure.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-601/ClientSideUrlRedirect.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-601/ServerSideUrlRedirect.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-326/InsufficientKeySize.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-178/CaseSensitiveMiddlewarePath.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-327/BrokenCryptoAlgorithm.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-327/BadRandomness.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-916/InsufficientPasswordHash.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-918/RequestForgery.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-942/CorsPermissiveConfiguration.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-598/SensitiveGetQuery.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-614/ClearTextCookie.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-089/SqlInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-073/TemplateObjectInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncompleteUrlSchemeCheck.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/UselessRegExpCharacterEscape.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncompleteHostnameRegExp.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncorrectSuffixCheck.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/IncompleteUrlSubstringSanitization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/OverlyLargeRange.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-640/HostHeaderPoisoningInEmailGeneration.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-400/DeepObjectResourceExhaustion.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-834/LoopBoundInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-1427/SystemPromptInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-295/DisablingCertificateValidation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-693/InsecureHelmet.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-347/MissingJWTKeyVerification.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-770/ResourceExhaustion.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-770/MissingRateLimiting.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-346/CorsMisconfigurationForCredentials.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/IncompleteSanitization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/BadTagFilter.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/UnsafeHtmlExpansion.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/IncompleteMultiCharacterSanitization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/DoubleEscaping.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-116/IncompleteHtmlAttributeSanitization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-915/PrototypePollutingAssignment.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-915/PrototypePollutingMergeCall.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-915/PrototypePollutingFunction.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-776/XmlBomb.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-312/CleartextStorage.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-312/CleartextLogging.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-312/BuildArtifactLeak.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-754/UnvalidatedDynamicMethodCall.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-134/TaintedFormatString.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-352/MissingCsrfMiddleware.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-338/InsecureRandomness.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-300/InsecureDependencyResolution.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-502/UnsafeDeserialization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-730/RegExpInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-730/ServerCrash.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-1004/ClientExposedCookie.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-022/ZipSlip.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-022/TaintedPath.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-843/TypeConfusionThroughParameterTampering.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-611/Xxe.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/UselessUseOfCat.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/CommandInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/UnsafeShellCommandConstruction.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/SecondOrderCommandInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/ShellCommandInjectionFromEnvironment.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-643/XpathInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-829/InsecureDownload.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/ReflectedXss.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/XssThroughDom.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/UnsafeJQueryPlugin.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/Xss.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/ExceptionXss.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/UnsafeHtmlConstruction.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-079/StoredXss.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Performance/ReDoS.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Performance/PolynomialReDoS.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Electron/AllowRunningInsecureContent.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Electron/DisablingWebSecurity.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-094/UnsafeCodeConstruction.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-807/ConditionalBypass.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-200/FileAccessToHttp.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-862/EmptyPasswordInConfigurationFile.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-1275/SameSiteNoneCookie.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-918/ClientSideRequestForgery.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-367/FileSystemRace.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-506/HardcodedDataInterpretedAsCode.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/MissingRegExpAnchor.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-020/MissingOriginCheck.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-400/RemotePropertyInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-117/LogInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-377/InsecureTemporaryFile.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-384/SessionFixation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-912/HttpToFileAccess.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Security/CWE-078/IndirectCommandInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Diagnostics/ExtractionErrors.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Diagnostics/ExtractedFiles.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Summary/LinesOfCode.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Summary/LinesOfUserCode.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/NodeJS/InvalidExport.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/NodeJS/MissingExports.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DuplicateDependency.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/MissingExplicitInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/DependencyMismatch.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/IncompatibleService.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/UseNgSrc.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/AngularJS/RepeatedInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/BackrefIntoNegativeLookahead.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/UnmatchableDollar.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/EmptyCharacterClass.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/BackrefBeforeGroup.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/UnboundBackref.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/RegExpAlwaysMatches.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/UnmatchableCaret.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/RegExp/DuplicateCharacterInCharacterClass.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Vue/ArrowMethodOnVueInstance.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ConditionalComments.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SpuriousArguments.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/IllegalInvocation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/InvalidPrototype.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ThisBeforeSuper.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/BadTypeof.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/TemplateSyntaxInStringLiteral.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/WithStatement.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/PropertyWriteOnPrimitive.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/DeleteVar.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SetterReturn.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/LengthComparisonOffByOne.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/UnusedIndexVariable.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ExpressionClosures.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SyntaxError.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/ForInComprehensionBlocks.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/StrictModeCallStackIntrospection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/SemicolonInsertion.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/InconsistentNew.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/NonLinearPattern.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/LanguageFeatures/YieldInNonGenerator.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/MixedStaticInstanceThisAccess.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/ArgumentsRedefined.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DefaultArgumentReferencesNestedFunction.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UniqueParameterNames.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UnreachableMethodOverloads.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DuplicateVarDecl.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/ConflictingFunctions.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/IneffectiveParameterType.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/AssignmentToConst.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DeclBeforeUse.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/SuspiciousMethodNameDeclaration.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UniquePropertyNames.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DeadStoreOfLocal.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/DeadStoreOfProperty.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/ClobberingVarInit.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/TemporalDeadZone.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/MissingVarDecl.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/MissingThisQualifier.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Declarations/UnusedVariable.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/LabelInCase.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/IgnoreArrayResult.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/InconsistentLoopOrientation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UnreachableStatement.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UselessConditional.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UselessComparisonTest.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/DanglingElse.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/UseOfReturnlessFunction.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/ReturnAssignsLocal.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/LoopIterationSkippedDueToShifting.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/MisleadingIndentationAfterControlStmt.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Statements/SuspiciousUnusedLoopIterationVariable.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ImplicitOperandConversion.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/WhitespaceContradictsPrecedence.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MissingSpaceInAppend.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnboundEventHandlerReceiver.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ShiftOutOfRange.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MissingDotLengthInComparison.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/RedundantExpression.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ComparisonWithNaN.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/DuplicateProperty.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnclearOperatorPrecedence.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnknownDirective.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/StringInsteadOfRegex.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/UnneededDefensiveProgramming.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/DuplicateSwitchCase.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/DuplicateCondition.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/ExprHasNoEffect.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/SelfAssignment.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MisspelledVariableName.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/SuspiciousInvocation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/MissingAwait.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/HeterogeneousComparison.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/Expressions/SuspiciousPropAccess.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/DOM/MalformedIdAttribute.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/DOM/PseudoEval.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/DOM/DuplicateAttributes.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/UnsupportedStateUpdateInLifecycleMethod.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/UnusedOrUndefinedStateProperty.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/DirectStateMutation.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/React/InconsistentStateUpdate.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-020/UntrustedDataToExternalAPI.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-918/SsrfIpv6TransitionIncompleteGuard.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-094/CodeInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-089/SqlInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-770/ResourceExhaustion.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-346/CorsMisconfigurationForCredentials.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-915/PrototypePollutingAssignment.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-776/XmlBomb.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-134/TaintedFormatString.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-502/UnsafeDeserialization.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-730/RegExpInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-611/Xxe.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-078/CommandInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-643/XpathInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-079/Xss.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-522-DecompressionBombs/DecompressionBombs.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-807/ConditionalBypass.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-400/RemotePropertyInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/heuristics/ql/src/Security/CWE-117/LogInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-918/SSRF.ql...
+Interpreting /Users/wegig/.codeql/packages/codeql/javascript-queries/2.5.2/experimental/Security/CWE-340/TokenBuiltFromUUID.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-328/WeakHashingAlgorithm.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-329/InsecureIV.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-829/UnpinnedActionsTag.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/security/CWE-079/XSSReact.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/debugging/Sinks.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/debugging/Sources.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-094/BrowserExtensionCodeInjection.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-094/CodeInjectionAudit.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-918/BrowserRequestForgery.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/browserAPI/BrowserInjectionObjectQuery.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/browserAPI/BrowserInjectionFieldQuery.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-089/SqlInjectionAudit.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-020/BrowserMessageNoVerify.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-676/UseOfEval.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/templates/ForwardDataFlow.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/templates/BackwardsDataFlow.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-502/UnsafeDeserializationAudit.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-611/XXEAudit.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-078/CommandInjectionAudit.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/audit/CWE-079/XSSAudit.ql...
+Interpreting /Users/wegig/.codeql/packages/githubsecuritylab/codeql-javascript-queries/0.9.2/CVEs/CVE-2022-23631.ql...
+Reading source archive /private/tmp/claude-501/s/425039439954/scratchpad/codeql-db-js/codeql.db/src.zip
+CodeQL scanned 98 out of 98 JavaScript/TypeScript files and 1 out of 1 GitHub Actions files in this invocation. Typically CodeQL is configured to analyze a single CodeQL language per invocation, so check other invocations to determine overall coverage information.
+Exporting results to SARIF...
+Exported results to SARIF (169ms).
