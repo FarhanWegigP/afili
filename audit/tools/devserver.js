@@ -9,4 +9,4 @@ http.createServer((req, res) => {
   }
   if (req.url.startsWith('/push?')) { q.push(decodeURIComponent(req.url.slice(6))); res.end('ok'); return; }
   res.writeHead(404); res.end();
-}).listen(8099, () => console.log('dev server 8099'));
+}).listen(8099, '127.0.0.1', () => console.log('dev server 127.0.0.1:8099'));
