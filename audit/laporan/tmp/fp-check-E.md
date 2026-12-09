@@ -442,3 +442,135 @@ Pseudocode: update error → abaikan → UI pakai metadata. Executable di-skip: 
 | 6 | PASS |
 
 **BUG E-7 FALSE POSITIVE — Info.**
+
+---
+
+## BUG E-8 — `supabase/functions/daftar-tester/index.ts:125` select admin tanpa cek error → `{ok:true, total:0}`
+
+### Step 0
+- **Klaim:** `const { data } = await admin.from('tester').select(...)`. Kalau query gagal, `data=null` → loop kosong → HTTP 200 `{ok:true, terkirim:0, total:0}`. Admin ngira nggak ada yang nunggu.
+- **Threat model:** cabang ini cuma bisa dipanggil pemegang `TESTER_ADMIN_TOKEN` (:121-123). Itu operator sendiri.
+- **Kelas:** error handling / operasional. **Rute:** standard. Nggak ada eskalasi.
+
+### Step 1-3
+- Data flow: header `x-admin-token` → dibandingkan persis dengan secret (:123) → select (service_role, tepercaya) → error dibuang (K1) → respon sukses palsu.
+- Exploitability: penyerang tanpa token dapet 401 sebelum baris ini. Penyerang nggak bisa bikin query gagal (nggak ada input yang masuk ke query: status & limit itu konstanta).
+- Dampak: admin salah info. Tester nggak dikirimi undangan sampai admin coba lagi. Datanya tetap aman (status nggak berubah). Robustness doang.
+
+### Step 4 — PoC
+`poc.mjs`: `POS select gagal {"resp":{"ok":true,"terkirim":0,"total":0},"status":"baru","terkirimKe":[]}`. Negative: `NEG normal … "terkirim":1,"total":1`.
+
+### Step 5 — Devil's advocate (13)
+1. Non-celah: cuma pelaporan. 2. Dev: tool internal, dijalankan manual. 3. Konteks: gate token di :123. 4. Pola doang: iya, dampaknya kecil. 5. Token mencegah akses publik. 6. Penyerang nggak ngontrol. 7. n/a. 8. Nggak bisa dieksploitasi. 9. n/a. 10. n/a. 11. Bukan celah. 12. Nggak. 13. Dicek ulang :119-137.
+
+### Step 6 — Gate
+| Gate | Hasil |
+|---|---|
+| 1 | PASS |
+| 2 | **FAIL** — di balik token admin, input konstan |
+| 3 | **FAIL** — operasional |
+| 4 | PASS |
+| 5 | PASS |
+| 6 | PASS |
+
+**BUG E-8 FALSE POSITIVE — Info (operasional).** Fix: `const { data, error } = …; if (error) return json({ error: 'gagal-baca' }, 500);`.
+
+---
+
+## BUG E-9 — `supabase/functions/daftar-tester/index.ts:130` update status admin tanpa cek error → `ok++` + email dobel nanti
+
+### Step 0
+- **Klaim:** update `status:'terkirim'` gagal → nggak throw (K1) → `catch` :132 nggak jalan → `ok++`. Baris tetap `baru`/`gagal` → batch berikutnya ngirim email TestFlight lagi ke alamat yang sama.
+- **Threat model:** admin-gated. **Kelas:** robustness / duplicate side-effect. **Rute:** standard.
+
+### Step 1-3
+- Data flow: `r.id` (dari DB, tepercaya) → update service_role → error dibuang.
+- Exploitability: penyerang nggak bisa memicu kegagalan update (nggak ada input penyerang di query, dan cabangnya di balik token). Kalau pun DB error terus, efeknya email dobel ke **pendaftar sah** (maks 200/batch), tiap kali admin menjalankan batch.
+- Amplifikasi: nggak ada. Jumlah email = jumlah batch yang dijalankan admin × baris yang gagal di-update.
+- Dampak: email dobel + hitungan salah. Bukan RCE/privesc/disclosure. Link TestFlight-nya memang publik.
+
+### Step 4 — PoC
+`poc.mjs`: `POS update gagal {"resp":{"ok":true,"terkirim":1,"total":1},"status":"baru","terkirimKe":["x@y.id"]}`. Status tetap `baru` → diambil lagi di batch berikutnya. Negative: `NEG normal … "status":"terkirim"`.
+
+### Step 5 — Devil's advocate (13)
+1-2. Penulis ngira supabase-js throw, kebaca dari struktur try/catch. 3. Konteks: token admin. 4. Pola nyata, dampak kecil. 5. n/a. 6. Penyerang nggak ngontrol. 7. n/a. 8. Nggak bisa dieksploitasi. 9-10. n/a. 11. Bukan celah. 12. Nggak. 13. Dicek ulang :127-135. Catatan: update `gagal` di :133 juga dibuang, tapi `baru`/`gagal` diperlakukan sama oleh selector :125, jadi nggak ngaruh.
+
+### Step 6 — Gate
+| Gate | Hasil |
+|---|---|
+| 1 | PASS |
+| 2 | **FAIL** |
+| 3 | **FAIL** — operasional (email dobel) |
+| 4 | PASS |
+| 5 | PASS |
+| 6 | PASS |
+
+**BUG E-9 FALSE POSITIVE — Info/Rendah (reliabilitas).** Fix: `const { error: eu } = await …; if (eu) throw eu;` di dalam `try`, biar `ok++` cuma kalau sukses (dan catatan error masuk lewat :133).
+
+---
+
+## BUG E-10 — `supabase/functions/daftar-tester/index.ts:173` update `terkirim` jalur publik tanpa cek error
+
+### Step 0
+- **Klaim:** setelah `kirim(email)` sukses, update status gagal → baris tetap `baru` → batch admin berikutnya ngirim ulang.
+- **Threat model:** endpoint publik, tapi penyerang cuma ngontrol `email`, `sumber`, header IP. Nggak ngontrol sukses/gagalnya update.
+- **Kelas:** robustness. **Rute:** standard.
+
+### Step 1-3
+- Data flow: `baris.id` (hasil upsert, tepercaya) → update → error dibuang → respon `{ok:true}` (sama untuk sukses/gagal, sengaja anti-enumerasi).
+- Exploitability: penyerang nggak bisa bikin update gagal. Kuota pendaftaran dihitung dari `dibuat` (:149, :155), bukan `status`, jadi status yang macet di `baru` **nggak** ngebuka bypass rate-limit. Upsert `ignoreDuplicates` (:162) bikin daftar ulang email yang sama nggak ngirim lagi lewat jalur publik.
+- Dampak: maksimal satu email dobel per baris yang kena, cuma pas admin jalanin batch. Operasional.
+
+### Step 4 — PoC
+Pseudocode: `kirim OK → update {error} → dibuang → status 'baru' → (nanti) admin batch :125 pilih lagi → kirim kedua`. Logika batch-nya sama dengan yang dibuktikan di E-9 (`poc.mjs`, status tetap `baru`). Executable terpisah di-skip karena isinya identik. Negative: update sukses → `terkirim` → nggak dipilih :125.
+
+### Step 5 — Devil's advocate (13)
+1. Pola error-handling. 2. Dev ngira throw. 3. Rate limit pakai `dibuat`, sudah dicek. 4. Nyata, kecil. 5. `ignoreDuplicates` mencegah pengiriman berulang dari publik. 6. Penyerang nggak ngontrol kegagalan. 7. n/a. 8. Nggak bisa dieksploitasi. 9-10. n/a. 11. Bukan celah. 12. Nggak. 13. Dicek ulang :143-178.
+
+### Step 6 — Gate
+| Gate | Hasil |
+|---|---|
+| 1 | PASS |
+| 2 | **FAIL** — penyerang nggak bisa memicu |
+| 3 | **FAIL** — email dobel |
+| 4 | PASS |
+| 5 | PASS |
+| 6 | PASS |
+
+**BUG E-10 FALSE POSITIVE — Info.** Fix: cek `error`, log-kan, dan simpan `catatan` biar admin tahu.
+
+---
+
+## Exploit chains
+
+1. **E-4/E-1 (sesi tertukar) → `auth.ts:366` hapus-akun nyasar ke identitas anonim — Sedang (privasi/kepatuhan), bukan celah yang bisa dipicu penyerang.**
+   Prekondisi jalan (a) atau (b): app masih nganggep user = akun email U, tapi sesi supabase-js = anonim A. User pilih "Hapus akun": `hapusAkun` (`!u.local`) → `functions.invoke('hapus-akun')` bawa token **A** → server `getUser` = A → `deleteUser(A)` → 200 → klien nganggep sukses (:366-367 cek `error`, dan memang nggak ada error) → wipe lokal + signOut. **Akun U dan semua script-nya tetap ada di server**, padahal user udah dikonfirmasi "akun terhapus". Ini nabrak janji App Store 5.1.1(v) dan hak hapus data. Server berperilaku benar. Salahnya ada di klien yang nggak memastikan identitas.
+   Jalan (b) cukup alami: logout di iPad (scope global, K6) → di iPhone yang masih kebuka, user pakai AI (`tokenSesi` bikin A) → lalu hapus akun di iPhone.
+   Fix: sebelum invoke di cabang `!u.local`, wajib `getSession()` dengan `session.user.id === u.id && !is_anonymous`. Kalau nggak cocok, minta login ulang. Server boleh nerima `expected_uid` di body dan nolak kalau ≠ uid token. **Batch C/D (yang megang auth.ts:366/372-375 dan hapus-akun) sebaiknya cek silang rantai ini.**
+2. **E-4/E-1 → E-2:** hapus script nggak nyampe server. Sudah dibahas di E-2 (Rendah).
+3. **E-5 + rantai 1:** nggak nyambung. E-5 butuh sesi U yang masih tersimpan, sedangkan rantai 1 butuh sesi U udah diganti.
+4. **E-8/E-9/E-10:** gabungannya tetap operasional (email dobel/laporan salah). Nggak ada rantai keamanan.
+
+Akar bersama (K9) layak satu perbaikan: listener `onAuthStateChange` yang nyamain `state.user`/`sync.uid` dengan sesi supabase-js (SIGNED_OUT → logout app; user id beda atau `is_anonymous` padahal app akun remote → hentikan sync + logout), plus `tokenSesi` dilarang bikin sesi anonim saat app login sebagai akun remote.
+
+---
+
+## Ringkasan
+
+| Bug | Lokasi | Verdict | Severity |
+|---|---|---|---|
+| E-1 | sync.ts:141 | FALSE POSITIVE (celah); bug integritas nyata | Rendah (reliabilitas) |
+| E-2 | sync.ts:146 | FALSE POSITIVE (celah); hapus nggak nyampe server | Rendah (integritas/privasi) |
+| E-3 | sync.ts:183 | FALSE POSITIVE | Info |
+| E-4 | llm.ts:88 | FALSE POSITIVE (celah); sesi akun ketimpa anonim, terbukti di auth-js asli | Rendah (auth-state) |
+| E-5 | auth.ts:301 | **TRUE POSITIVE** | **Rendah** |
+| E-6 | auth.ts:265 | FALSE POSITIVE | Info |
+| E-7 | auth.ts:342 | FALSE POSITIVE | Info |
+| E-8 | daftar-tester:125 | FALSE POSITIVE | Info |
+| E-9 | daftar-tester:130 | FALSE POSITIVE | Info/Rendah (reliabilitas) |
+| E-10 | daftar-tester:173 | FALSE POSITIVE | Info |
+| Rantai 1 | E-4/E-1 → auth.ts:366 | bug nyata, bukan celah penyerang | Sedang (privasi/kepatuhan App Store 5.1.1) |
+
+Hitungan: **1 TRUE POSITIVE, 9 FALSE POSITIVE.** E-1, E-2, E-4, E-9 dan rantai 1 tetap layak diperbaiki sebelum rilis.
+
+Koreksi terhadap laporan variant: rekomendasi #6 (`signOut({scope:'local'})` sebagai fallback) nggak nutup E-5, karena jalur `sessionError`-nya sama. Lihat perbaikan di E-5.
