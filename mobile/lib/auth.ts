@@ -476,9 +476,37 @@ export async function hapusAkun() {
     if (!sesiMilik(sesi.session as SesiMinimal, u.id)) {
       throw new AuthError('Sesi akunmu udah habis. Masuk lagi dulu, baru hapus akun.', 'perlu_login');
     }
+    // Apple mewajibkan token Sign in with Apple dicabut saat akun dihapus.
+    // Supabase nggak nyimpen refresh token Apple, jadi minta authorizationCode
+    // segar (berlaku 5 menit, sekali pakai) tepat sebelum hapus. Server yang
+    // nukar & nyabut — HP nggak pegang kunci Apple.
+    let appleCode: string | undefined;
+    if (u.penyedia === 'apple' && (await appleTersedia())) {
+      try {
+        const cred = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+        appleCode = cred.authorizationCode ?? undefined;
+      } catch (e) {
+        if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') {
+          throw new AuthError('Konfirmasi Apple dibatalin, jadi akunnya belum dihapus.');
+        }
+        // Gagal minta kode (jarang): tetap hapus akun, server nyatet "dilewati".
+      }
+    }
     // invoke nggak pernah melempar — hasilnya wajib dicek (SE-10).
-    const { data, error } = await supabase.functions.invoke('hapus-akun', { method: 'POST' });
+    // `uid` = pengaman tambahan: server nolak (409) kalau token punya akun lain.
+    const { data, error } = await supabase.functions.invoke('hapus-akun', {
+      method: 'POST',
+      body: { uid: u.id, ...(appleCode ? { apple_authorization_code: appleCode } : {}) },
+    });
+    const status = (error as { context?: { status?: number } } | null)?.context?.status;
+    if (status === 409) {
+      throw new AuthError('Sesi di HP ini bukan punya akun yang kebuka. Masuk lagi dulu, baru hapus akun.', 'perlu_login');
+    }
+    if (status === 401 || status === 403) {
+      throw new AuthError('Sesi akunmu udah habis. Masuk lagi dulu, baru hapus akun.', 'perlu_login');
+    }
     if (error || (data as { ok?: unknown } | null)?.ok !== true) {
+      // 500 gagal_storage: server sengaja belum ngehapus akun, aman diulang.
       throw new AuthError('Akunnya belum kehapus. Cek koneksimu, lalu coba lagi.');
     }
   } else if (supabase) {
