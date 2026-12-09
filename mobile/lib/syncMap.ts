@@ -55,20 +55,72 @@ export const LOKAL_SAJA = ['eventId', 'videoUri', 'assetId', 'fotoId'] as const;
  * di sini dulu. Kalau angka di migrasi diubah, ubah juga di sini.
  */
 export const BATAS = {
+  /** id script; lebih dari ini nggak bisa dipotong (jadi script lain), ditandai. */
+  id: 64,
   produk: 500,
   premis: 300,
+  sasaran: 300,
   /** hook + body + reveal + cta + visual, digabung. */
   isi: 8000,
   teks: 10000,
   caption: 4000,
   hashtag: 30,
+  /** Panjang satu tag. Server cuma nerima array 1 dimensi berisi teks. */
+  tagPanjang: 100,
   label: 60,
+  /** Batas server buat path foto di Storage (belum dikirim dari HP). */
+  fotoPath: 200,
 } as const;
 
-const potong = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+/**
+ * Bersihin teks sebelum naik: NUL (`\u0000`) ditolak Postgres, dan surrogate
+ * yatim (setengah emoji) bikin JSON-nya ditolak. Dua-duanya bikin SATU baris
+ * gagal — dan dulu itu berarti seluruh batch gagal selamanya (SE-21).
+ */
+export function bersihkan(v: string): string {
+  let out = '';
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c === 0) continue;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = v.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) {
+        out += v[i] + v[i + 1];
+        i++;
+      } else out += '\ufffd';
+      continue;
+    }
+    if (c >= 0xdc00 && c <= 0xdfff) {
+      out += '\ufffd';
+      continue;
+    }
+    out += v[i];
+  }
+  return out;
+}
+
+/** Potong tanpa membelah emoji: kalau potongannya jatuh di tengah pasangan surrogate, mundur satu. */
+export function potong(s: string, n: number): string {
+  const v = bersihkan(s);
+  if (v.length <= n) return v;
+  let t = v.slice(0, Math.max(0, n));
+  const akhir = t.charCodeAt(t.length - 1);
+  if (akhir >= 0xd800 && akhir <= 0xdbff) t = t.slice(0, -1);
+  return t;
+}
+
+const angkaAtauNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const JAM = /^\d{2}:\d{2}(:\d{2})?$/;
+const jamAtauNull = (v: string | undefined) => (v && JAM.test(v) ? v : null);
+const INT_MAX = 2_147_483_647;
 
 const kosongJadiNull = <T>(v: T | undefined | '') => (v === undefined || v === '' ? null : v);
-const keIso = (ms?: number) => (typeof ms === 'number' && Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+const keIso = (ms?: number) => {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return null;
+  // Di luar rentang Date, toISOString melempar — dan itu dulu ngebunuh batch.
+  const d = new Date(ms);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
 const keMs = (iso: string | null | undefined) => {
   if (!iso) return undefined;
   const t = Date.parse(iso);
@@ -95,7 +147,7 @@ export function keBaris(s: Script, userId: string): BarisScript {
     id: s.id,
     user_id: userId,
     premis: potong(s.premis ?? '', BATAS.premis),
-    sasaran: kosongJadiNull(s.sasaran),
+    sasaran: kosongJadiNull(s.sasaran && potong(s.sasaran, BATAS.sasaran)),
     hook,
     body,
     reveal,
@@ -103,26 +155,54 @@ export function keBaris(s: Script, userId: string): BarisScript {
     cta,
     teks: kosongJadiNull(s.teks && potong(s.teks, BATAS.teks)),
     caption: kosongJadiNull(s.caption && potong(s.caption, BATAS.caption)),
-    hashtag: s.hashtag?.length ? s.hashtag.slice(0, BATAS.hashtag) : null,
+    hashtag: rapikanTag(s.hashtag),
     produk: potong(s.produk ?? '', BATAS.produk),
     kategori: potong(s.kategori ?? '', BATAS.label),
     tone: potong(s.tone ?? '', BATAS.label),
     // Kolomnya int. Durasi pecahan bikin seluruh upsert ditolak, bukan dibulatin.
-    durasi: Math.round(s.durasi || 0),
+    durasi: Math.min(INT_MAX, Math.max(0, Math.round(angkaAtauNull(s.durasi) ?? 0))),
     manual: Boolean(s.manual),
     tanggal: s.date,
-    jam: kosongJadiNull(s.jam),
-    jam_selesai: kosongJadiNull(s.jamSelesai),
+    jam: jamAtauNull(s.jam),
+    jam_selesai: jamAtauNull(s.jamSelesai),
     shot: Boolean(s.shot),
     shot_at: s.shot ? keIso(s.shotAt) : null,
-    trim_start: s.trimStart ?? null,
-    trim_end: s.trimEnd ?? null,
+    trim_start: angkaAtauNull(s.trimStart),
+    trim_end: angkaAtauNull(s.trimEnd),
     created_at: keIso(s.createdAt) ?? new Date().toISOString(),
     // Dikirim null secara eksplisit: script yang pernah dihapus lalu diedit
     // lagi di HP lain (yang belum tau soal hapusnya) idup lagi, bukan tetap
     // kekubur. Edit terakhir yang menang, termasuk lawan hapus.
     deleted_at: null,
   };
+}
+
+/** Hashtag: cuma teks, 1 dimensi, nggak kosong, tiap tag & jumlahnya dibatasi. */
+function rapikanTag(h: unknown): string[] | null {
+  if (!Array.isArray(h)) return null;
+  const out = h
+    .filter((t): t is string => typeof t === 'string')
+    .map((t) => potong(t, BATAS.tagPanjang))
+    .filter((t) => t.trim() !== '')
+    .slice(0, BATAS.hashtag);
+  return out.length ? out : null;
+}
+
+const TANGGAL = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Baris yang tetap nggak bisa diterima server walau udah dirapikan keBaris:
+ * id kepanjangan/kosong (nggak bisa dipotong — jadi script lain) atau tanggal
+ * rusak (kolom `date not null`). Balikin alasannya, null = aman dikirim.
+ * Baris ini DITANDAI di sync.ts, bukan dibuang diam-diam.
+ */
+export function cekBaris(r: BarisScript): string | null {
+  if (typeof r.id !== 'string' || !r.id || r.id.length > BATAS.id) return 'id';
+  const m = TANGGAL.exec(r.tanggal ?? '');
+  if (!m) return 'tanggal';
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return 'tanggal';
+  return null;
 }
 
 /** Baris server -> Script. Field lokal diambil dari versi HP kalau ada. */

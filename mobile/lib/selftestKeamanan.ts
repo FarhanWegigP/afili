@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 
 import { bacaPenanda, putuskanSesi, sesiMilik, UMUR_PINDAH_MS } from './sesiAuth';
+import { BATAS, bersihkan, cekBaris, keBaris, potong } from './syncMap';
 import { buatSesiAman, dariUtf8, keUtf8, AWALAN_SESI, namaRahasia, type KV } from './sesiAmanInti';
 
 const kvPalsu = (): KV & { isi: Map<string, string> } => {
@@ -76,6 +77,42 @@ const sandiPalsu = {
   assert.equal(bacaPenanda('local-x', t), null, 'format lama tanpa waktu = basi');
   assert.equal(bacaPenanda('null', t), null);
   assert.equal(bacaPenanda(null, t), null);
+}
+
+// --- SE-21: satu baris racun nggak boleh macetin backup ------------------------
+{
+  const dasar = {
+    id: 'abc', premis: 'p', hook: 'h', body: 'b', reveal: 'r', cta: 'c', produk: 'Tas',
+    kategori: 'Fashion', tone: 'fun', durasi: 30, date: '2026-10-04', shot: false, createdAt: 1,
+  };
+  // Potong nggak boleh membelah emoji.
+  const emoji = '😀'.repeat(200);
+  const p = potong(emoji, 301);
+  assert.equal(p.length, 300);
+  assert.equal(p, '😀'.repeat(150));
+  // NUL & surrogate yatim dibersihin.
+  assert.equal(bersihkan('a\u0000b'), 'ab');
+  assert.equal(bersihkan('x\ud83dy'), 'x\ufffdy');
+  assert.equal(bersihkan('x\ude00'), 'x\ufffd');
+  assert.equal(bersihkan('ok 😀'), 'ok 😀');
+  const b = keBaris(
+    { ...dasar, sasaran: 's'.repeat(999), hashtag: ['', 'a'.repeat(500), 5 as unknown as string, 'ok'], jam: 'jam 7',
+      durasi: Number.NaN, trimStart: Number.POSITIVE_INFINITY, createdAt: 1e20, produk: 'Tas\u0000' },
+    'u1',
+  );
+  assert.equal(b.sasaran?.length, BATAS.sasaran);
+  assert.deepEqual(b.hashtag, ['a'.repeat(BATAS.tagPanjang), 'ok']);
+  assert.equal(b.jam, null);
+  assert.equal(b.durasi, 0);
+  assert.equal(b.trim_start, null);
+  assert.ok(typeof b.created_at === 'string');
+  assert.equal(b.produk, 'Tas');
+  assert.equal(cekBaris(b), null);
+  // Yang nggak bisa dirapikan: ditandai, bukan dikirim.
+  assert.equal(cekBaris(keBaris({ ...dasar, id: 'x'.repeat(BATAS.id + 1) }, 'u1')), 'id');
+  assert.equal(cekBaris(keBaris({ ...dasar, id: 'x'.repeat(BATAS.id) }, 'u1')), null);
+  assert.equal(cekBaris(keBaris({ ...dasar, date: '2026-02-30' }, 'u1')), 'tanggal');
+  assert.equal(cekBaris(keBaris({ ...dasar, date: '' }, 'u1')), 'tanggal');
 }
 
 const tesAsync: (() => Promise<void>)[] = [];

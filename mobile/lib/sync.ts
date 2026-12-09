@@ -20,7 +20,7 @@ import { AppState } from 'react-native';
 import type { User } from './auth';
 import { amatiPerubahan, pasangDariServer, pemilikSekarang, scriptSekarang } from './store';
 import { supabase } from './supabase';
-import { gabung, keBaris, terbaru, type BarisScript } from './syncMap';
+import { cekBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 
 const KEY = (uid: string) => `affili.sync.v1.${uid}`;
 export const kunciSync = KEY;
@@ -35,10 +35,19 @@ type Catatan = {
   kotor: Record<string, number>;
   /** id yang dihapus di HP ini dan belum dikabarin ke server. */
   hapus: string[];
+  /**
+   * id -> nomor editan yang DITOLAK server (SE-21). Tetap kotor (biar versi
+   * HP nggak ketimpa server), tapi nggak dikirim ulang tiap putaran sampai
+   * user ngedit lagi (nomornya berubah). Ditampilin di layar Akun.
+   */
+  gagal: Record<string, number>;
 };
 
 /** Fungsi, bukan konstanta: catatan diubah di tempat, objek kosongnya nggak boleh kebagi. */
-const kosong = (): Catatan => ({ tarikan: null, kotor: {}, hapus: [] });
+const kosong = (): Catatan => ({ tarikan: null, kotor: {}, hapus: [], gagal: {} });
+
+/** `in(...)` masuk URL; daftar hapus yang panjang dipecah biar URL-nya nggak kepanjangan. */
+const POTONG_HAPUS = 100;
 
 /** Jeda setelah editan terakhir sebelum naik — ngetik nggak bikin 1 request per huruf. */
 const JEDA_MS = 2_000;
@@ -61,8 +70,15 @@ let lepasAppState: (() => void) | null = null;
  * Keadaan sinkron buat ditampilin (layar Akun). Tanpa ini user nggak punya
  * cara tau script-nya udah aman di server atau masih numpuk di HP.
  */
-export type StatusSync = { jalan: boolean; gagal: boolean; terakhir: number | null };
-let status: StatusSync = { jalan: false, gagal: false, terakhir: null };
+export type StatusSync = {
+  jalan: boolean;
+  gagal: boolean;
+  terakhir: number | null;
+  /** Jumlah script yang ditolak server dan belum bisa dicadangkan. */
+  tertahan: number;
+};
+let status: StatusSync = { jalan: false, gagal: false, terakhir: null, tertahan: 0 };
+const hitungTertahan = () => Object.keys(catatan.gagal).length;
 const pendengar = new Set<() => void>();
 const setStatus = (s: Partial<StatusSync>) => {
   status = { ...status, ...s };
@@ -86,6 +102,7 @@ function catatPerubahan(id: string, jenis: 'ubah' | 'hapus') {
   if (!uid) return;
   if (jenis === 'hapus') {
     delete catatan.kotor[id];
+    delete catatan.gagal[id];
     if (!catatan.hapus.includes(id)) catatan.hapus.push(id);
   } else {
     catatan.kotor[id] = ++nomor;
@@ -136,39 +153,82 @@ export function sinkronSekarang(): Promise<void> {
   return jalan;
 }
 
+/** Error PostgREST yang punya kode = server NOLAK barisnya; tanpa kode = jaringan/timeout. */
+const ditolakServer = (e: unknown) => !!(e as { code?: unknown } | null)?.code;
+
 async function putaran() {
   const u = uid;
   if (!u || !supabase || pemilikSekarang() !== u) return;
 
+  // Sesi supabase-js wajib punya akun yang sama. Kalau sesinya ilang / ganti
+  // (anonim, akun lain), UPDATE di bawah lolos tanpa error tapi nyentuh 0
+  // baris — dan antrean hapusnya dulu dibuang seolah beres (sync.ts:146).
+  // Berhenti di sini; listener auth yang ngeluarin user.
+  const { data: sd } = await supabase.auth.getSession();
+  if (sd.session?.user.id !== u || sd.session.user.is_anonymous) throw new Error('sesi bukan milik akun ini');
+
   // --- naik: hapus ---
   const hapus = [...catatan.hapus];
-  if (hapus.length) {
+  for (let i = 0; i < hapus.length; i += POTONG_HAPUS) {
+    const bagian = hapus.slice(i, i + POTONG_HAPUS);
     const { error } = await supabase
       .from('script')
       .update({ deleted_at: new Date().toISOString() })
-      .in('id', hapus);
+      .eq('user_id', u)
+      .in('id', bagian);
     if (error) throw error;
     if (uid !== u) return;
-    catatan.hapus = catatan.hapus.filter((h) => !hapus.includes(h));
+    // Sesinya udah pasti akun ini, jadi id yang nggak kena = memang belum
+    // pernah naik ke server. Nggak ada yang perlu dihapus di sana.
+    catatan.hapus = catatan.hapus.filter((h) => !bagian.includes(h));
     simpanCatatan();
   }
 
   // --- naik: tambah & ubah ---
   const kirim = { ...catatan.kotor };
   const ada = new Map(scriptSekarang().map((s) => [s.id, s]));
-  const baris = Object.keys(kirim)
-    .map((id) => ada.get(id))
-    .filter((s) => s !== undefined)
-    .map((s) => keBaris(s, u));
-  if (baris.length) {
-    const { error } = await supabase.from('script').upsert(baris, { onConflict: 'id' });
-    if (error) throw error;
+  const siap: BarisScript[] = [];
+  const ditolak = new Set<string>();
+  for (const [id, n] of Object.entries(kirim)) {
+    const s = ada.get(id);
+    if (!s) continue;
+    // Udah ditolak dan belum diedit lagi: jangan dikirim ulang tiap putaran.
+    if (catatan.gagal[id] === n) continue;
+    const b = keBaris(s, u);
+    const alasan = cekBaris(b);
+    if (alasan) {
+      console.warn('sync: script nggak bisa dicadangkan', id.slice(0, 16), alasan);
+      ditolak.add(id);
+    } else siap.push(b);
+  }
+  if (siap.length) {
+    const { error } = await supabase.from('script').upsert(siap, { onConflict: 'id' });
+    if (error) {
+      if (!ditolakServer(error)) throw error;
+      // Satu baris racun bikin seluruh batch ditolak (SE-21). Kirim satu-satu:
+      // yang sehat tetap naik, yang ditolak ditandai.
+      for (const b of siap) {
+        const { error: e1 } = await supabase.from('script').upsert([b], { onConflict: 'id' });
+        if (!e1) continue;
+        if (!ditolakServer(e1)) throw e1;
+        console.warn('sync: script ditolak server', b.id.slice(0, 16), e1.code);
+        ditolak.add(b.id);
+      }
+    }
   }
   if (uid !== u) return;
   // Yang dihapus tandanya cuma yang nomornya belum berubah selama dikirim.
   for (const [id, n] of Object.entries(kirim)) {
-    if (catatan.kotor[id] === n) delete catatan.kotor[id];
+    if (catatan.kotor[id] !== n) continue;
+    if (ditolak.has(id)) catatan.gagal[id] = n;
+    else if (catatan.gagal[id] !== n) {
+      delete catatan.kotor[id];
+      delete catatan.gagal[id];
+    }
   }
+  // Script yang udah nggak ada di HP nggak perlu ditandai lagi.
+  for (const id of Object.keys(catatan.gagal)) if (!(id in catatan.kotor)) delete catatan.gagal[id];
+  setStatus({ tertahan: hitungTertahan() });
   simpanCatatan();
 
   // --- turun ---
@@ -212,6 +272,8 @@ export async function mulaiSync(user: User | null) {
 
   if (tersimpan) {
     catatan = { ...kosong(), ...tersimpan };
+    catatan.gagal ??= {};
+    setStatus({ tertahan: hitungTertahan() });
   } else {
     // Pertama kali akun ini sinkron di HP ini: semua script yang udah ada di HP
     // dianggap baru, biar ikut naik dan nggak ketinggalan.
@@ -238,5 +300,5 @@ export function hentikanSync() {
   lepasAppState = null;
   uid = null;
   catatan = kosong();
-  setStatus({ jalan: false, gagal: false, terakhir: null });
+  setStatus({ jalan: false, gagal: false, terakhir: null, tertahan: 0 });
 }

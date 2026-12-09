@@ -218,9 +218,12 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
     ? 'Lagi sinkron…'
     : sync.gagal
       ? 'Belum tersinkron. Cek koneksimu.'
-      : sync.terakhir
-        ? `Tersinkron ${lalu(sync.terakhir)}`
-        : null;
+      : sync.tertahan
+        ? // Ditolak server (SE-21): dikasih tau, bukan dibuang diam-diam.
+          `${sync.tertahan} script belum bisa dicadangkan ke server. Masih aman di HP ini.`
+        : sync.terakhir
+          ? `Tersinkron ${lalu(sync.terakhir)}`
+          : null;
 
   return (
     <View style={styles.screen}>
@@ -301,7 +304,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
             )}
           </View>
         </View>
-        {statusSync ? <Text style={[styles.status, sync.gagal && styles.bahaya]}>{statusSync}</Text> : null}
+        {statusSync ? <Text style={[styles.status, (sync.gagal || sync.tertahan > 0) && styles.bahaya]}>{statusSync}</Text> : null}
 
         {/* Akun tamu: satu-satunya ajakan di layar ini, dan cuma buat yang butuh. */}
         {tamu ? (
