@@ -10,7 +10,9 @@ web/
   kebijakan-privasi.html  kebijakan privasi (sumber aslinya di sini; legal/ cuma pengalih ke affili.id)
   syarat-ketentuan.html   syarat & ketentuan (sumber aslinya di sini)
   style.css               token warna, bayangan (beautiful-shadows), gerak (transitions.dev)
-  app.js                  navbar dinamis, muncul-saat-digulir, menu aktif, video & Kurangi Gerakan
+  app.js                  navbar dinamis, muncul-saat-digulir, menu aktif, video & Kurangi Gerakan, form tester (+ Turnstile opsional)
+  awal.js, arah.js        skrip kecil di <head> (dulu inline; dipisah biar CSP tanpa 'unsafe-inline')
+  vercel.json             header keamanan (CSP, HSTS, dll). Tambah domain luar baru = update CSP juga
   assets/                 logo, maskot, screenshot app (WebP), ikon, og.png
   fonts/                  Plus Jakarta Sans (woff2, subset Latin) — tanpa Google Fonts
 ```

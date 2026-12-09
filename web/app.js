@@ -68,6 +68,48 @@
   const PESAN = {
     'email-tidak-valid': 'Email-nya belum benar. Cek lagi ya.',
     'terlalu-sering': 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+    'turnstile-gagal': 'Verifikasi anti-bot gagal. Muat ulang halaman lalu coba lagi.',
+  };
+
+  // Cloudflare Turnstile (anti-bot) OPSIONAL. Kosong = mati, form jalan seperti biasa.
+  // Untuk nyalain: bikin widget di dash.cloudflare.com → Turnstile (domain affili.id),
+  // isi site key di sini, set secret-nya di server (`TURNSTILE_SECRET` di function daftar-tester).
+  // CSP di vercel.json sudah ngizinin https://challenges.cloudflare.com.
+  const TURNSTILE_SITE_KEY = '';
+  const widget = new Map(); // form -> id widget Turnstile
+  let turnstileSiap = null;
+  const muatTurnstile = () => turnstileSiap || (turnstileSiap = new Promise((ok, gagal) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    sc.async = true;
+    sc.onload = () => (window.turnstile ? ok(window.turnstile) : gagal(new Error('turnstile')));
+    sc.onerror = gagal;
+    document.head.appendChild(sc);
+  }));
+  if (TURNSTILE_SITE_KEY) {
+    muatTurnstile().then((ts) => {
+      document.querySelectorAll('.form-tester').forEach((form) => {
+        const wadah = document.createElement('div');
+        wadah.className = 'form-turnstile';
+        wadah.style.marginTop = '8px';
+        form.insertBefore(wadah, form.querySelector('.form-status'));
+        widget.set(form, ts.render(wadah, {
+          sitekey: TURNSTILE_SITE_KEY,
+          action: 'daftar-tester',
+          appearance: 'interaction-only',
+          language: 'id',
+        }));
+      });
+    }).catch(() => {});
+  }
+  const tokenTurnstile = (form) => {
+    if (!TURNSTILE_SITE_KEY) return '';
+    const id = widget.get(form);
+    return (id !== undefined && window.turnstile && window.turnstile.getResponse(id)) || '';
+  };
+  const resetTurnstile = (form) => {
+    const id = widget.get(form);
+    if (id !== undefined && window.turnstile) window.turnstile.reset(id);
   };
   document.querySelectorAll('.form-tester').forEach((form) => {
     const input = form.querySelector('input[type="email"]');
@@ -88,6 +130,8 @@
       if (form.classList.contains('is-kirim')) return;
       const email = input.value.trim().toLowerCase();
       if (!POLA_EMAIL.test(email)) return salah(PESAN['email-tidak-valid']);
+      const turnstile = tokenTurnstile(form);
+      if (TURNSTILE_SITE_KEY && !turnstile) return salah('Tunggu verifikasi anti-bot sebentar, lalu tekan lagi.');
       form.classList.remove('is-error');
       form.classList.add('is-kirim');
       status.textContent = 'Mendaftarkan…';
@@ -95,15 +139,17 @@
         const r = await fetch(URL_TESTER, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, situs: form.querySelector('.jebakan').value, sumber: form.dataset.sumber }),
+          body: JSON.stringify({ email, situs: form.querySelector('.jebakan').value, sumber: form.dataset.sumber, ...(turnstile ? { turnstile } : {}) }),
         });
         const d = await r.json().catch(() => ({}));
         form.classList.remove('is-kirim');
+        resetTurnstile(form); // token Turnstile cuma sekali pakai
         if (!r.ok || !d.ok) return salah(PESAN[d.error] || 'Lagi ada gangguan. Coba lagi sebentar, atau email info@affili.id.');
         form.classList.add('is-sukses');
         form.querySelector('.form-sukses').focus({ preventScroll: true });
       } catch {
         form.classList.remove('is-kirim');
+        resetTurnstile(form);
         salah('Koneksi bermasalah. Coba lagi sebentar.');
       }
     });
