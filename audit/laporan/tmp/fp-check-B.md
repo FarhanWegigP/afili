@@ -465,3 +465,125 @@ values (new.id, left(coalesce(new.raw_user_meta_data->>'name',''), 60))
 - `select defaclrole::regrole, defaclobjtype, defaclacl from pg_default_acl;` → default grant ke anon/authenticated masih ada?
 - `select p.oid::regprocedure from pg_proc p where pronamespace='public'::regnamespace and has_function_privilege('anon',p.oid,'execute');`
 - `select public from storage.buckets where id='foto';` → harus `false` (0002 L180 `on conflict do nothing`).
+
+---
+
+## Fase 4 tambahan: PoC executable (PGlite)
+
+Tanggal 2026-12-09. Ini melengkapi Fase 4 yang tadinya cuma PoC SQL teks. User mengizinkan pasang alat, dengan syarat hanya di folder scratch. PGlite dipasang di sana, **tidak ada apa pun yang di-install di repo**, `package.json` app tidak disentuh, dan `git status` repo tetap bersih setelah tes jalan. Tidak ada request ke Supabase live / affili.id, tidak ada panggilan OpenAI, Simulator tidak dibuka.
+
+### Lingkungan
+
+- Folder: `/private/tmp/claude-501/s/425039439954/scratchpad/fpcheck-B-pg/` (scratch, bisa hilang kalau reboot. Isi file-nya dijelaskan di bawah, jadi bisa dibikin ulang)
+- `@electric-sql/pglite` 0.6.3 = **PostgreSQL 19.0** (WASM), Node v22.23.5, runner `node --test`
+- Supabase live kemungkinan PG 15/17. Semantik yang diuji (GRANT, RLS + policy, `ON CONFLICT DO UPDATE` + RLS, CHECK di dalam trigger SECDEF, atomisitas statement, default EXECUTE ke PUBLIC) sudah stabil sejak PG 9.5/10, jadi perbedaan versi nggak memengaruhi hasil.
+- Migrasi asli `supabase/migrations/0001..0007` dibaca langsung dari repo (`MIG_DIR`) dan dijalankan berurutan **tanpa diubah**. Semuanya jalan tanpa error. Nggak ada ekstensi Supabase yang dibutuhkan (`gen_random_uuid()` sudah bawaan PG13+).
+
+**Cara jalanin ulang**
+```bash
+cd /private/tmp/claude-501/s/425039439954/scratchpad/fpcheck-B-pg
+npm test          # = node --test --test-concurrency=1 test/*.test.mjs   (~70 detik)
+# satu file saja:  node --test test/se3.test.mjs
+# kalau folder scratch hilang: npm init -y && npm i @electric-sql/pglite, lalu tulis ulang
+# stub_supabase.sql + test/*.mjs sesuai uraian di bawah
+```
+
+File:
+- `stub_supabase.sql`: stub lingkungan Supabase, dijalankan sebelum migrasi
+- `test/setup.mjs`: `dbBaru()` (instance baru = stub + 0001..0007 + user anonim A dan B di `auth.users`), `sebagai(db, {role, sub, is_anonymous}, fn)` (meniru PostgREST: `SET LOCAL ROLE` + `set_config('request.jwt.claims', <json>, true)` per transaksi), dan `err()`
+- `test/00_migrasi.test.mjs`, `se3.test.mjs`, `se21.test.mjs`, `handle_new_user.test.mjs`, `se4.test.mjs`, `se11_se12.test.mjs`
+
+### Stub yang dipakai (semuanya di `stub_supabase.sql`, bukan bagian repo)
+
+| Stub | Isi | Alasan |
+|---|---|---|
+| Role | `anon`, `authenticated` (nologin), `service_role` (`bypassrls`) | Role API Supabase |
+| Default privilege Supabase "klasik" | `usage on schema public` + `alter default privileges in schema public grant all on tables/sequences/functions to anon, authenticated, service_role` | Ini kondisi **terburuk**. 0004 L6-7 sendiri mencatat anon dulu punya S/I/U/D di semua tabel. Dengan stub ini, tes membuktikan revoke di 0004/0005/0007 tetap menutup semuanya |
+| `auth.users` | `id, email, raw_user_meta_data, is_anonymous, created_at` | Cukup untuk FK + trigger `on_auth_user_created` |
+| `auth.uid()`, `auth.jwt()`, `auth.role()` | Definisi sama dengan Supabase: baca `request.jwt.claim.*` atau `request.jwt.claims` | Policy 0003 memakai `(select auth.uid())` |
+| `storage.buckets`, `storage.objects` | Kolom inti + `path_tokens`. RLS ON, `grant all` ke 3 role (sama seperti Supabase) | 0002 insert bucket, 0003 alter policy, 0004 update limit |
+| `storage.foldername(text)` | Definisi plpgsql Supabase (`string_to_array` tanpa elemen terakhir) | Dipakai policy `foto sendiri` |
+| `public.rls_auto_enable()` | Fungsi kosong `returns void` | Dibuat dashboard, nggak ada di repo, tapi 0003 L7 me-revoke-nya (tanpa stub 0003 error) |
+
+**Yang TIDAK diemulasi (tetap [LIVE?]/eksternal):** GoTrue (signup anonim, rate limit, CAPTCHA), PostgREST (body limit, parser JSON), Storage API (`file_size_limit`/`allowed_mime_types` ditegakkan di server Storage, bukan di DB; signed URL), plan/kuota disk. Tes Storage di sini hanya menguji lapis DB (`storage.objects` + RLS), yaitu lapis yang dipakai Storage API untuk otorisasi.
+
+### Hasil: 36 tes, 36 lulus, 0 gagal
+
+**00 migrasi:** 0001..0007 jalan di atas stub. Tabel `public` = `ai_kuota, ai_kuota_global, chat_kuota, laporan, profil, script, simpanan, tester`. Bucket `foto` private, `file_size_limit 5242880`, MIME 4 jenis gambar.
+
+**SE-3 / L2 (9 tes, semua lulus)**: sebagai `authenticated` dengan claims `is_anonymous=true`
+
+| Tes | Hasil penting |
+|---|---|
+| Bulk insert `script` 3000 baris dalam **satu statement**, kolom terbatas diisi penuh dengan teks md5 | Lulus. `affectedRows=3000`, tabel jadi **73 MB** dari satu sesi tamu |
+| Bulk insert `simpanan` 3000 baris × 10.000 char | Lulus. Tabel **30 MB** |
+| Kolom tanpa CHECK | Diterima: `id` 2000 char, `sasaran` 5.000.000 char, `foto_path` 5.000.000 char, `hashtag` 30 elemen × 100.000 char (total 3.000.000). Kontrol: `premis` 301 char ditolak `23514 script_premis_panjang` (CHECK yang ada memang jalan, cuma nggak lengkap) |
+| `storage.objects` bucket `foto` 3000 objek, path `<uid>/a/b/c/d/<n>.jpg`, metadata `mimetype=text/html, size=999999999` | Lulus. Semuanya diterima di lapis DB. Policy cuma cek segmen pertama, kedalaman bebas |
+| Policy di `pg_policies` (public + storage) | Keempat policy (`foto sendiri`, `profil sendiri`, `script sendiri`, `simpanan sendiri`) cuma `uid = kolom`. **Nggak ada yang membaca `is_anonymous`** |
+| Negative: B baca/ubah/hapus milik A | `{"script":0,"simpanan":0,"objek":0,"upd":0,"del":0,"delObj":0}` |
+| Negative: B tulis atas nama A | script/simpanan/storage: `42501 new row violates row-level security policy` |
+| Negative: role `anon` | `select`/`insert` script/simpanan: `42501 permission denied for table ...`. Insert `storage.objects`: `42501 new row violates RLS`. Select objects: 0 baris |
+| Cek fix usulan (DB terpisah, bukan migrasi repo): policy `RESTRICTIVE "bukan tamu"` | Tamu: `42501 ... policy "bukan tamu"`. Akun biasa (`is_anonymous=false`): OK. Fix #2 terbukti bekerja tanpa merusak user login |
+
+**SE-21 (8 tes, semua lulus)**: query meniru bentuk PostgREST untuk `.upsert(rows,{onConflict:'id'})`: `INSERT ... SELECT FROM json_populate_recordset($body) ON CONFLICT (id) DO UPDATE`. Batch berisi 49 baris valid + 1 baris racun.
+
+| Baris racun | Error | Baris yang masuk |
+|---|---|---|
+| `tanggal: ''` | `22007 invalid input syntax for type date: ""` | **0** |
+| `durasi: 2^31` | `22003 value "2147483648" is out of range for type integer` | **0** |
+| `jam: '25:99'` | `22008 date/time field value out of range` | **0** |
+| `premis` 301 char (CHECK) | `23514 script_premis_panjang` | **0** |
+| lone surrogate `'abc\ud83d'` (emoji terpotong `.slice`) | `22P02 invalid input syntax for type json` | **0** |
+
+Batch yang sama diulang 5 putaran: 5 gagal, 0 baris pernah naik. Negative: batch 50 baris valid → `affectedRows 50`. User B yang mengirim baris ber-`user_id` A → `42501`, jadi pihak lain nggak bisa menyuntik baris racun. Catatan lone surrogate: yang terbukti di sini perilaku **Postgres** (`json` menolak `\ud83d` tanpa pasangan, dan seluruh body ikut ditolak). Apakah PostgREST sudah menolak lebih dulu di parser-nya tetap **[eksternal]**, tapi hasilnya sama-sama satu batch gagal.
+
+**handle_new_user (5 tes, semua lulus)**
+
+| Tes | Hasil |
+|---|---|
+| `insert into auth.users` dengan `name` 61 char | `23514 new row for relation "profil" violates check constraint "profil_nama_panjang"`. `auth.users` tetap 2 → 2 baris (insert user batal total) |
+| Nama Google realistis 68 char | `23514`, gagal juga |
+| Negative: nama 60 / `''` / tanpa `name` | Profil dibuat (panjang 60 / 0 / 0) |
+| Negative: `name = "x'); drop table public.script;--"` | Disimpan literal, `public.script` masih ada. Nggak ada injeksi |
+| Negative: EXECUTE langsung | anon `false`, authenticated `false` |
+
+**SE-4 (7 tes, semua lulus)**
+
+Inventaris EXECUTE (dengan stub default privilege Supabase yang terburuk):
+```
+rls_auto_enable()               secdef=false anon=false auth=false service=true
+pakai_kuota(uuid,integer)       secdef=true  anon=false auth=false service=true
+sapu_kuota()                    secdef=true  anon=false auth=false service=true
+set_updated_at()                secdef=false anon=true  auth=true  service=true
+handle_new_user()               secdef=true  anon=false auth=false service=true
+pakai_ai(uuid,integer,integer)  secdef=true  anon=false auth=false service=true
+sapu_ai()                       secdef=true  anon=false auth=false service=true
+```
+- Pemanggilan langsung oleh `anon` dan `authenticated` ke keenam fungsi (`pakai_kuota`, `sapu_kuota`, `pakai_ai`, `sapu_ai`, `handle_new_user`, `rls_auto_enable`) → semuanya `42501 permission denied for function ...`
+- `set_updated_at()` sebagai authenticated → `0A000 trigger functions can only be called as triggers`
+- Kontrol: `service_role` → `pakai_ai(...)` = `'ok'` (grant 0006 bekerja)
+- **Laten (dasar Info):** `create function public.coba_baru() ... security definer` tanpa revoke → `anon` langsung bisa memanggil (hasil `42`), `has_function_privilege('public',...)=true`. Ini terjadi lewat PUBLIC, jadi tetap terbuka **walaupun** default Supabase sudah dimatikan
+- Tabel hak akses: anon `false` di 8 tabel. authenticated cuma `profil`, `script`, `simpanan`. TRUNCATE `false` di semua. Tabel hak akses di atas terkonfirmasi
+
+**Koreksi kecil tabel hak akses:** baris `handle_new_user()` kolom service_role di atas ditulis "❌ eksplisit". Faktanya 0003 L6 cuma me-revoke dari `public, anon, authenticated`. Jadi service_role **punya** EXECUTE kalau default privilege Supabase ke service_role aktif (begitu hasil di stub) **[LIVE?]**. Nggak relevan buat keamanan, karena service_role memang kunci admin. Hal yang sama berlaku untuk `rls_auto_enable()`.
+
+**SE-11 dan SE-12 (6 tes, semua lulus)**
+
+| Tes | Hasil |
+|---|---|
+| SE-11: B `upsert` id `'abc'` milik A | `42501 new row violates row-level security policy (USING expression)`. Baris A utuh (`premis "rahasia A"`, user_id A). Konfirmasi: error, bukan menimpa dan bukan skip |
+| SE-11 oracle | Insert biasa id A → `23505 duplicate key ... script_pkey`. Upsert id baru → OK. Beda respons = oracle 1 bit |
+| SE-11 negative (dasar FP) | B `select id` cuma dapat `["zzz-belum-ada"]` (miliknya sendiri). Cari `id='abc'` = 0, cari isi = 0. Id korban nggak bisa diketahui |
+| SE-12: INSERT `updated_at 2099`, `created_at 1970` | Diterima apa adanya |
+| SE-12: upsert jalur konflik | Trigger memaksa `updated_at = now()` (2026-12-09) |
+| SE-12 negative (dasar FP) | `max(updated_at)` A = 2099, B = 2026 (nggak terpengaruh). B menulis `updated_at` palsu ke akun A → `42501` |
+
+### Apakah vonis berubah?
+
+**Tidak ada vonis yang berubah.** Rinciannya:
+- **SE-3: tetap TRUE POSITIVE, Sedang.** Gate 4 naik dari "PASS (teks)" menjadi **PASS (executable, DB lokal)**. Tamu anonim terbukti bisa menulis tanpa batas jumlah, empat kolom tanpa batas panjang menerima nilai megabyte, dan isolasi antar user tetap utuh. Yang belum terbukti cuma bagian eksternal: signup anonim di GoTrue, body limit PostgREST, enforcement ukuran/MIME dan signed URL di Storage API.
+- **SE-21: tetap FP sebagai celah keamanan, bug reliabilitas nyata.** Lima jenis baris racun terbukti menggagalkan seluruh batch. Penanda **[belum diverifikasi]** untuk lone surrogate sekarang **terverifikasi di lapis Postgres**.
+- **handle_new_user: tetap FP (Info).** Kegagalan signup untuk nama >60 terbukti, termasuk nama realistis 68 char. Injeksi terbukti nggak ada.
+- **SE-4: tetap FP (hardening).** Nol fungsi SECDEF yang bisa dipanggil. Sifat laten via PUBLIC terbukti.
+- **SE-11 dan SE-12: tetap FP.** Perilaku yang jadi dasar vonis (RLS menyembunyikan id, error 42501 bukan menimpa, cap waktu palsu cuma ke baris sendiri) terbukti.
+- Satu-satunya koreksi: sel service_role untuk `handle_new_user`/`rls_auto_enable` di tabel hak akses (lihat di atas). Ini nggak memengaruhi vonis mana pun.
