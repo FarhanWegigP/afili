@@ -53,6 +53,12 @@ Singkatan plugin: **ACB** audit-context-building · **ID** insecure-defaults · 
 
 Hitungan: **8 temuan unik TRUE POSITIVE + 1 rantai** (gabungan beberapa bug yang baru jadi masalah kalau terjadi bersamaan). Tidak ada yang Kritis. Rinciannya: 1 Tinggi, 4 Sedang (termasuk rantai), 4 Rendah. Duplikat sudah digabung: D19 = SE-1, E `auth.ts:301` = C-1. Total yang divonis FALSE POSITIVE sekitar 50, termasuk semua hit Semgrep/CodeQL. Daftarnya ada di tiap file fp-check.
 
+**Batasan verifikasi (jujur):**
+- **Varian kelas 2 dan 3 tidak di-fp-check satu per satu.** Tiap instance dikelompokkan ke temuan induk yang akar masalahnya sama. Contoh: 30-an instance kelas 2 jadi bagian K-1, K-2, atau K-3. Temuan induknya sudah lewat fp-check penuh, begitu juga instance yang punya dampak berbeda (batch E dan F). Instance yang cuma pengulangan pola yang sama tidak divonis sendiri-sendiri.
+- **Angka "sekitar 50 FALSE POSITIVE" adalah gabungan vonis batch A–F.** Itu sudah termasuk hit Semgrep/CodeQL yang divonis berkelompok di D11–D18.
+- **Agen pembantu plugin fp-check tidak dipakai.** Fase deep dikerjakan oleh agen batch-nya sendiri.
+- **Batch B tidak punya PoC executable.** PoC-nya berupa SQL teks, karena tidak ada Postgres lokal dan aturannya dilarang install.
+
 Label **[tergantung live]** artinya tingkatnya bergantung pada setelan Supabase live yang tidak bisa aku cek.
 
 ### K-1 · Tinggi · TRUE POSITIVE (fp-check A, dikonfirmasi lagi di D19 dan varian kelas 2)
