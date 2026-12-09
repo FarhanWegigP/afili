@@ -1,0 +1,38 @@
+# Konfigurasi Supabase CLI — MINIMAL, sebagai dokumentasi / IaC (audit K-1, K-4).
+#
+# PENTING:
+# - Setelan LIVE TIDAK berubah karena file ini. Ubah sendiri di Dashboard:
+#     Authentication -> Sign In / Providers:
+#       * "Allow anonymous sign-ins"  -> OFF
+#       * Provider "Email"            -> OFF (app cuma pakai Apple & Google)
+#         (kalau tetap mau ON: "Confirm email" WAJIB ON + CAPTCHA)
+# - JANGAN jalankan `supabase config push` pakai file ini apa adanya: file ini
+#   sengaja nggak lengkap (provider Apple/Google, Site URL, Redirect URLs nggak
+#   ditulis), dan push bisa menimpa setelan live jadi bawaan CLI — termasuk
+#   mematikan login Apple/Google. Lengkapi dulu kalau mau dipakai buat push.
+# - `supabase start` (lokal) memakai file ini apa adanya.
+
+project_id = "affili"
+
+[auth]
+# Tamu anonim nggak boleh dibikin. Edge Function `llm` juga nolak sesi anonim
+# (perlu_login), dan migrasi 0008 nolak tamu nulis data.
+enable_anonymous_sign_ins = false
+
+[auth.email]
+# Signup email ditutup: dulu bisa dipakai buat bikin akun tanpa konfirmasi dan
+# ngebajak akun Google/Apple calon korban yang emailnya sama (K-4).
+enable_signup = false
+# Cadangan kalau suatu saat signup email dibuka lagi: wajib konfirmasi.
+enable_confirmations = true
+
+# Tiga fungsi ini ngecek token sendiri (auth.getUser), jadi verifikasi JWT
+# bawaan platform dimatikan — sama dengan deploy `--no-verify-jwt`.
+[functions.llm]
+verify_jwt = false
+
+[functions.hapus-akun]
+verify_jwt = false
+
+[functions.daftar-tester]
+verify_jwt = false
