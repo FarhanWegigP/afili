@@ -1,38 +1,106 @@
 // Form "Jadi tester" di affili.id.
 //
-// 1. Simpan email ke tabel `tester` (tanpa dobel, dibatasi per IP).
-// 2. Kalau SMTP + link TestFlight sudah diset di secrets, langsung kirim email
-//    berisi link publik TestFlight dari info@affili.id. Kalau belum, status
+// 1. (Opsional) verifikasi Cloudflare Turnstile — aktif HANYA kalau secret
+//    TURNSTILE_SECRET di-set. Token dikirim web sebagai `turnstile`.
+// 2. Simpan email ke tabel `tester` lewat RPC `daftar_tester` (migrasi 0010):
+//    cek batas per IP + batas simpan harian + jatah kirim email + insert, dalam
+//    SATU transaksi berkunci. Dulu cek-lalu-upsert terpisah, jadi request
+//    paralel bisa lolos semua (audit K-3).
+// 3. Kalau dapat jatah kirim dan SMTP + link TestFlight sudah diset, langsung
+//    kirim email berisi link TestFlight dari info@affili.id. Kalau nggak, status
 //    tetap `baru` dan bisa dikirim belakangan (aksi `kirim-tertunda`).
 //
 // Secrets (supabase secrets set ...), tidak pernah ada di repo:
-//   SMTP_HOST (smtp.hostinger.com), SMTP_PORT (465), SMTP_USER (info@affili.id),
+//   SMTP_HOST (smtp.hostinger.com), SMTP_PORT (465 atau 587), SMTP_USER (info@affili.id),
 //   SMTP_PASS, TESTFLIGHT_LINK (https://testflight.apple.com/join/...),
-//   TESTER_ADMIN_TOKEN (acak, buat aksi kirim-tertunda)
+//   TESTER_ADMIN_TOKEN (acak, MINIMAL 32 karakter, buat aksi kirim-tertunda;
+//                       lebih pendek = aksi admin ditolak),
+//   TURNSTILE_SECRET (opsional), TESTER_BATAS_HARIAN (batas simpan, default 50),
+//   TESTER_BATAS_KIRIM (email per 24 jam, default 30), TESTER_IP_SUMBER (lihat ipKlien)
 //
 // verify_jwt dimatikan: form publik, tanpa login.
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import nodemailer from 'npm:nodemailer@6';
+import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
+import nodemailer from 'npm:nodemailer@10.6.5';
+import { kunciAdmin, samaRahasia } from '../_shared/kunci.ts';
 
 const ASAL_BOLEH = ['https://affili.id', 'https://www.affili.id', 'https://affili-sandy.vercel.app', 'http://localhost:4173'];
 const BATAS_PER_IP = 5; // per 10 menit
-// Total pendaftar baru per 24 jam. IP diambil dari x-forwarded-for yang mungkin
-// bisa dipalsukan (QA ISSUE-012); tiap alamat memang cuma dikirimi sekali, tapi
-// tanpa batas total orang iseng bisa nyuruh server ngirim ke ribuan alamat.
-const BATAS_HARIAN = Number(Deno.env.get('TESTER_BATAS_HARIAN')) || 50;
-
-const kunciAdmin = () => {
-  const baru = Deno.env.get('SUPABASE_SECRET_KEYS');
-  if (baru) {
-    try {
-      const k = JSON.parse(baru)?.default;
-      if (k) return k as string;
-    } catch {
-      // jatuh ke kunci lama
-    }
-  }
-  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const angka = (nama: string, bawaan: number) => {
+  const n = Number(Deno.env.get(nama));
+  return Number.isInteger(n) && n > 0 ? n : bawaan;
 };
+// Batas SIMPAN: total pendaftar baru per 24 jam (semua orang).
+const BATAS_HARIAN = angka('TESTER_BATAS_HARIAN', 50);
+// Batas KIRIM: email yang boleh keluar per 24 jam. Dipisah dari batas simpan:
+// pendaftar di atas ini tetap tersimpan (`baru`) dan dikirim belakangan lewat
+// kirim-tertunda — kotak surat info@affili.id nggak bisa dijadiin mesin spam.
+const BATAS_KIRIM = angka('TESTER_BATAS_KIRIM', 30);
+/** Token admin lebih pendek dari ini = aksi admin mati (fail-closed, L7). */
+const MIN_TOKEN_ADMIN = 32;
+
+/**
+ * IP klien, dari header yang DIPASANG PROXY, bukan yang dikirim browser.
+ *
+ * - `cf-connecting-ip`: gateway Supabase ada di belakang Cloudflare, dan
+ *   Cloudflare MENIMPA header ini dengan IP yang dia lihat — nilai kiriman
+ *   klien nggak lolos. Ini pilihan pertama.
+ * - `x-forwarded-for` elemen PALING KANAN: ditambahkan proxy terdekat. Elemen
+ *   paling kiri (yang dulu dipakai) bisa diisi bebas sama klien (QA ISSUE-012).
+ *
+ * TESTER_IP_SUMBER = 'cf' (bawaan: cf, lalu xff-kanan) | 'xff-kanan' | 'xff-kiri'.
+ * Belum dicek di server live: lihat log `ip-sumber` sekali setelah deploy. Kalau
+ * xff-kanan ternyata selalu IP proxy yang sama, batas per IP jadi batas
+ * bersama — batas simpan/kirim harian & Turnstile tetap jalan.
+ */
+function ipKlien(req: Request): { ip: string; sumber: string } {
+  const mode = (Deno.env.get('TESTER_IP_SUMBER') || 'cf').toLowerCase();
+  const xff = (req.headers.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (mode === 'xff-kiri' && xff.length) return { ip: xff[0], sumber: 'xff-kiri' };
+  if (mode === 'cf') {
+    const cf = (req.headers.get('cf-connecting-ip') ?? '').trim();
+    if (cf) return { ip: cf, sumber: 'cf' };
+  }
+  if (xff.length) return { ip: xff[xff.length - 1], sumber: 'xff-kanan' };
+  return { ip: 'tanpa-ip', sumber: 'kosong' };
+}
+
+/**
+ * Cloudflare Turnstile, sisi server. Aktif cuma kalau TURNSTILE_SECRET ada.
+ * Balikin true = lolos (atau Turnstile mati).
+ */
+async function lolosTurnstile(token: unknown, ip: string): Promise<boolean> {
+  const secret = Deno.env.get('TURNSTILE_SECRET');
+  if (!secret) return true;
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 8_000);
+  try {
+    const form = new URLSearchParams({ secret, response: token });
+    if (ip !== 'tanpa-ip') form.set('remoteip', ip);
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: form,
+      signal: ctrl.signal,
+    });
+    const d = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!d?.success) {
+      console.warn('turnstile ditolak', JSON.stringify(d?.['error-codes'] ?? []));
+      return false;
+    }
+    // Token dari widget lain (action beda) nggak diterima.
+    if (d.action && d.action !== 'daftar-tester') return false;
+    return true;
+  } catch (e) {
+    // Fail-closed: Cloudflare nggak kejangkau = tolak, bukan loloskan.
+    console.error('turnstile error', e instanceof Error ? e.message : e);
+    return false;
+  } finally {
+    clearTimeout(t);
+  }
+}
 
 const cors = (asal: string | null) => ({
   'Access-Control-Allow-Origin': asal && ASAL_BOLEH.includes(asal) ? asal : ASAL_BOLEH[0],
@@ -44,6 +112,13 @@ const cors = (asal: string | null) => ({
 // Tanda kurung sudut, koma, kutip dll. bukan bagian alamat email biasa. Dulu
 // '<script>@x.com' lolos, masuk tabel, lalu dicoba dikirimi email (QA 2026-12-06).
 const POLA_EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
+
+/** Yang disimpan dari error SMTP cuma kodenya (mis. `EAUTH 535`), bukan teks lengkap. */
+function kodeGalat(e: unknown): string {
+  const o = (e ?? {}) as { code?: unknown; responseCode?: unknown };
+  const bagian = [o.code, o.responseCode].filter((x) => typeof x === 'string' || typeof x === 'number');
+  return (bagian.length ? bagian.join(' ') : 'error').slice(0, 60);
+}
 
 async function sha256(teks: string) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(teks));
@@ -90,7 +165,16 @@ function pengirim() {
   const link = Deno.env.get('TESTFLIGHT_LINK');
   if (!host || !user || !pass || !link) return null;
   const port = Number(Deno.env.get('SMTP_PORT') ?? 465);
-  const t = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+  // 465 = TLS langsung. Port lain (587) WAJIB naik ke STARTTLS — tanpa
+  // requireTLS, server/penyadap yang nggak nawarin STARTTLS bikin password
+  // dikirim polos.
+  const t = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    requireTLS: port !== 465,
+    auth: { user, pass },
+  });
   const { teks, html } = isiEmail(link);
   return (ke: string) =>
     t.sendMail({ from: `Affili <${user}>`, to: ke, replyTo: user, subject: 'Link tester Affili kamu', text: teks, html });
@@ -118,9 +202,13 @@ Deno.serve(async (req) => {
 
   // --- Aksi admin: kirim ke semua yang masih `baru` / `gagal` (mis. setelah link TestFlight siap).
   if (body.aksi === 'kirim-tertunda') {
-    const token = Deno.env.get('TESTER_ADMIN_TOKEN');
+    const token = Deno.env.get('TESTER_ADMIN_TOKEN') ?? '';
     const dari = (req.headers.get('x-admin-token') ?? '').trim();
-    if (!token || dari !== token) return json({ error: 'unauthorized' }, 401);
+    if (token.length < MIN_TOKEN_ADMIN) {
+      console.error('TESTER_ADMIN_TOKEN belum di-set / kurang dari 32 karakter: aksi admin dimatikan');
+      return json({ error: 'unauthorized' }, 401);
+    }
+    if (!(await samaRahasia(dari, token))) return json({ error: 'unauthorized' }, 401);
     if (!kirim) return json({ error: 'smtp-belum-diset' }, 500);
     const { data } = await admin.from('tester').select('id,email').in('status', ['baru', 'gagal']).limit(200);
     let ok = 0;
@@ -130,7 +218,7 @@ Deno.serve(async (req) => {
         await admin.from('tester').update({ status: 'terkirim', terkirim: new Date().toISOString(), catatan: null }).eq('id', r.id);
         ok++;
       } catch (e) {
-        await admin.from('tester').update({ status: 'gagal', catatan: String(e).slice(0, 300) }).eq('id', r.id);
+        await admin.from('tester').update({ status: 'gagal', catatan: kodeGalat(e) }).eq('id', r.id);
       }
     }
     return json({ ok: true, terkirim: ok, total: data?.length ?? 0 });
@@ -143,36 +231,36 @@ Deno.serve(async (req) => {
   const email = String(body.email ?? '').trim().toLowerCase();
   if (email.length > 254 || !POLA_EMAIL.test(email)) return json({ error: 'email-tidak-valid' }, 400);
 
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'tanpa-ip';
+  const { ip, sumber: ipSumber } = ipKlien(req);
+  console.log('ip-sumber', ipSumber);
+  if (!(await lolosTurnstile(body.turnstile, ip))) return json({ error: 'turnstile-gagal' }, 403);
+
   const ipHash = await sha256(`${ip}:affili-tester`);
-  const sejak = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const { count } = await admin.from('tester').select('id', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('dibuat', sejak);
-  if ((count ?? 0) >= BATAS_PER_IP) return json({ error: 'terlalu-sering' }, 429);
-  const sehari = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count: harian, error: errHarian } = await admin
-    .from('tester')
-    .select('id', { count: 'exact', head: true })
-    .gte('dibuat', sehari);
-  if (errHarian) return json({ error: 'gagal-simpan' }, 500);
-  if ((harian ?? 0) >= BATAS_HARIAN) return json({ error: 'terlalu-sering' }, 429);
-
   const sumber = typeof body.sumber === 'string' ? body.sumber.slice(0, 40) : 'web';
-  const { data: baris, error } = await admin
-    .from('tester')
-    .upsert({ email, sumber, ip_hash: ipHash }, { onConflict: 'email', ignoreDuplicates: true })
-    .select('id')
-    .maybeSingle();
-  if (error) return json({ error: 'gagal-simpan' }, 500);
-
+  const { data: hasil, error } = await admin.rpc('daftar_tester', {
+    p_email: email,
+    p_sumber: sumber,
+    p_ip_hash: ipHash,
+    batas_ip: BATAS_PER_IP,
+    batas_simpan: BATAS_HARIAN,
+    batas_kirim: BATAS_KIRIM,
+  });
+  if (error || !hasil || typeof hasil !== 'object') {
+    console.error('daftar_tester', error?.message);
+    return json({ error: 'gagal-simpan' }, 500);
+  }
+  const hs = hasil as { status?: string; id?: number; kirim?: boolean };
+  if (hs.status === 'ip' || hs.status === 'harian') return json({ error: 'terlalu-sering' }, 429);
   // Sudah pernah daftar: jawab sama (nggak membocorkan siapa yang terdaftar), tanpa kirim ulang.
-  if (!baris) return json({ ok: true });
+  if (hs.status !== 'baru' || typeof hs.id !== 'number') return json({ ok: true });
 
-  if (kirim) {
+  // Cuma yang kebagian jatah kirim (dihitung atomik di RPC) yang langsung dikirimi.
+  if (kirim && hs.kirim) {
     try {
       await kirim(email);
-      await admin.from('tester').update({ status: 'terkirim', terkirim: new Date().toISOString() }).eq('id', baris.id);
+      await admin.from('tester').update({ status: 'terkirim', terkirim: new Date().toISOString() }).eq('id', hs.id);
     } catch (e) {
-      await admin.from('tester').update({ status: 'gagal', catatan: String(e).slice(0, 300) }).eq('id', baris.id);
+      await admin.from('tester').update({ status: 'gagal', catatan: kodeGalat(e) }).eq('id', hs.id);
     }
   }
   return json({ ok: true });
