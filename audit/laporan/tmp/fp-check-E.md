@@ -210,3 +210,235 @@ Validasi: cuma `if (error)`. Nggak ada pembanding jumlah baris.
 | 6 Environment | FAIL — RLS mencegah data asing masuk |
 
 **BUG E-3 FALSE POSITIVE — Info.** Status sync menyesatkan. Beres sendiri kalau E-1 diperbaiki.
+
+---
+
+## BUG E-4 — `mobile/lib/llm.ts:88` `tokenSesi` buang `error` dari `getSession()` → sesi akun ditimpa sesi anonim
+
+### Step 0
+- **Klaim:** `const { data } = await supabase.auth.getSession(); if (data.session) return …`. Error refresh yang retryable dibaca sebagai "nggak ada sesi", jadi `signInAnonymously()` jalan dan **menimpa** sesi akun email yang sebenarnya masih tersimpan.
+- **Akar:** `error` dibuang, dan `tokenSesi` nggak tau user app itu akun remote.
+- **Pemicu:** refresh gagal retryable (offline sesaat / GoTrue 5xx) saat token kedaluwarsa, lalu dalam ≤60 dtk (cooldown K4) user mencet fitur AI dan `/signup` sukses.
+- **Dampak yang diklaim:** pergantian identitas diam-diam. Ini enabler E-2 dan rantai hapus-akun. Bukan bypass kuota baru.
+- **Threat model:** klien user sendiri. Penyerang paling kuat yang relevan: pengontrol jaringan (Wi-Fi) yang bisa nge-drop koneksi.
+- **Kelas:** logic bug (auth state transition).
+- **Pemanggil:** `lewatServer` ← semua fitur AI.
+- **Arsitektur:** server `llm` pakai `getUser(token)`. Kuota dihitung per uid token.
+
+**Rute: DEEP** (lintas komponen auth-js ↔ GoTrue ↔ storage, async, dan ada cooldown berbasis waktu).
+
+### Fase 1 — Data flow
+```
+AsyncStorage sesi U (trusted) → getSession → __loadSession: expired → _callRefreshToken → /token 503/NET
+ → AuthRetryableFetchError, sesi TETAP disimpan (K3) → {session:null, error}
+ → llm.ts:88 ambil data saja → :89 false → :94 signInAnonymously → /signup 200 → _saveSession(A) MENIMPA U (K5)
+```
+- Proteksi lingkungan: kalau offline total, `/signup` juga gagal → `putusKoneksi` → throw, dan sesi U utuh (Negative PoC). Jadi jendela bahayanya cuma "token gagal, signup sukses". Cooldown 60 dtk (K4) memperlebar jendela itu: server udah pulih tapi `getSession` tetap balikin error cache.
+
+### Fase 2 — Exploitability
+- 2.1 Kontrol penyerang: **nggak ada** atas isi sesi. Penyerang jaringan bisa bikin `/token` gagal, tapi hasil akhirnya cuma sesi korban berganti ke anonim baru (punya korban sendiri). Penyerang nggak dapet token apa pun.
+- 2.2 Math: kondisi jendela waktunya: `t_signup − t_refresh_gagal < 60 dtk` dan `/signup` sukses. Terbukti mungkin (PoC getSession #2 masih error setelah server pulih).
+- 2.3 Race: bukan race data. Ini urutan waktu deterministik.
+- 2.4 Adversarial: nggak ada keuntungan buat penyerang. Kuota per-akun 200 malah turun ke kuota tamu 60.
+
+### Fase 3 — Dampak
+- Refresh token akun email hilang dari HP. Cold start berikutnya `loadAuth` liat sesi tanpa email → user ke-logout diam-diam. Server sesinya nggak dicabut, jadi nggak ada kebocoran.
+- Selama sisa proses: sync jalan sebagai A (E-1/E-2), hapus-akun nyasar ke A (rantai di bawah).
+- Nggak ada RCE / privesc / disclosure.
+
+### Fase 4 — PoC
+- **Executable pakai GoTrueClient asli** (`authjs.cjs`, fetch/storage di-mock; hasil `authjs.out`):
+  - `getSession #1 -> session = null | error = AuthRetryableFetchError | storage masih = U-email`
+  - `getSession #2 (<60 dtk, server udah pulih) -> session = null | error = AuthRetryableFetchError (cooldown K4)`
+  - `signInAnonymously -> sesi tersimpan sekarang = U-anon | refresh token email hilang dari HP = true`
+- Simulasi `tokenSesi` verbatim (`poc.mjs`): `refreshGagal=true -> token=JWT-anon`.
+- **Negative:** offline total → `signInAnonymously error = AuthRetryableFetchError | storage = U-email` (aman). Sesi sehat → `token=JWT-email`.
+
+### Fase 5 — Devil's advocate (13)
+1. Non-celah: maksud kodenya "tamu tanpa sesi → bikin anonim". Kasus akun-dengan-refresh-gagal nggak terpikir.
+2. Dev: komentar :98-99 cuma mikirin offline total.
+3. Konteks hilang: cooldown K4 baru ada di auth-js versi ini. Sudah dicek di source.
+4. Pola doang: nggak, dijalankan di auth-js asli.
+5. Validasi `putusKoneksi` nutup kasus offline total, tapi nggak nutup kasus jaringan pulih.
+6. Kontrol penyerang: nggak ada atas data. Cuma bisa ganggu jaringan.
+7. Math: jendela 60 dtk terbukti.
+8. Praktis: butuh resume setelah >1 jam + jaringan putus-nyambung + pakai AI dalam 60 dtk. Lumayan jarang, tapi kejadian alami di HP.
+9. Defense-in-depth: server tetap benar memisahkan identitas.
+10. Runtime: RLS/getUser server.
+11. Halusinasi: nggak, dibuktikan di library asli.
+12. Dismiss karena rumit: nggak. Dicatat sebagai bug dan bagian dari rantai.
+13. Mitigasi karangan: dicek ulang :85-110. Nggak ada cek `state.user`.
+
+### Gate review
+| Gate | Hasil |
+|---|---|
+| 1 Process | PASS |
+| 2 Reachability | **FAIL** — penyerang nggak ngontrol data/hasil. Pemicunya kejadian alami |
+| 3 Real impact | **FAIL** — logout diam-diam + identitas klien tertukar, nggak ada disclosure/privesc |
+| 4 PoC | PASS (library asli) |
+| 5 Math | PASS |
+| 6 Environment | PASS — nggak ada proteksi yang mencegah penimpaan |
+
+**BUG E-4 FALSE POSITIVE (sebagai celah) — bug auth-state nyata, Rendah.** Ini enabler rantai di bawah.
+
+**Perbaikan:** `const { data, error } = await supabase.auth.getSession(); if (error) throw new LlmError(putusKoneksi(error) ? 'Gagal nyambung…' : 'Sesi habis, masuk lagi ya.');`. Plus: kalau `state.user` akun remote (`!local`), jangan pernah `signInAnonymously`.
+
+---
+
+## BUG E-5 — `mobile/lib/auth.ts:301` `signOut().catch(()=>{})` mati, UI bilang "keluar" padahal sesi lokal masih ada
+
+### Step 0
+- **Klaim:** `supabase.auth.signOut()` nggak pernah reject buat AuthError (K2), jadi `.catch` itu kode mati dan `{error}` nggak dicek. Kalau `_signOut` balik lebih awal karena `sessionError` (K6), sesi (termasuk refresh token) **tetap** di AsyncStorage. App tetap `set({user:null})` + `persist(null)`. Cold start berikutnya (online) `loadAuth` refresh dan login lagi otomatis sebagai user itu.
+- **Akar:** error dibuang, dan nggak ada fallback `scope:'local'`.
+- **Pemicu:** tombol "Keluar" (AkunScreen:180) atau `daftarDariTamu`/`hapusAkun` saat access token udah kedaluwarsa **dan** refresh gagal retryable (offline, GoTrue 5xx, atau ≤60 dtk sesudah refresh gagal — K4).
+- **Dampak:** user yang ngira udah keluar (HP dipinjem / dijual / HP bersama) ninggalin akun yang tetap login. Orang berikutnya buka app → masuk sebagai dia: baca semua script, bisa ganti nama, bahkan **hapus akun** dia.
+- **Threat model:** penyerang dengan akses fisik ke HP yang sudah dibuka kuncinya **setelah** korban sign-out. Penyerang yang ada di jaringan yang sama bisa ikut mancing kondisi gagalnya (drop koneksi ke `*.supabase.co`).
+- **Kelas:** logic bug — authentication (logout nggak efektif).
+- **Konteks eksekusi:** jalur logout normal.
+- **Arsitektur:** logout itu satu-satunya kontrol sesi di sisi klien. Server nggak bisa nyabut apa pun kalau permintaan logout nggak pernah nyampe.
+
+**Rute: DEEP** (auth-js internal + async + kondisi jaringan).
+
+### Fase 1 — Data flow
+```
+AkunScreen:180 → auth.ts:301 supabase.auth.signOut()
+ → _signOut → _useSession → __loadSession: token expired → refresh gagal retryable → {session:null, error}
+ → :4061-4063 sessionError bukan SessionMissing → return {error} TANPA _removeSession (K6)
+ → promise resolve (nggak reject) → .catch mati → :304 set user null → :305 persist(null)
+Storage: sb-…-auth-token (refresh token) MASIH ADA
+Cold start: loadAuth :78 getSession → refresh sukses → s.user.email ada → :88 login otomatis
+```
+- Validasi: nggak ada. `loadAuth` justru sengaja mempercayai sesi supabase yang punya email (DOSSIER §1).
+- Kontrak API sudah dicek di source (K2, K6).
+- Proteksi lingkungan: iOS sandbox ngelindungin dari app lain, tapi **bukan** dari orang yang megang HP itu. Itulah threat model-nya.
+
+### Fase 2 — Exploitability
+- 2.1 Kontrol penyerang: penyerang ngontrol **akses fisik berikutnya** (buka app). Kondisi gagalnya muncul alami (offline saat logout), atau bisa dipancing penyerang yang satu jaringan. Datanya (sesi) punya korban, tapi bisa dipakai lewat UI app biasa.
+- 2.2 Math/kondisi: perlu `expires_at·1000 ≤ now` (sesi beneran kedaluwarsa, biasanya setelah app di background >1 jam) ∧ refresh gagal retryable. Kalau token masih valid, cabang :4066-4080 ngapus sesi walau server gagal (Negative PoC). Kondisinya terbukti mungkin.
+- 2.3 Race: nggak relevan.
+- 2.4 Adversarial: setelah login otomatis, penyerang dapet akses penuh akun di UI (lihat script, ubahNama, hapusAkun). Refresh token juga bisa diambil dari AsyncStorage (perlu jailbreak/backup, di luar jalur utama).
+
+### Fase 3 — Dampak
+- **3.1:** info disclosure (isi script/akun korban) + pengambilalihan sesi akun di perangkat itu. Ini dampak keamanan beneran: kontrol "Keluar" gagal secara diam-diam, dan UI malah bilang sebaliknya.
+- **3.2:** ini **kontrol utama** buat skenario perangkat bersama, bukan defense-in-depth. Nggak ada lapisan lain (nggak ada PIN app, nggak ada cek ulang).
+- Pembatas: butuh akses fisik + kondisi jaringan spesifik. Makanya severity rendah.
+
+### Fase 4 — PoC
+- **Executable pakai GoTrueClient asli** (`authjs.cjs` → `authjs.out`):
+  - `signOut offline+expired -> error = AuthRetryableFetchError | .catch kepanggil = false | sesi masih di storage = U-email`
+  - `cold start online -> getSession user = a@b.c (app login lagi sebagai korban)`
+- **Negative:** `signOut offline, token masih valid -> sesi di storage = null`. Jadi bug cuma muncul kalau token udah kedaluwarsa.
+- Pseudocode serangan:
+```
+korban: app di background >1 jam → buka di tempat tanpa sinyal / Wi-Fi diblok → Akun → Keluar → layar login (yakin udah keluar)
+korban: titip / jual / pinjemin HP
+penyerang: buka Affili (online) → loadAuth refresh → masuk sebagai korban → baca script / hapus akun
+```
+
+### Fase 5 — Devil's advocate (13)
+1. Non-celah? Bisa dibilang "logout offline memang nggak bisa nyabut di server". Tapi di sini sesi **lokal** pun nggak dihapus, dan UI bohong.
+2. Justifikasi dev: dev ngira `.catch` nangkep kegagalan dan auth-js selalu ngapus sesi lokal. Itu bener buat kasus umum, tapi nggak buat jalur `sessionError`.
+3. Konteks hilang: dicek `loadAuth` (otomatis login dari sesi email) dan AkunScreen. Nggak ada cek lain.
+4. Pola doang: nggak, dijalankan di auth-js asli.
+5. Validasi: nggak ada.
+6. Kontrol penyerang: kontrolnya cuma akses fisik + (opsional) jaringan. Itu threat model yang sah buat fitur logout.
+7. Kondisi: terbukti (2.2 + PoC).
+8. Praktis: jarang (butuh token kedaluwarsa + gagal jaringan + akses fisik). Makanya Rendah.
+9. Defense-in-depth? Bukan. Logout itu kontrol utamanya.
+10. Runtime: nggak ada yang mencegah.
+11. Halusinasi: nggak, terbukti di library asli.
+12. Dismiss karena rumit: nggak, tetap TP walau peluangnya kecil.
+13. Mitigasi karangan: dicek ulang auth.ts:300-306 dan auth-js :4056-4087.
+
+### Gate review
+| Gate | Hasil |
+|---|---|
+| 1 Process | PASS |
+| 2 Reachability | PASS — akses fisik setelah logout + kondisi jaringan alami/terpancing. PoC konfirmasi |
+| 3 Real impact | PASS — akses akun + disclosure isi script di perangkat itu |
+| 4 PoC | PASS (library asli + negative) |
+| 5 Math | PASS (token kedaluwarsa ∧ refresh gagal retryable) |
+| 6 Environment | PASS — sandbox iOS nggak relevan buat ancaman akses fisik |
+
+**BUG E-5 TRUE POSITIVE — Rendah.** `mobile/lib/auth.ts:301`: logout bisa gagal diam-diam, refresh token tetap di HP, dan app login otomatis lagi di cold start berikutnya.
+
+**Skenario:** korban buka app setelah semalam di background di tempat tanpa sinyal → Keluar → HP dipinjamkan → peminjam buka Affili (online) → masuk sebagai korban.
+
+**Perbaikan:** catatan: rekomendasi #6 di laporan variant (`signOut({scope:'local'})` sebagai fallback) **nggak cukup**. `_signOut` dengan scope `local` lewat `_useSession` yang sama, jadi bakal balik lebih awal dengan `sessionError` yang sama (auth-js :4061-4063). Yang bener:
+```ts
+if (isRemote && supabase) {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    // sesi lokal mungkin masih ada: hapus paksa key storage supabase-js
+    supabase.auth.stopAutoRefresh();
+    await AsyncStorage.removeItem(`sb-${new URL(SUPABASE.url).hostname.split('.')[0]}-auth-token`);
+  }
+}
+```
+Setelah itu verifikasi `(await supabase.auth.getSession()).data.session === null` sebelum `set({user:null})`. Kalau mau sekalian nyabut di server, catat "logout tertunda" dan panggil `signOut()` lagi pas online.
+
+---
+
+## BUG E-6 — `mobile/lib/auth.ts:265` `updateUser({name}).catch(()=>{})` (nama Apple)
+
+### Step 0
+- **Klaim:** `.catch` mati buat AuthError (K2). Kegagalan nyimpen nama Apple nggak ketahuan. Apple cuma ngirim nama lengkap di otorisasi pertama, jadi namanya hilang permanen di perangkat lain.
+- **Kelas:** data quality. Nggak ada keputusan keamanan yang bergantung.
+- **Rute:** standard. Nggak ada eskalasi (nggak ada lintas-batas, nggak ada keraguan).
+
+### Step 1-3
+- Data flow: `cred.fullName` (dari Apple, tepercaya) → updateUser → kalau gagal `{error}` dibuang. :270 UI tetap pakai `namaApple` lokal. `handle_new_user` udah jalan waktu insert, jadi `profil.nama` kosong/terisi metadata awal.
+- Exploitability: penyerang nggak ngontrol apa pun dan nggak dapet apa pun.
+- Dampak: nama tampilan hilang di HP lain → fallback ke bagian depan email (`displayName`). Robustness doang.
+
+### Step 4 — PoC
+Pseudocode: `/user` PUT 5xx → `{error}` → resolve → `.catch` nggak jalan → lanjut. Executable di-skip: perilaku `.catch` mati udah dibuktikan di library asli (E-5: `.catch kepanggil = false` pada jalur `_returnResult` yang sama).
+Negative: sukses → metadata `name` terisi.
+
+### Step 5 — Devil's advocate (13)
+1. Non-celah: emang sengaja "jangan blokir login gara-gara nama". 2. Dev: nama itu kosmetik. 3. Konteks: nama nggak dipakai buat otorisasi. 4. Pola doang: iya. 5. n/a. 6. Nggak ada kontrol penyerang. 7. n/a. 8. Nggak bisa dieksploitasi. 9. n/a. 10. n/a. 11. Bukan celah. 12. Nggak relevan. 13. Dicek :259-275.
+
+### Step 6 — Gate
+| Gate | Hasil |
+|---|---|
+| 1 | PASS |
+| 2 | **FAIL** — nggak ada penyerang |
+| 3 | **FAIL** — kosmetik |
+| 4 | PASS (pseudocode) |
+| 5 | n/a → PASS (kondisi gagal mungkin) |
+| 6 | PASS |
+
+**BUG E-6 FALSE POSITIVE — Info.** Saran: cek `{error}` dan simpan `namaApple` ke AsyncStorage buat dicoba ulang.
+
+---
+
+## BUG E-7 — `mobile/lib/auth.ts:342` update `profil.nama` hasilnya dibuang
+
+### Step 0
+- **Klaim:** hasil `update profil` nggak dicek.
+- **Konteks:** tulisan otoritatif (`auth.updateUser`, :338-339) dicek. Komentar :340-341 bilang sengaja.
+- **Kelas:** data quality. **Rute:** standard.
+
+### Step 1-3
+- Data flow: `bersih` (input user sendiri) → `profil.update` (RLS `profil sendiri`). Error → dibuang.
+- Pembaca `profil.nama`: grep di `mobile/`, `web/`, `supabase/functions` → **nggak ada pembaca**. App baca nama dari metadata auth.
+- Exploitability: nggak ada. Input user sendiri, ke baris sendiri, dan RLS + CHECK ≤60 jaga di server.
+- Dampak: `profil.nama` basi. Nggak ada keputusan yang membacanya.
+
+### Step 4 — PoC
+Pseudocode: update error → abaikan → UI pakai metadata. Executable di-skip: nggak ada pembaca, jadi nggak ada efek yang bisa diamati. Negative: sukses → kolom terisi.
+
+### Step 5 — Devil's advocate (13)
+1-2. Sengaja, didokumentasi di komentar. 3. Dicek: nggak ada pembaca. 4. Pola doang: iya. 5-7. n/a. 8. Nggak bisa dieksploitasi. 9-10. n/a. 11. Bukan celah. 12. Nggak. 13. Dicek ulang :332-348. Catatan kecil: di sesi tertukar (E-4) update ini kena 0 baris dan `auth.updateUser` malah ngubah metadata user **anonim**. Tetap nggak ada dampak keamanan.
+
+### Step 6 — Gate
+| Gate | Hasil |
+|---|---|
+| 1 | PASS |
+| 2 | **FAIL** |
+| 3 | **FAIL** |
+| 4 | PASS |
+| 5 | PASS |
+| 6 | PASS |
+
+**BUG E-7 FALSE POSITIVE — Info.**
