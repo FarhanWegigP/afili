@@ -125,3 +125,165 @@ Agen plugin (`data-flow-analyzer`, `exploitability-verifier`, `poc-builder`) ngg
 **Verdict: `SE-15 TRUE POSITIVE`, Rendah.** `mobile/lib/supabase.ts:22`. Skenario: pasangan atau rekan yang punya akses Mac tempat HP pernah di-backup tanpa enkripsi bisa ngambil sesi Affili korban dan login sebagai dia sampai refresh token dicabut. Fix: adaptor storage `expo-secure-store` (Keychain `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) dengan pola LargeSecureStore (kunci AES di Keychain, ciphertext di AsyncStorage). Butuh build native, jadi bareng build rilis berikutnya.
 
 ---
+## SE-16: penanda pindah tamu nggak pernah dibatalin (rute deep)
+
+**Fase 1.1, data flow (lintas modul, async).**
+- `AkunScreen.tsx:302` tombol Daftar → `daftarDariTamu` (`auth.ts:324-329`) → `catatPindah(u.id)` (`pindahLokal.ts:21`) nulis `affili.pindah.v1 = local-<djb2("demo@afili.local")>` → `signOut({keDaftar:true})`.
+- `App.tsx:323-325` buka borang Daftar. User bisa balik lalu tap "Coba tanpa akun" (`LoginScreen.tsx:52-58` → `signInLocal`, `auth.ts:278-284`). Di situ **nggak ada** `batalPindah`. `grep batalPindah` di luar node_modules: cuma definisinya (`pindahLokal.ts:24`).
+- Id tamu **konstan per HP** (`auth.ts:289`, djb2 dari email tetap), jadi laci tamu yang lama dan yang baru itu laci yang sama.
+- Login nyata berikutnya, kapan pun dan oleh siapa pun: `signInWithGoogle`/`googleNative`/`signInWithApple` → `masukRemote` (`auth.ts:313-318`) → `jalankanPindah(u.id)` (`pindahLokal.ts:40-59`): gabung laci tamu ke `affili.scripts.v1.<uid>`, hapus `affili.sync.v1.<uid>`, hapus laci tamu, hapus penanda.
+- Lalu `App.tsx:300-305` → `openStore(uid)` → `mulaiSync`. Tanpa catatan sync, semua script ditandai kotor (`sync.ts`, DOSSIER F3 langkah 4) lalu di-upsert ke tabel `script` dengan `user_id` akun itu.
+
+**1.2 Kontrak API.** AsyncStorage persisten tanpa TTL. `jalankanPindah` cuma ngecek `dari === keId`. Penanda nggak punya waktu, nggak terikat ke akun mana pun, dan nggak minta konfirmasi.
+**1.3 Proteksi lingkungan.** Nggak ada. Ini murni logika app.
+**1.4 Rujukan silang.** Komentar `pindahLokal.ts:11` ("tamu yang buka layar daftar terus batal, script-nya nggak kesentuh") cuma benar buat **datanya** saat batal, bukan buat **penandanya**. Komentar `batalPindah` (L23) sendiri bilang perlu dipanggil "misal tamunya login akun lain lewat jalur biasa", tapi nggak pernah dipanggil.
+
+**Fase 2.1, kontrol.** Yang menerima data (orang kedua) cukup login pakai akun Google/Apple-nya sendiri di HP itu. Dia nggak perlu input khusus. Pemilik data (tamu) nggak tahu penandanya masih hidup.
+**2.2 Matematika / state.** Penanda diset ⇒ dihapus cuma di `jalankanPindah` L58. Jalan lain yang menghapusnya: nggak ada (hapus akun tamu `auth.ts:385-391` juga nggak menghapus `affili.pindah.v1`). Jadi `∀ t > t_catat`: login nyata pertama pasti memicu penggabungan. Terbukti.
+**2.3 Race.** Nggak dibutuhkan. Jendelanya tanpa batas (bisa berminggu-minggu).
+**2.4 Adversarial.** HP keluarga / HP toko / HP pinjaman: tamu A bikin script, tap Daftar, batal, lanjut sebagai tamu. Lalu B login akun miliknya → semua script A pindah ke akun B dan naik ke server B. Laci A di HP dikosongin, jadi A kehilangan aksesnya. Kalau A sendiri yang login belakangan (skenario yang dimaksud), hasilnya justru benar. Bug-nya ada di skenario orang lain.
+
+**Fase 3.** Info disclosure (konten script tamu A, termasuk nama produk, catatan, dan hook, ke akun B dan server B) + kehilangan data buat A. Sensitivitasnya rendah-sedang: konten jualan, bukan kredensial. Dari sisi model keamanan: laci tamu memang **sudah** bisa dibaca siapa pun yang tap "Coba tanpa akun" di HP itu (id konstan). Jadi yang benar-benar baru dari SE-16 adalah (a) data pindah ke **server, ke akun orang lain**, dan bertahan setelah HP direset, dan (b) A kehilangan datanya. Ini bukan kegagalan defense-in-depth, tapi transisi state yang salah.
+
+**Fase 4.** Pseudocode:
+```
+catatPindah(ID_TAMU) → signOut → [batal] → signInLocal()  (penanda tetap)
+... t+minggu ...
+B: signInWithApple() → masukRemote(uB) → jalankanPindah(uB) → scripts.v1.uB ⊇ script A → sync upsert user_id=uB
+```
+Executable: `logika.test.mjs` tes 5 (transkripsi `pindahLokal.ts` + id djb2 asli): script `t1`, `t2` milik tamu masuk ke `uid-orang-lain`, laci tamu dihapus, catatan sync dihapus. **Negatif** (tes 6): tanpa tap Daftar, nggak ada yang pindah. Prasyaratnya cuma penanda yang ketinggalan.
+**Batas PoC:** transkripsi, bukan modul asli (modul asli narik RN/AsyncStorage native). Jalur `LoginScreen → signInLocal` tanpa `batalPindah` udah aku cek langsung di source.
+
+**Fase 5 (13).**
+1. Penjelasan non-bug: fitur "bawa script pas daftar". Developer mungkin nganggep orang yang tap Daftar pasti daftar akun sendiri.
+2. Justifikasi: HP biasanya dipakai satu orang.
+3. Konteks yang hilang: mungkin ada konfirmasi di UI. Udah aku cek: nggak ada, `masukRemote` langsung gabung.
+4. Bukan pola seram. Alurnya ditelusuri sampai sync.
+5. Validasi `dari === keId` nggak mencegah skenario ini.
+6. Data tamu itu data korban, bukan data tepercaya.
+7. Bukti state: penanda cuma dihapus di satu tempat.
+8. Praktis: butuh HP bareng + urutan Daftar→batal. Jarang, tapi wajar terjadi.
+9. Bukan defense-in-depth. Ini logika primer.
+10. Nggak ada proteksi runtime yang relevan.
+11. Halusinasi? Nggak. Dibuktikan oleh PoC dan grep.
+12. Nggak aku tolak karena "jarang".
+13. `batalPindah` memang nggak dipanggil di mana pun (grep ulang).
+
+**Gate:** 1 Proses PASS · 2 Reachability PASS · 3 Real impact PASS (data ke akun/server orang lain + kehilangan data) · 4 PoC PASS · 5 Math/state PASS · 6 Environment PASS.
+**Verdict: `SE-16 TRUE POSITIVE`, Rendah.** `mobile/lib/pindahLokal.ts:21-24,40-58`, `mobile/lib/auth.ts:313-318,324-329`, `mobile/screens/LoginScreen.tsx:52-58`.
+**Fix:** simpan `{idTamu, waktu}` dengan kedaluwarsa (misal 30 menit). Panggil `batalPindah()` di `signInLocal` dan di `hapusAkun`. Sebelum gabung, tampilkan konfirmasi "Pindahkan N script dari mode tamu ke akun ini?".
+
+---
+
+## SE-17: `affili://dev/*` dan poll `localhost:8099`
+
+**Fase 1.** `App.tsx:348-367`: `if (!__DEV__) return;` dicek **sebelum** `require('./lib/devJalan')`, sebelum `Linking.addEventListener`, dan sebelum `setInterval(fetch localhost:8099)`. `devJalan.ts:113-163`: perintah `tamu`, `nama`, `keluar`, `kosong` (hapus semua script lewat `removeScript`, yang kalau akunnya nyata ikut jadi soft-delete di server lewat sync), `contoh`, `panjang`, `layar`, `push`.
+**Profil EAS** (`mobile/eas.json`):
+- `development`: `developmentClient: true`, `distribution: internal`. Dev client memuat bundle dari Metro dalam mode dev ⇒ `__DEV__ = true`. **Kena.**
+- `development-simulator`: turunan `development`, cuma Simulator. **Kena**, tapi Simulator doang.
+- `preview`: build Release, `distribution: internal` ⇒ bundle produksi, `__DEV__ = false`. **Aman.**
+- `production`: Release ⇒ `__DEV__ = false`. **Aman.** Field `environment` di EAS cuma milih env var, nggak mengubah `__DEV__`.
+
+Nggak ada `__DEV__` lain dan nggak ada `Linking` handler lain di produksi (grep). Modul `devJalan` ikut ter-bundle (`require` statis), tapi nggak bisa dijangkau.
+**Fase 2.** Di produksi: nggak bisa dijangkau (efeknya langsung `return`). Di dev client: halaman web yang membuka `affili://dev/kosong` memicu prompt iOS "Buka di Affili?". Tester harus menyetujuinya. Poll `localhost:8099` di iPhone fisik nembak HP itu sendiri. App lain di iOS praktis nggak bisa listen di background. Di Simulator, `localhost` itu Mac, jadi proses lokal mana pun di Mac bisa ngirim perintah. Itu mesin developer sendiri.
+**Fase 3.** Cuma build dev yang dipasang di HP developer/tester terdaftar (ad hoc). Dampak maksimal: script akun yang sedang terbuka di build dev terhapus (soft-delete, bisa dipulihkan dari DB). Nggak ada dampak ke pengguna App Store / TestFlight produksi.
+**Fase 4.** Pseudocode (dev saja): `<a href="affili://dev/kosong">` → prompt iOS → izinkan → `removeScript(*)` → sync soft-delete. Executable: di-skip, karena butuh dev client di perangkat/Simulator, dan itu dilarang. **Negatif:** build `preview`/`production`: `__DEV__` false, jadi L349 `return`, nggak ada listener, nggak ada poll.
+**Fase 5 (13).**
+1. Alat screenshot/QA yang sengaja dibuat.
+2. Dijaga `__DEV__` dan didokumentasikan (`devJalan.ts:6-7`).
+3. Build TestFlight pakai `production`/`preview`. Ini asumsi alur rilis. `eas.json` nggak punya profil lain.
+4. Kelihatan berbahaya, tapi jalur debug.
+5. Gerbang `__DEV__` memang mencegahnya di rilis.
+6. Penyerang bisa mengontrol URL, tapi cuma di build dev.
+7. N/A.
+8. Nggak praktis buat pengguna nyata.
+9. Gerbang `__DEV__` itu kontrol primer, dan dia utuh.
+10. Bundler RN mengganti `__DEV__` dengan konstanta saat build rilis.
+11. Ini red flag "debug path dianggap produksi" dari `false-positive-patterns.md`.
+12. Nggak aku remehkan. Risiko dev tetap dicatat.
+13. Gerbang L349 udah aku baca ulang.
+
+**Gate:** 1 PASS · 2 **FAIL** (nggak bisa dijangkau di build rilis) · 3 **FAIL** (cuma build dev) · 4 pseudocode · 5 N/A · 6 **FAIL** (`__DEV__=false` menutup jalurnya sepenuhnya).
+**Verdict: `SE-17 FALSE POSITIVE` (produksi). Gerbang `__DEV__` di `App.tsx:349` menutup jalurnya di profil `preview` dan `production`.** Hardening (Info): jangan pernah bagikan build `development` ke tester non-developer. Di `devJalan`, batasi `kosong`/`keluar` ke user `local`, atau wajibkan token acak per sesi di URL.
+
+---
+
+## C-1 (BARU): "Keluar" waktu offline nggak ngehapus sesi (rute deep: async + library)
+
+**Fase 1.1.** `auth.ts:300-306` `signOut()` → `supabase.auth.signOut().catch(()=>{})` (scope default `global`) → `set(user:null)` → `persist(null)` (cuma `affili.session.v1`).
+auth-js 2.111.0 `_signOut` (`GoTrueClient.ts:4056-4090`): `_useSession` → `__loadSession`. Kalau access token udah kedaluwarsa, dia manggil `_callRefreshToken`. Offline ⇒ `AuthRetryableFetchError` dan sesi **nggak** dibuang (L5077-5105: `_removeSession` cuma dijalankan buat error non-retryable). `__loadSession` balikin error ⇒ di `_signOut`, `sessionError && !isAuthSessionMissingError` ⇒ **`return` tanpa `removeCurrentSession()`** (L4063-4065).
+**1.2.** Kalau access token masih berlaku, jalurnya beda: `admin.signOut` gagal karena jaringan ⇒ `removeCurrentSession()` (L4078-4083). Jadi kebocorannya cuma terjadi di kombinasi offline + token kedaluwarsa.
+**1.3.** Lalu `loadAuth()` di start berikutnya (`auth.ts:77-91`): `getSession()` → refresh online berhasil ⇒ sesi dengan email ⇒ user **login lagi** sebagai akun lama.
+**1.4.** Laporan sharp-edges udah nandain ini sebagai "jalur `_useSession` error, belum ditelusuri". Sekarang udah ditelusuri dan terbukti.
+**Fase 2.** Pemicunya kondisi korban, bukan penyerang: HP offline (mode pesawat / sinyal jelek) dan app nggak di-refresh lebih dari 1 jam (`supabase.ts:40-46` menghentikan auto-refresh di background). Itu kondisi umum. Yang diuntungkan: orang berikutnya yang membuka app di HP itu saat online. Race: nggak perlu.
+**Fase 3.** Pengguna mengira sudah keluar (UI langsung pindah ke layar masuk), padahal refresh token masih ada di disk. Orang lain yang membuka app kemudian masuk sebagai akun korban: baca/ubah/hapus script, bahkan hapus akun. Juga, `global` signOut nggak pernah sampai ke server, jadi sesi di HP lain juga nggak dicabut. Dampaknya nyata (akses akun) di model HP bareng. Bukan defense-in-depth, karena logout memang kontrol primer buat HP bareng.
+**Fase 4.** Executable dengan **auth-js asli**: `lib-contracts.test.mjs` tes 4. Sesi di memory storage dengan `expires_at` 2 jam lalu, fetch selalu throw `TypeError('Network request failed')` → `signOut()` balikin error setelah sekitar 25 detik retry, dan `sb-test-auth-token` **masih berisi** `RT-rahasia`. **Negatif** (tes 5): token masih berlaku + offline → sesi dihapus.
+**Fase 5 (13).**
+1. Library sengaja menyimpan sesi saat error jaringan supaya user nggak ter-logout diam-diam.
+2. Developer app nggak tahu jalur ini; `.catch(()=>{})` nganggep signOut selalu beres secara lokal.
+3. Konteks: `persist(null)` nggak menyentuh kunci `sb-*`.
+4. Bukan cuma pola. Terbukti pakai library asli.
+5. Nggak ada validasi yang mencegah.
+6. Bukan data penyerang. Ini state sesi.
+7. Kondisinya terbukti (`expires_at < now` ∧ offline).
+8. Praktis: ya, di HP bareng.
+9. Kontrol primer.
+10. Nggak ada proteksi OS.
+11. Bukan halusinasi (PoC).
+12. Nggak aku remehkan karena butuh offline.
+13. Baris auth-js yang aku kutip udah aku baca dan jalankan.
+
+**Gate:** 1 PASS · 2 PASS · 3 PASS · 4 PASS · 5 PASS · 6 PASS.
+**Verdict: `C-1 TRUE POSITIVE`, Rendah.** `mobile/lib/auth.ts:301`.
+**Fix:** setelah `signOut()`, kalau ada error (atau selalu), panggil `supabase.auth.signOut({ scope: 'local' })`. Kalau itu juga gagal, hapus kunci `sb-*-auth-token`, `-code-verifier`, dan `-user` dari AsyncStorage secara manual. Coba lagi revoke global di server saat online, atau terima keterbatasan itu dan tulis di UI.
+
+---
+
+## C-2 (BARU): notifikasi pengingat tetap bunyi setelah keluar / hapus akun
+
+**Fase 1.** `notify.ts:85-151` menjadwalkan notifikasi lokal dengan body nama produk (`${produk[0]}, ${durasi} detik...` / daftar produk). `App.tsx:316-319`: `if (!auth.user || !storeReady) return;`, jadi saat logout efeknya **nggak jalan** dan jadwal lama nggak disentuh. `grep cancelAll` di luar `notify.ts`: nol. `signOut`/`hapusAkun` (`auth.ts:300-306,361-396`) nggak membatalkan notifikasi.
+**Fase 2.** Pemicunya waktu: notifikasi tetap terjadwal (iOS menyimpannya di sistem, terpisah dari app). Yang dapet info: siapa pun yang melihat layar kunci HP itu setelah akun keluar atau dihapus.
+**Fase 3.** Bocor nama produk / jadwal syuting akun yang udah keluar atau **dihapus** ke pengguna HP berikutnya. Data yang katanya "dihapus permanen" masih muncul. Sensitivitasnya rendah.
+**Fase 4.** Pseudocode: `script terjadwal besok 19:00 → Keluar/Hapus akun → efek App.tsx return awal → besok 18:00 banner "Serum X, 30 detik"`. Executable: di-skip, karena butuh runtime expo-notifications di perangkat. Langkah buat user di HP uji: bikin script dengan jadwal +5 menit, izinkan notifikasi, keluar, tunggu, banner tetap muncul. **Negatif:** kalau setelan pengingat mati, `syncSekarang` cancelAll (L97-99), tapi itu cuma jalan kalau ada user yang login.
+**Fase 5 (13).** 1) Mungkin sengaja: pengingat buat pemilik HP. 2) Developer fokus ke satu pengguna per HP. 3) Login ulang ke akun lain memang menjadwalkan ulang (cancelAll di L127), tapi cuma kalau ada script. 4) Bukan cuma pola. 5) N/A. 6) N/A. 7) N/A. 8) Praktis: ya. 9) Bukan DiD, ini kebocoran langsung. 10) Nggak ada. 11) Nyata. 12) –. 13) Gerbang L317 udah aku baca ulang.
+**Gate:** 1 PASS · 2 PASS (pengamat lokal) · 3 PASS (info disclosure kecil) · 4 PASS (pseudocode + langkah manual) · 5 N/A · 6 PASS.
+**Verdict: `C-2 TRUE POSITIVE`, Rendah/Info.** `mobile/App.tsx:316-319`, `mobile/lib/auth.ts:300-306,361-396`. **Fix:** panggil `cancelAll()` (`notify.ts:154`) di `signOut()` dan `hapusAkun()`, atau di efek App saat `!auth.user`.
+
+---
+
+## C-3 (Info): sisa lokal setelah hapus akun dan setelah logout
+
+**Yang dihapus `hapusAkun`** (`auth.ts:379-395`): `affili.scripts.v1.<uid>`, `affili.sync.v1.<uid>`, `affili.foto.v1.<id>` **yang dirujuk script saat ini**, `affili.namaTamu.v1` (tamu), `affili.drafBikin.v1:<uid>`, `affili.session.v1`, sesi `sb-*` (lewat `signOut`, online karena `invoke` harus sukses dulu).
+**Yang tertinggal:**
+- Foto yatim: `simpanFoto` dipanggil **sebelum** generate (`CreateScriptScreen.tsx:378`). Kalau generate gagal atau dibatalkan tanpa script, `affili.foto.v1.<id>` nggak dirujuk siapa pun dan nggak ikut terhapus (Info, privasi foto produk).
+- Event Kalender HP (`agenda.ts:52,57,88`, judul "Syuting: <produk>" + premis/hook). User sendiri yang mengekspor, tapi dialog hapus akun cuma menyebut "Video di Galeri", bukan Kalender (Info, perlu disebut di teks dialog).
+- Notifikasi terjadwal (C-2).
+- File cache `expo-image-manipulator` (`saveAsync`, `image.ts:56`) di direktori cache sampai OS membersihkannya (Info).
+- `affili.pindah.v1` (SE-16), `affili.setelan.v1` (termasuk persetujuan AI, berlaku lintas akun), `affili.onboarding.v1`, `affili.notif.ditawarkan`, preferensi prompter. Non-pribadi.
+- Server: `laporan` (user_id null, isinya tetap), `tester` (email), user anonim lama (SE-10 / DOSSIER 3.1), token Apple nggak dicabut (A-apple #5, **MUST** buat App Store).
+
+**Setelah logout biasa (desain, `App.tsx:297`: "logout ngosongin tanpa hapus disk"):** script, sync, foto, dan draf akun nyata tetap di disk. Mereka cuma tampil lagi kalau uid yang sama login. Pengguna berikutnya nggak bisa melihatnya lewat UI, kecuali lewat C-1. Laci tamu (id konstan) terbuka buat siapa pun yang tap "Coba tanpa akun". Itu sesuai desain, tapi perlu disadari di HP bareng.
+**Verdict:** catatan kepatuhan / Info, bukan celah yang bisa dieksploitasi. **Fix:** di `hapusAkun`, sapu semua kunci `affili.foto.v1.*` yang nggak dirujuk (`getAllKeys` + filter), `batalPindah()`, `cancelAll()`. Sebut Kalender di teks konfirmasi. Cabut token Apple di `hapus-akun` (`/auth/revoke` Apple, butuh refresh token Apple yang disimpan saat login).
+
+---
+
+## Verifikasi tambahan (OK)
+
+- **Apple nonce** (`auth.ts:234-256`): `Crypto.randomUUID()` (CSPRNG), SHA-256 dikirim ke Apple, nonce mentah ke `signInWithIdToken` (auth-js `GoTrueClient.ts:2156-2166` meneruskan `nonce`). Benar.
+- **Google PKCE (jalur web)**: `flowType:'pkce'` (`supabase.ts:31`). `cryptoPolyfill.ts:26-44` mengisi `getRandomValues` (expo-crypto CSPRNG) dan `subtle.digest` SHA-256 (algoritma lain di-throw), jadi nggak turun ke `plain`/`Math.random`. Redirect ditangkap `openAuthSessionAsync`, lalu `exchangeCodeForSession` butuh verifier dari storage. Benar.
+- **Server**: uid selalu dari `getUser(token)` (`hapus-akun/index.ts:39-41`), body nggak dibaca.
+
+## Rantai exploit dalam batch
+
+1. **SE-15 + SE-9:** backup tanpa enkripsi → refresh token → sesi → `hapus-akun`. Rantainya valid, tapi SE-9 tetap nggak nambah kemampuan berarti (token yang sama udah bisa DELETE semua baris). Dampak rantai = dampak SE-15 (ambil alih akun), tetap **Rendah** karena butuh akses backup.
+2. **C-1 + HP bareng (+ SE-9):** korban keluar waktu offline → pengguna berikutnya buka app online → otomatis masuk akun korban → bisa baca/hapus script atau hapus akun dari UI. Ini rantai paling realistis di batch, **Rendah-Sedang**. Prasyaratnya cuma kondisi jaringan, tanpa alat apa pun.
+3. **SE-16 + C-1:** tamu A batal daftar (penanda nempel), B keluar offline, sesi B nempel. Saat online, B login otomatis lewat `loadAuth`, **bukan** lewat `masukRemote`, jadi `jalankanPindah` **nggak** jalan di jalur ini. Rantai **gagal**. SE-16 cuma terpicu oleh login interaktif.
+4. **SE-10 + SE-3/L1:** user anonim yatim terus menumpuk dan bisa dipakai buat nulis ke DB/Storage. Itu di luar batch ini dan udah tercakup di L1/L2 (matikan anonymous sign-in).
+
+## Prioritas fix (batch C)
+
+1. C-1 (satu baris `signOut({scope:'local'})` setelah gagal + bersihkan kunci `sb-*`).
+2. SE-16 (`batalPindah` di `signInLocal` + kedaluwarsa + konfirmasi).
+3. C-2 (`cancelAll` saat keluar/hapus).
+4. SE-15 (LargeSecureStore, bareng build native berikutnya).
+5. Info: C-3, SE-8 (sebelum ada uploader), SE-10, SE-9, SE-14, SE-17.
