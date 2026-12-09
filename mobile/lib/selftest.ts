@@ -4,6 +4,8 @@
  */
 import assert from 'node:assert/strict';
 
+import { jalankanTesAsync } from './selftestKeamanan';
+
 import { addDays, fmtJam, fmtLong, fromISO, menitJam, monthGrid, pada, startOfWeek, tambahJam, todayISO, toISO, weekOf } from './date';
 import {
   ambilScript,
@@ -1177,4 +1179,10 @@ for (const [nama, isi] of [
   assert.equal(isiKosong({ teks: 'naskah bebas' }), false);
 }
 
-console.log('selftest OK');
+jalankanTesAsync().then(
+  () => console.log('selftest OK'),
+  (e: unknown) => {
+    console.error(e);
+    process.exitCode = 1;
+  },
+);
