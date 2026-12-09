@@ -121,7 +121,11 @@ const WARNA_KATEGORI: Record<
   Home: { atas: ['#f09a9a', '#d96a6a'], teks: '#481212', aksen: '#c04c4c' },
 };
 
-const warnaKategori = (k: string) => WARNA_KATEGORI[k] ?? WARNA_KATEGORI.Fashion;
+// hasOwnProperty, bukan `[k] ??`: kategori kustom ketikan user kayak
+// `constructor` / `__proto__` nemu fungsi bawaan JS, bukan undefined — dan
+// app crash pas baca `.atas` (F1b).
+const warnaKategori = (k: string) =>
+  Object.prototype.hasOwnProperty.call(WARNA_KATEGORI, k) ? WARNA_KATEGORI[k] : WARNA_KATEGORI.Fashion;
 
 /** Kartu yang datar atau ber-gradient, tergantung terpilih atau nggak. */
 function Surface({

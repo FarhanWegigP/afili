@@ -227,7 +227,7 @@ async function putaran() {
     }
   }
   // Script yang udah nggak ada di HP nggak perlu ditandai lagi.
-  for (const id of Object.keys(catatan.gagal)) if (!(id in catatan.kotor)) delete catatan.gagal[id];
+  for (const id of Object.keys(catatan.gagal)) if (!Object.prototype.hasOwnProperty.call(catatan.kotor, id)) delete catatan.gagal[id];
   setStatus({ tertahan: hitungTertahan() });
   simpanCatatan();
 

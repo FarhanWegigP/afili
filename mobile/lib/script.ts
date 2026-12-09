@@ -107,7 +107,8 @@ export const byDate = (scripts: Script[], date: string) =>
     );
 
 export const countsByDate = (scripts: Script[]) => {
-  const m: Record<string, number> = {};
+  // Tanpa prototipe: kuncinya data (tanggal), `constructor`/`__proto__` nggak boleh nyangkut ke bawaan JS.
+  const m: Record<string, number> = Object.create(null);
   for (const s of scripts) m[s.date] = (m[s.date] ?? 0) + 1;
   return m;
 };
@@ -123,7 +124,7 @@ export const countsByDate = (scripts: Script[]) => {
  * "PR tanggal ini udah kelar belum", bukan "hari itu ngerekam berapa".
  */
 export const shotByDate = (scripts: Script[]) => {
-  const m: Record<string, number> = {};
+  const m: Record<string, number> = Object.create(null);
   for (const s of scripts) if (s.shot) m[s.date] = (m[s.date] ?? 0) + 1;
   return m;
 };

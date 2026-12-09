@@ -46,6 +46,11 @@ import { FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
 const VERSI = Constants.expoConfig?.version ?? '';
 
 const PENYEDIA = { google: 'Google', apple: 'Apple', email: 'Email', lokal: 'Tanpa akun' } as const;
+/** Nilainya datang dari disk (sesi tersimpan) — dicek beneran kunci milik peta ini. */
+const labelPenyedia = (p: string | undefined, tamu: boolean) => {
+  const k = p ?? (tamu ? 'lokal' : 'email');
+  return Object.prototype.hasOwnProperty.call(PENYEDIA, k) ? PENYEDIA[k as keyof typeof PENYEDIA] : PENYEDIA.email;
+};
 
 /** "barusan" / "5 menit lalu" / "2 jam lalu" — buat status sinkron. */
 function lalu(ms: number, kini = Date.now()) {
@@ -289,7 +294,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
                   </Text>
                 ) : null}
                 <View style={styles.profilBawah}>
-                  <Text style={styles.penyedia}>{PENYEDIA[user.penyedia ?? (tamu ? 'lokal' : 'email')]}</Text>
+                  <Text style={styles.penyedia}>{labelPenyedia(user.penyedia, tamu)}</Text>
                   <Tap
                     onPress={() => {
                       setNama(user.name);
