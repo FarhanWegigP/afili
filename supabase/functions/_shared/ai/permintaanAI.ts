@@ -17,6 +17,7 @@ import {
   ambilScript,
   buildMessages,
   CTA_GAYA,
+  gayaSah,
   isValid,
   kataRobotSah,
   premisKolam,
@@ -76,7 +77,12 @@ const teks = (v: unknown, maks: number, wajib = false): string | null => {
   return t;
 };
 
-const potong = (s: string) => s.slice(0, BATAS_ISIAN.paham);
+/**
+ * Teks analisa yang datang dari app itu data mentah, bukan hasil server yang
+ * bisa dipercaya: baris baru diratakan jadi spasi (biar nggak bisa bikin
+ * "heading" atau aturan palsu di prompt), lalu dipotong.
+ */
+const potong = (s: string) => s.replace(/[\r\n\t\u2028\u2029]+/g, ' ').slice(0, BATAS_ISIAN.paham);
 
 /** Hasil analisa dari app dirapikan ulang + dipotong; app bisa aja dibongkar. */
 function rapikanPaham(raw: unknown, kategori: string): Paham {
@@ -120,8 +126,9 @@ export function bacaPermintaan(raw: unknown): Permintaan | null {
   if (o.tugas === 'analisis') return { tugas: 'analisis', produk, kategori, notes };
   if (o.tugas !== 'script') return null;
 
+  // Allowlist: nama tone card, atau gaya ketikan yang lolos saringan karakter.
   const gaya = teks(o.gaya, BATAS_ISIAN.gaya, true);
-  if (gaya == null) return null;
+  if (gaya == null || !gayaSah(gaya)) return null;
 
   let durasi: number | null = null;
   if (o.durasi != null) {
@@ -212,7 +219,15 @@ export function periksaJawaban(p: Permintaan, isi: string): string {
   } catch {
     return '{}';
   }
-  if (p.tugas === 'analisis') return JSON.stringify(rapikanPaham(data, p.kategori));
+  // Semua yang nyentuh jawaban model dibungkus: jawaban aneh = '{}' (app
+  // ngulang), bukan exception yang jadi 500 tanpa CORS (SE-19 / F2).
+  if (p.tugas === 'analisis') {
+    try {
+      return JSON.stringify(rapikanPaham(data, p.kategori));
+    } catch {
+      return '{}';
+    }
+  }
 
   let d: Partial<Draft>;
   try {
@@ -220,6 +235,7 @@ export function periksaJawaban(p: Permintaan, isi: string): string {
   } catch {
     return '{}';
   }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return '{}';
   const s = (v: unknown) => (typeof v === 'string' ? v.slice(0, MAKS_FIELD) : undefined);
   const bersih: Partial<Draft> = {
     premis: s(d.premis),

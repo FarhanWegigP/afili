@@ -9,14 +9,15 @@
  * `analisis_internal` WAJIB dibuang sebelum sampai ke user - dia cuma alat
  * maksa model mikir, bukan konten.
  */
-import { CONTOH_EMAS, TONE_CARDS } from './promptData';
-import { kategoriDef, tanpaEmDash, type Draft, type Message } from './prompt';
+import { CONTOH_EMAS } from './promptData';
+import { kategoriDef, loadToneCard, tanpaEmDash, type Draft, type Message } from './prompt';
 
-/** Blok tone dari tone_cards.md (`## <gaya>` sampai `##` berikutnya). */
-export function toneDef(gaya: string): string {
-  const m = new RegExp(`^## ${gaya}\\s*\\n([\\s\\S]*?)(?=^## |$)`, 'im').exec(TONE_CARDS);
-  return m ? m[1].trim() : '';
-}
+/**
+ * Blok tone dari tone_cards.md (`## <gaya>` sampai `##` berikutnya).
+ * Dulu `new RegExp` dari nama gaya mentah — gaya ketikan user kayak `(a+)+$`
+ * jadi regex sendiri. Sekarang lewat pencarian teks biasa yang sama kayak v2.
+ */
+export const toneDef = (gaya: string): string => loadToneCard(gaya);
 
 export type V3Args = {
   produk: string;
