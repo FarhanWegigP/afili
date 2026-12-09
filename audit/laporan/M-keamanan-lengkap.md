@@ -46,18 +46,18 @@ Singkatan plugin: **ACB** audit-context-building · **ID** insecure-defaults · 
 | 5a | Semgrep 1.188.0 | ⚠️ Sebagian | 13 ruleset sukses, **p/yaml gagal**, **elttam sebagian**. Tanpa Semgrep Pro |
 | 5b | CodeQL 2.27.6 (JS/TS) | ✅ Sukses (percobaan ke-2) | Percobaan 1 OOM. Percobaan 2: `--ram=3072`, 245 query (resmi + community pack yang dipasang dengan izin), model Deno buatan sendiri. **Swift tidak dijalankan** |
 | 6 | variant-analysis | ✅ Sukses (setelah resume) | 3 kelas akar masalah, semua sumbu tersapu. Kelas 1: 20 varian, kelas 2: 36, kelas 3: 19 (`tmp/variants-1/2/3-*.md`). Beberapa run kena limit 5 jam lalu di-resume dari cache. Agen penulis laporan kelas 2 sempat gagal karena limit, tapi file laporannya tertulis lengkap |
-| 7 | fp-check | ✅ Sukses | 6 batch: A llm/kuota, B RLS/DB/Storage, C auth/hapus akun/lokal, D form tester/web/dependensi/hasil scanner, E varian kelas 1, F sisa varian kelas 2–3. **Catatan jujur:** agen pembantu plugin (data-flow-analyzer, exploitability-verifier, poc-builder) tidak dipakai karena sesi berkali-kali putus kena limit. Fase deep dikerjakan agen batch itu sendiri mengikuti referensi skill, dan setiap laporan mencatat ini. Batch B tanpa PoC executable (tidak ada Postgres lokal, dan dilarang install), jadi PoC-nya berupa SQL teks |
+| 7 | fp-check | ✅ Sukses | 7 batch: A llm/kuota, B RLS/DB/Storage, C auth/hapus akun/lokal, D form tester/web/dependensi/hasil scanner, E varian kelas 1, F sisa varian kelas 2–3, G semua 55 instance varian kelas 2–3 satu per satu. **Catatan jujur:** agen pembantu plugin (data-flow-analyzer, exploitability-verifier, poc-builder) tidak dipakai karena sesi berkali-kali putus kena limit. Fase deep dikerjakan agen batch itu sendiri mengikuti referensi skill, dan setiap laporan mencatat ini. PoC batch B awalnya cuma SQL teks, lalu dilengkapi PoC executable di PGlite (36/36 lulus) |
 | + | gitleaks 8.30.1 | ✅ Sukses | Dipasang dengan izin. Bukan plugin ToB |
 
 ## 3. Daftar temuan (semuanya sudah lewat fp-check)
 
 Hitungan: **8 temuan unik TRUE POSITIVE + 1 rantai** (gabungan beberapa bug yang baru jadi masalah kalau terjadi bersamaan). Tidak ada yang Kritis. Rinciannya: 1 Tinggi, 4 Sedang (termasuk rantai), 4 Rendah. Duplikat sudah digabung: D19 = SE-1, E `auth.ts:301` = C-1. Total yang divonis FALSE POSITIVE sekitar 50, termasuk semua hit Semgrep/CodeQL. Daftarnya ada di tiap file fp-check.
 
-**Batasan verifikasi (jujur):**
-- **Varian kelas 2 dan 3 tidak di-fp-check satu per satu.** Tiap instance dikelompokkan ke temuan induk yang akar masalahnya sama. Contoh: 30-an instance kelas 2 jadi bagian K-1, K-2, atau K-3. Temuan induknya sudah lewat fp-check penuh, begitu juga instance yang punya dampak berbeda (batch E dan F). Instance yang cuma pengulangan pola yang sama tidak divonis sendiri-sendiri.
-- **Angka "sekitar 50 FALSE POSITIVE" adalah gabungan vonis batch A–F.** Itu sudah termasuk hit Semgrep/CodeQL yang divonis berkelompok di D11–D18.
-- **Agen pembantu plugin fp-check tidak dipakai.** Fase deep dikerjakan oleh agen batch-nya sendiri.
-- **Batch B tidak punya PoC executable.** PoC-nya berupa SQL teks, karena tidak ada Postgres lokal dan aturannya dilarang install.
+**Cakupan verifikasi:**
+- **Varian kelas 2 dan 3 (55 instance) sudah di-fp-check satu per satu di batch G** (`tmp/fp-check-G.md`). Hasilnya 22 TRUE POSITIVE dan 33 FALSE POSITIVE, dengan **0 temuan baru**: semua TP adalah duplikat K-1, K-2, K-3, atau K-4, dan tidak ada vonis induk yang berubah.
+  - Satu catatan untuk V2-#10 (XFF): sekarang divonis FP karena belum terbukti penyerang bisa mengontrol header itu. Kalau tes live K-3 menunjukkan `ip_hash` berbeda, vonisnya naik jadi duplikat K-3.
+- **Batch B sekarang punya PoC executable.** Migrasi asli 0001–0007 dijalankan di PGlite (Postgres lokal, dipasang di scratchpad saja): 36/36 tes lulus. Batch G menambah 12/12 tes, termasuk K-1 yang dibuktikan pakai SQL `pakai_ai` asli (84 tamu × 60 → korban dapat `global`).
+- **Agen pembantu plugin fp-check tidak dipakai.** Fase deep dikerjakan oleh agen batch-nya sendiri, mengikuti referensi skill.
 
 Label **[tergantung live]** artinya tingkatnya bergantung pada setelan Supabase live yang tidak bisa aku cek.
 
@@ -65,6 +65,7 @@ Label **[tergantung live]** artinya tingkatnya bergantung pada setelan Supabase 
 **Tamu anonim bisa mematikan AI untuk semua orang.** (= L1, SE-1)
 - **Lokasi:** `supabase/functions/llm/index.ts:134-142`, `supabase/migrations/0005_ai_kuota.sql:60-65`. Sesi anonim dibuat di `mobile/lib/llm.ts:92-108`.
 - **Skenario:** penyerang cuma butuh anon key, yang memang publik karena ada di dalam `.ipa`. Dia memanggil `signInAnonymously` sebanyak 84 kali, lalu 60 panggilan `llm` per identitas: 5.040 panggilan, melewati rem global 5.000/hari. Setelah itu semua user, termasuk akun Apple/Google, mendapat 503 sampai hari berganti. Ini bisa diulang setiap hari. Tagihan OpenAI ikut terpakai sampai plafon, sekitar US$145–183/hari (dikoreksi di F3).
+- **Catatan:** `mobile/lib/llm.ts:94` memanggil `signInAnonymously()` tanpa `captchaToken`. Selama login tamu jalan di produksi, CAPTCHA anonim di live hampir pasti mati.
 - **Fix:** AI wajib login Apple/Google, dan anonymous sign-in dimatikan (sesuai rencana). Pisahkan rem global per jenis akun, tambah batas per IP atau CAPTCHA, dan beri jatah kecil untuk akun yang umurnya di bawah 24 jam. **Harus dibarengi fix K-4**, karena tanpa itu akun email gratis bisa menggantikan tamu.
 
 ### K-2 · Sedang · TRUE POSITIVE (fp-check B, varian kelas 2 #1–7, #14–17, #30–33)
@@ -74,7 +75,7 @@ Label **[tergantung live]** artinya tingkatnya bergantung pada setelan Supabase 
   - Bucket `foto`: `0004_kunci_akses.sql:56-59`.
   - Kolom tanpa batas panjang: `sasaran`, `foto_path`, `id`, dan elemen `hashtag`.
 - **Skenario:** skrip yang membuat sesi anonim lalu terus menyisipkan baris ke `script`/`simpanan` dan mengunggah file ke `foto`. Bucket itu bisa jadi hosting gratis lewat signed URL. Di plan free, DB yang penuh membuat project read-only untuk semua user.
-- **Fix:** drop policy `"foto sendiri"` selama app belum upload apa pun. Tambah policy RESTRICTIVE yang menolak `is_anonymous`, dan `revoke` hak atas `simpanan` selama fiturnya belum dipakai. Lengkapi CHECK panjang kolom dan pasang batas jumlah baris per user. SQL-nya ada di `tmp/fp-check-B.md`.
+- **Fix:** drop policy `"foto sendiri"` selama app belum upload apa pun. Tambah policy RESTRICTIVE yang menolak `is_anonymous`, dan `revoke` hak atas `simpanan` selama fiturnya belum dipakai. Lengkapi CHECK panjang kolom dan pasang batas jumlah baris per user. Untuk `hashtag`, tambahkan juga `array_ndims(hashtag)=1` dan batas panjang total isinya, karena array 2 dimensi bisa lolos dari CHECK `array_length` (terbukti di batch G). SQL-nya ada di `tmp/fp-check-B.md`.
 
 ### K-3 · Sedang · TRUE POSITIVE (fp-check D4, varian kelas 2 #10–11)
 **Batas form tester bisa dijebol, sehingga affili.id bisa dipakai menyebar spam.** (= L3)

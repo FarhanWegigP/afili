@@ -380,3 +380,245 @@ Jalanin ulang: `cd /private/tmp/claude-501/s/425039439954/scratchpad/fpcheck-G &
 - **F5.** 1) Tone "Lainnya" butuh teks bebas. 2) Server udah geser dari `messages` mentah + output shaping. 3) Dicek: nggak ada fitur share output ke user lain. 4) Ya, pola klasik. 5) Panjang dibatasi, isi nggak. 6) Penyerang ngontrol, tapi cuma nyakitin diri sendiri. 7) Biaya nggak naik. 8) Praktis buat "LLM gratis" = SE-1. 9) Output shaping DiD, jatah kontrol utama utuh. 10) `max_completion_tokens`, moderasi OpenAI. 11) Nyata tapi tanpa dampak keamanan. 12) Dicek bocor prompt: prompt-nya publik. 13) `teks()` dan `buildMessages` dibaca ulang.
 - **Gate.** P PASS · R PASS · I **FAIL** (self-only) · C PASS · M PASS · E PASS.
 - **Vonis: FALSE POSITIVE — Info — duplikat SE-18.** Hardening: allowlist gaya ke heading TONE_CARDS; gaya kustom ke role user, dikutip, buang `\n`/`#`.
+
+### V3-#2 — `error.message` OpenAI dibalikin di body 502 (`llm/index.ts:179`)
+- **Step 0.** Klaim: `sebab` (pesan error OpenAI) ikut ke klien mana pun, tamu juga. Kelas info disclosure. Induk: **SE-7 (FP), sama**.
+- **F1.** OpenAI (upstream tepercaya) → `teks` `:164` → `sebab` `:172-177` → body `:179`. 429 nggak diteruskan (`:165-169` continue).
+- **F2.** Bisakah penyerang **memicu** non-OK non-429? Model, suhu, `max_completion_tokens`, `response_format` tetap (`:91-97`); kata "JSON" selalu ada di prompt; input ≤ `MAKS_BADAN` 32k char, jauh di bawah context window. Penyebab sisanya kondisi operator (kunci dicabut, model salah, gangguan OpenAI). Kontrol: **tidak**. Math/race N/A.
+- **F3.** Isi yang mungkin bocor: kunci ter-mask (4 char terakhir), id org/project, nama model. Nggak bisa dipakai lebih lanjut. App nggak nampilin `sebab`.
+- **F4.** Pseudo: `[operator salah kunci] → user mana pun → 502 {sebab:"Incorrect API key … ****abcd"}`. Exec: dilewati (butuh OpenAI). Negatif: kunci + model valid → jalur `:171-179` nggak tercapai dari input user.
+- **F5.** 1) Debug. 2) Komentar `:171`. 3) Format pesan OpenAI [eksternal]. 4) Pola "error leak". 5) –. 6) **Pemicu bukan di tangan penyerang.** 7) –. 8) Cuma oportunistik. 9) –. 10) OpenAI nge-mask kunci. 11) Dampak dibesar-besarkan. 12) Dicek 400 yang bisa dipicu input: nggak ketemu. 13) `:151-180` dibaca ulang.
+- **Gate.** P PASS · R **FAIL** · I **FAIL** · C **FAIL** (nggak ada PoC yang dikendalikan penyerang) · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat SE-7.** Hardening murah: `json({error:'openai', status}, 502)`, `sebab` cukup di `console.error`.
+
+### V3-#3 — 200 char body mentah kalau bukan JSON (`llm/index.ts:176`)
+- **Step 0.** = #2, cabang body non-JSON (gateway/CDN/`OPENAI_BASE_URL` proxy). Induk: **SE-7 (FP)**.
+- **F1.** `OPENAI_BASE_URL` = secret operator. Body non-JSON datang dari infrastruktur upstream, bukan penyerang.
+- **F2.** Kontrol: tidak. **F3.** Banner gateway, nggak sensitif. **F4.** Pseudo: `[CDN OpenAI kasih 5xx HTML] → 502 {sebab:"<html>…"}`; exec dilewati. Negatif = #2.
+- **F5.** = #2 (1-13), tambahan: proxy kustom cuma bisa diset operator.
+- **Gate.** P PASS · R **FAIL** · I **FAIL** · C **FAIL** · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat SE-7.**
+
+### V3-#4 — `KATEGORI_DEF[k] ??` resolve kunci prototype (server, `_shared/ai/prompt.ts:211`)
+- **Step 0.** Klaim: `kategori:'constructor'` bikin `function Object() {…}` masuk prompt. Kelas injection/lookup prototype (baca, bukan pollution). Induk: **SE-18 / F1a (FP), sama**.
+- **F1.** body → `teks(40)` → `premisKolam` (premis `umum` selalu ikut) → `buildMessages` user content `:282`. Nggak ada `Object.hasOwn`.
+- **F2.** Kontrol ya. Math N/A. Race N/A.
+- **F3.** Teks aneh di role **user** milik penyerang sendiri; dia udah bisa nulis bebas di `produk`/`notes`. Nggak ada eksekusi, nggak ada akses properti lanjut.
+- **F4.** Induk exec: `fpcheck-F/poc/out-f1f2.txt` (`"constructor" -> function Object()…`, `kategoriDef masuk role system? false`). Kode nggak berubah sejak itu (git diff kosong), jadi nggak dijalankan ulang. Negatif: `Fashion`/`xyz` dapet nilai benar.
+- **F5.** 1) Kategori bebas memang fitur. 2) Map 5 kunci. 3) promptV3 lab-only. 4) "Prototype" kedengeran kayak pollution. 5) –. 6) Ngontrol, tapi self. 7) Terbukti. 8) Hadiah nol. 9) Hardening. 10) N/A. 11) Bug nyata, dampak nggak. 12) Dicek role system: false. 13) Dibaca ulang.
+- **Gate.** P PASS · R PASS · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat SE-18/F1a.**
+
+### V3-#5 — sumber sync `kategoriDef` (`mobile/lib/prompt.ts:209-210`)
+- **Step 0.** = #4, file sumber yang disalin `sync-prompt`. Induk: **F1a (FP)**.
+- **F1.** Di klien, input = user sendiri di HP sendiri. Server cuma terpengaruh lewat salinan (#4).
+- **F2-F3.** Self-only. **F4.** = #4. Negatif: `npm test` → `sync-prompt --cek` nolak salinan yang beda, jadi fix wajib di sini (bukan celah, lokasi fix).
+- **F5.** = #4 (1-13).
+- **Gate.** P PASS · R **FAIL** (klien, self) · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F1a (lokasi fix hardening).**
+
+### V3-#6 — sumber sync `gaya` di system (`mobile/lib/prompt.ts:232`)
+- **Step 0.** = V3-#1 di file sumber. Induk: **SE-18 (FP)**.
+- **F1-F3.** = V3-#1; di klien self-only. **F4.** `poc-g-v3.mts` (lewat salinan server). **F5.** = V3-#1.
+- **Gate.** P PASS · R PASS (lewat salinan) · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat SE-18 (lokasi fix).**
+
+### V3-#7 — output prototype `kategoriDef` di prompt user (`_shared/ai/prompt.ts:282`)
+- **Step 0.** Sink dari #4. Induk: **F1a (FP)**.
+- **F1-F5.** = #4. Role user (dicek PoC F: `role per pesan: system,user`, KATEGORI di user).
+- **Gate.** P PASS · R PASS · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F1a.**
+
+### V3-#8 — `paham` dari klien di blok "INI NGALAHIN SEMUA ATURAN LAIN" (`_shared/ai/analyze.ts:194`)
+- **Step 0.** Klaim: `paham` buatan penyerang dapet framing otoritas. Kelas injection + logic (provenance). Induk: **F3 (FP), sama** (deep di F).
+- **F1.** body.paham → `rapikanPaham` (tipe + potong 300/15) `permintaanAI.ts:82-106,160` → `groundingBlock` → role user.
+- **F2.** Kontrol ya. Math (F3): prompt maks naik ~26% per panggilan, tetap ≤ `MAKS_BADAN`; jumlah panggilan tetap dibatasi jatah. Race N/A.
+- **F3.** Self-only; nggak tembus jatah; nggak kena user lain.
+- **F4.** `poc-g-v3.mts`: `paham` palsu diterima tanpa langkah analisis, teksnya muncul di prompt user. Induk: `fpcheck-F/poc/poc-f3.mts` (ukuran). Negatif: `paham` bukan objek / tipe salah → dirapikan/ditolak `parsePaham`.
+- **F5.** 1) Klien nyimpen hasil analisa biar hemat 1 panggilan. 2) –. 3) Nggak ada konten bersama. 4) Framing "ngalahin" kedengeran seram. 5) Panjang dibatasi. 6) Self. 7) +26% dihitung. 8) Praktis, nilai = SE-1. 9) Jatah utuh. 10) –. 11) Nggak ada dampak keamanan. 12) Dicek biaya: masuk catatan SE-1. 13) Dibaca ulang.
+- **Gate.** P PASS · R PASS · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F3** (catatan biaya ke SE-1).
+
+### V3-#9 — grounding + `sebelumnya` tanpa delimiter (`_shared/ai/prompt.ts:295`)
+- **Step 0.** Klaim: `sebelumnya` dikutip tanpa escaping, total ukuran `paham` nggak dibatasi → biaya naik. Induk: **F3 (FP)**.
+- **F1.** `sebelumnya` ≤1 item × 3 × 600 (`permintaanAI.ts:137-148`), `paham` ≤~25 × 300. Role user.
+- **F2-F3.** = #8; total tetap ≤ 32k char body. **F4.** = #8 + `poc-f3.mts`. **F5.** = #8.
+- **Gate.** P PASS · R PASS · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F3.**
+
+### V3-#10 — hasil analisa nggak ditandatangani lalu diterima balik (`_shared/ai/permintaanAI.ts:215`)
+- **Step 0.** Klaim: nggak ada HMAC/id, server nggak bisa bedain output model vs input penyerang. Induk: **F3 (FP)**.
+- **F1.** `:215` balikin `rapikanPaham(data)`; `:160` nerima `o.paham`.
+- **F2.** Kontrol ya (lewatin analisis). **F3.** Nggak ada hak yang didapat: yang dipalsukan cuma konteks prompt penyerang sendiri.
+- **F4.** `poc-g-v3.mts` (paham diterima tanpa analisis). Negatif: data yang di-"percaya" ini nggak pernah dipakai buat keputusan keamanan/kuota.
+- **F5.** = #8 (1-13); tambahan: HMAC cuma berguna kalau `paham` dipakai buat keputusan, dan ternyata nggak.
+- **Gate.** P PASS · R PASS · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F3.**
+
+### V3-#11 — sumber sync kepercayaan `paham` (`mobile/lib/permintaanAI.ts:159`)
+- **Step 0.** = #10 di file sumber. Induk: **F3 (FP)**.
+- **F1-F5.** = #10.
+- **Gate.** P PASS · R PASS (lewat salinan) · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F3 (lokasi fix).**
+
+### V3-#12 — `ambilScript` balikin `null` buat `{"x":[null]}` (`_shared/ai/prompt.ts:385`)
+- **Step 0.** Klaim: `typeof null === 'object'`. Kelas DoS/robustness. Induk: **SE-19 / F2 (FP), sama**.
+- **F1.** Sumber: output model (dipengaruhi prompt penyerang sendiri). `response_format: json_object` maksa top-level objek.
+- **F2.** Kontrol: tidak langsung (cuma mancing model). **F3.** 500 ke request penyerang sendiri; jatah yang kepotong = jatah dia; nggak ada state global setengah jadi.
+- **F4.** Induk exec: `out-f1f2.txt` (`{"x":[null]} -> THROW`). Negatif: `[null]`, `null`, `5` → `{}`.
+- **F5.** 1) Bug penanganan error. 2) Dev nganggap elemen objek. 3) Isolasi per request. 4) Jalur error (red flag FP). 5) –. 6) Nggak ngontrol output langsung. 7) Throw terbukti. 8) Cuma nyakitin diri sendiri. 9) –. 10) Deno onError → 500. 11) Bug nyata. 12) Dicek efek ke counter global: sama dengan request sukses. 13) Dibaca ulang.
+- **Gate.** P PASS · R PASS (sebagian) · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info (bug fungsional) — duplikat SE-19/F2.**
+
+### V3-#13 — `d.premis` di luar try (`_shared/ai/permintaanAI.ts:225`)
+- **Step 0.** Lanjutan #12. Induk: **F2 (FP)**.
+- **F1-F5.** = #12 (baris `:217-225` dibaca ulang: catch cuma bungkus `ambilScript`).
+- **Gate.** P PASS · R PASS (sebagian) · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F2.**
+
+### V3-#14 — exception keluar dari handler, 500 tanpa CORS (`llm/index.ts:162`)
+- **Step 0.** Lanjutan #12-13. Induk: **F2 (FP)**.
+- **F1-F5.** = #12. Teks error cuma ke log operator, bukan ke klien.
+- **Gate.** P PASS · R PASS (sebagian) · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F2.**
+
+### V3-#15 — `WARNA_KATEGORI[k] ??` di Kalender (`mobile/screens/CalendarScreen.tsx:124`)
+- **Step 0.** Klaim: kategori kustom `constructor` → `warna.atas` undefined → crash render. Kelas DoS (crash UI). Induk: **F1b (FP sebagai celah, bug Rendah)**.
+- **F1.** Pil "Lainnya" → script lokal → sync (RLS owner-only) → `:197` → `:657` `LinearGradient`. Nggak ada ErrorBoundary.
+- **F2.** Kontrol: cuma pemilik script. Jalur lintas user satu-satunya: SE-16 (HP yang sama). Math/race N/A.
+- **F3.** Self-DoS/reliabilitas.
+- **F4.** Induk exec: `out-f1f2.txt` (`constructor -> RENDER CRASH`). Negatif: `Lainnya-bebas` → Fashion.
+- **F5.** 1) Bug UI. 2) Dev ngira kunci asing = undefined. 3) Nggak ada fitur share. 4) Crash nyata tapi self. 5) –. 6) Data sendiri. 7) Terbukti. 8) Kemungkinan nggak sengaja rendah. 9) –. 10) Tanpa ErrorBoundary. 11) Nyata. 12) SE-16 dicek. 13) Dibaca ulang.
+- **Gate.** P PASS · R **FAIL** · I **FAIL** · C PASS · M PASS · E PASS.
+- **Vonis: FALSE POSITIVE — Rendah (reliabilitas) — duplikat F1b.**
+
+### V3-#16 — sumber sync `kategoriDef` di prompt user (`mobile/lib/prompt.ts:281`)
+- **Step 0.** = #7 di file sumber. Induk: **F1a (FP)**.
+- **F1-F5.** = #5/#7.
+- **Gate.** P PASS · R **FAIL** (klien) · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F1a (lokasi fix).**
+
+### V3-#17 — teks exception SMTP ke `tester.catatan` (`daftar-tester/index.ts:133`)
+- **Step 0.** Klaim: `String(e)` nodemailer disimpan. Kelas info disclosure. Induk: **F4 (FP), sama**.
+- **F1.** Jalur admin (`TESTER_ADMIN_TOKEN`). Tabel `tester`: RLS tanpa policy, revoke dari anon/authenticated (`0007:25-27`).
+- **F2.** Pembaca cuma service_role; isi = respons SMTP, tanpa kredensial (nodemailer `_formatError`, dicek di F4). Kontrol penyerang: tidak.
+- **F3.** Nggak ada. **F4.** Negatif: `GET /rest/v1/tester?select=catatan` dengan anon → permission denied (teks; nggak dijalankan ke live).
+- **F5.** 1) Log operator. 2) Lacak gagal kirim. 3) Nggak ada view. 4) Pola. 5) RLS + revoke. 6) –. 7) –. 8) Nggak. 9) –. 10) –. 11) Hygiene. 12) Kredensial dicek: nggak ada. 13) 0007 dibaca ulang.
+- **Gate.** P PASS · R **FAIL** · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info — duplikat F4.**
+
+### V3-#18 — prompt V3 dorman, `kategoriDef` di role system (`mobile/lib/promptV3.ts:101`)
+- **Step 0.** Klaim: pemanggil kedua `kategoriDef` naruh hasil di system. Induk: **F1a (FP)** (F1a udah cek jalur ini lab-only).
+- **F1.** `buildV3Messages` ← `generateV3` (`llm.ts:290-292`) ← cuma `labV3.ts:118-120` (fixture, `gaya:'fun'`, butuh `LAB.keys`). Server nolak `messages` mentah.
+- **F2.** Nggak terjangkau. Input fixture. **F3.** Nol hari ini.
+- **F4.** Negatif: grep pemanggil `generateV3` → cuma lab.
+- **F5.** 1) Eksperimen lab. 2) –. 3) Nggak di bundle produksi. 4) –. 5) –. 6) Fixture. 7) –. 8) Nggak. 9) –. 10) –. 11) Dorman. 12) Dicek grep. 13) Dibaca ulang.
+- **Gate.** P PASS · R **FAIL** · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info (dorman).**
+
+### V3-#19 — prompt V3 dorman, `gaya` mentah di system + RegExp tanpa escape (`mobile/lib/promptV3.ts:17,100`)
+- **Step 0.** Klaim: gaya nggak cocok jatuh ke teks mentah di system; `gaya` jadi RegExp tanpa escape (pilih blok sembarang / SyntaxError). Induk: F1a/SE-18 (beda sink, sama-sama dorman).
+- **F1.** = #18 (lab-only, `gaya:'fun'` tetap). File nggak ada di daftar `sync-prompt`.
+- **F2.** Nggak terjangkau. Kalau suatu saat terjangkau: `(` → SyntaxError (DoS request sendiri), `.*` → milih blok pertama. Math/race N/A.
+- **F3.** Nol hari ini.
+- **F4.** Exec: `poc-g-v3.mts` (salinan 1:1 `toneDef`): `( -> THROW SyntaxError`, `".*"` → blok tone pertama. Negatif: pemanggil cuma lab.
+- **F5.** 1) Lab. 2) Komentar `loadToneCard` di prompt.ts sengaja pakai split biar nggak perlu escape; promptV3 nggak ikut pola itu. 3) –. 4) "Regex dari input" kedengeran seram. 5) –. 6) Fixture. 7) –. 8) Nggak. 9) –. 10) –. 11) Dorman. 12) –. 13) `llm.ts:290`, `labV3.ts:118` dibaca ulang.
+- **Gate.** P PASS · R **FAIL** · I **FAIL** · C PASS · M N/A · E PASS.
+- **Vonis: FALSE POSITIVE — Info (dorman).** Sebelum V3 disambungin ke UI/server: pakai `loadToneCard` (split) atau escape regex + allowlist gaya.
+
+---
+
+# Tabel ringkas (55 baris)
+
+| # | Lokasi | Vonis | Tingkat | Induk |
+|---|---|---|---|---|
+| V2-1 | 0002:160 / 0003:14 policy script | TP | Sedang | dup SE-3 |
+| V2-2 | 0002:164 / 0003:16 policy simpanan | TP | Sedang | dup SE-3 |
+| V2-3 | 0002:186 / 0003:18 policy foto | TP | Sedang | dup SE-3 |
+| V2-4 | 0004:22 grant aktif | TP | Sedang | dup SE-3 |
+| V2-5 | 0002:171 grant profil | FP | Info | superseded (#4) |
+| V2-6 | 0004:22 asumsi "anon" | TP | Sedang | dup #4/SE-3 (= F6b, label beda) |
+| V2-7 | 0004:56 bucket per-file | TP | Rendah | dup SE-3 |
+| V2-8 | 0005:60 counter global | TP | Tinggi | dup SE-1 |
+| V2-9 | llm:138 batas_global | TP | Tinggi | dup SE-1 |
+| V2-10 | daftar-tester:146 XFF[0] | FP [tergantung live] | Info | D4 (naik ke TP dup D4 kalau tes XFF tembus) |
+| V2-11 | daftar-tester:157 kuota harian | TP | Sedang | dup D4 |
+| V2-12 | llm:142 503 | TP | Tinggi | dup SE-1 |
+| V2-13 | 0005:65 tanpa ember tamu | TP | Tinggi | dup SE-1 |
+| V2-14 | 0002:53 script tanpa cap baris | TP | Sedang | dup SE-3 |
+| V2-15 | 0002:130 simpanan tanpa cap baris | TP | Sedang | dup SE-3 |
+| V2-16 | 0004:38 hashtag multi-dimensi | TP | Rendah | dup SE-3 (detail baru buat fix) |
+| V2-17 | 0004:36 CHECK per baris | TP | Rendah | dup SE-3 |
+| V2-18 | hapus-akun:48 nggak ada purge | FP | Info | = F6a (SE-3) |
+| V2-19 | SUPABASE.md:106 tanpa CAPTCHA | TP | Tinggi | dup SE-1 (config) |
+| V2-20 | SUPABASE.md:69 anonim ON | TP | Tinggi | dup SE-1 (config) |
+| V2-21 | SUPABASE.md:22 Confirm email off | TP [tergantung live] | Sedang | dup F5 |
+| V2-22 | 0002:172 grant script | FP | Info | superseded (#4) |
+| V2-23 | 0002:173 grant simpanan | FP | Info | superseded (#4) |
+| V2-24 | 0002:156 policy profil | FP | Info | E-7 |
+| V2-25 | 0002:178 insert bucket | FP | Info | anchor #3 |
+| V2-26 | 0001:51 pakai_kuota | FP | Info | = F7a |
+| V2-27 | 0002:36 handle_new_user | FP | Info | B (handle_new_user) |
+| V2-28 | sync.ts:148 | FP | Info | = F7b |
+| V2-29 | auth.ts:342 | FP | Info | = E-7/F7b |
+| V2-30 | 0002:62 sasaran | TP | Rendah | dup SE-3 |
+| V2-31 | 0002:94 foto_path | TP | Rendah | dup SE-3 |
+| V2-32 | 0002:57 script.id | TP (ukuran) / FP (rebut id) | Rendah | dup SE-3 / SE-11 |
+| V2-33 | 0002:131 simpanan.id | TP | Rendah | dup SE-3 |
+| V2-34 | sync.ts:164 | FP | Info | = F7b |
+| V2-35 | 0006:29 default EXECUTE | FP | Info | = SE-4 |
+| V2-36 | 0001:58 badan pakai_kuota | FP | Info | = F7a |
+| V3-1 | permintaanAI:123 gaya → system | FP | Info | = SE-18 |
+| V3-2 | llm:179 sebab | FP | Info | = SE-7 |
+| V3-3 | llm:176 body mentah | FP | Info | = SE-7 |
+| V3-4 | prompt.ts:211 kategoriDef | FP | Info | = SE-18/F1a |
+| V3-5 | mobile prompt.ts:210 | FP | Info | = F1a |
+| V3-6 | mobile prompt.ts:232 | FP | Info | = SE-18 |
+| V3-7 | prompt.ts:282 | FP | Info | = F1a |
+| V3-8 | analyze.ts:194 paham | FP | Info | = F3 |
+| V3-9 | prompt.ts:295 | FP | Info | = F3 |
+| V3-10 | permintaanAI:215 | FP | Info | = F3 |
+| V3-11 | mobile permintaanAI:159 | FP | Info | = F3 |
+| V3-12 | prompt.ts:385 | FP | Info | = SE-19/F2 |
+| V3-13 | permintaanAI:225 | FP | Info | = F2 |
+| V3-14 | llm:162 | FP | Info | = F2 |
+| V3-15 | CalendarScreen:124 | FP | Rendah (reliabilitas) | = F1b |
+| V3-16 | mobile prompt.ts:281 | FP | Info | = F1a |
+| V3-17 | daftar-tester:133 catatan | FP | Info | = F4 |
+| V3-18 | promptV3:101 | FP | Info (dorman) | F1a |
+| V3-19 | promptV3:17/100 | FP | Info (dorman) | F1a/SE-18 |
+
+## Hitungan
+
+- **TRUE POSITIVE: 22** (semua di kelas 2, **semuanya duplikat induk**): SE-3 = #1,#2,#3,#4,#6,#7,#14,#15,#16,#17,#30,#31,#32,#33 (14); SE-1 = #8,#9,#12,#13,#19,#20 (6); D4 = #11 (1); F5 = #21 (1).
+- **FALSE POSITIVE: 33** (14 di kelas 2, 19 di kelas 3). Alasan: superseded (#5,#22,#23), anchor/bukan sink (#25), cleanup/DiD (#18), self-only/terbatas (#24,#27,#29, V3-1..#16), gate klien (#28,#34), nggak terjangkau/laten (#26,#35,#36, V3-18,#19), pemicu bukan di tangan penyerang (V3-2,#3), pembaca cuma service_role (V3-17), kontrol penyerang belum terbukti [tergantung live] (#10).
+- Kelas 2: 22 TP / 14 FP. Kelas 3: 0 TP / 19 FP.
+
+## Temuan BARU
+
+**Nggak ada temuan baru** yang lolos semua gate di luar induk. Yang ada cuma detail tambahan buat induk:
+
+1. **Detail SE-3, `hashtag` multi-dimensi (V2-#16).** Dibuktikan di Postgres lokal: array 30×2000 (60.000 elemen) lolos `array_length(hashtag,1) <= 30`. Nggak nambah kemampuan, karena elemen 1D juga panjangnya bebas. Tapi fix SE-3 yang cuma nambah batas panjang elemen bakal tetap bocor. Fix: `check (coalesce(array_ndims(hashtag),1) = 1 and char_length(coalesce(array_to_string(hashtag,''),'')) <= 1500)`.
+2. **Penguatan Gate 6 SE-1 (V2-#19).** `tokenSesi` (`mobile/lib/llm.ts:94`) manggil `signInAnonymously()` tanpa `captchaToken`. Kalau CAPTCHA nyala di live, jalur tamu app langsung gagal. Jadi selama AI tamu jalan di produksi, CAPTCHA anonim pasti mati. Asumsi [tergantung live] SE-1 jadi hampir pasti.
+3. **Konfirmasi SE-1 di SQL asli.** `poc-g-db` tes 11 menjalankan `pakai_ai` asli di Postgres lokal: 84 uid tamu × 60 → `ok=5000`, akun korban dapet `global`. Sebelumnya cuma simulasi JS (`se1_sim.mjs`).
+4. **V2-#10 (XFF)** tetap terbuka sebagai [tergantung live]. Hasilnya nggak ngubah D4 (D4 udah TP tanpa XFF).
+
+## Cek exploit chain
+
+| Rantai | Hasil |
+|---|---|
+| V2-#19/#20 (CAPTCHA mati) + SE-1 | Rantai nyata, tapi itu memang SE-1. Inferensi K1 bikin rantainya hampir pasti di live. |
+| V2-#16/#30/#31 (kolom bebas) + #14 (tanpa cap baris) + #4 (grant) | = SE-3. Kolom bebas memperbesar ukuran per baris, cap baris yang hilang bikin totalnya nggak terbatas. Nggak ada eskalasi di luar availability/biaya. |
+| V2-#21 (F5) + semua instance SE-3/SE-1 | Rantai nyata (udah dicatat di F): fix RESTRICTIVE `is_anonymous` dan "AI wajib login" nggak nahan user email autoconfirm. Fix SE-1/SE-3 harus bareng fix F5 atau gate berbasis provider. |
+| V2-#10 (XFF) + V2-#11 (kuota harian) | Kalau XFF terbukti bisa dipalsukan, batas per-IP lewat tanpa race. Hasilnya sama dengan D4 (yang udah lewat race). Nggak ada dampak baru. |
+| V3-#8/#9 (paham besar) + SE-1 | Plafon biaya harian SE-1 naik ~26% (catatan F3). Bukan TP baru. |
+| V3-#1 (gaya di system) + V3-#12..#14 (crash null) | Injeksi bisa mancing bentuk `{"x":[null]}` → 500 di request sendiri. Self-only, counter global naik sama kayak request sukses. Nggak ada rantai. |
+| V3-#15 (crash Kalender) + SE-16 | Sama dengan F: butuh HP yang sama, tetap Rendah (reliabilitas). |
+| V2-#35 (default EXECUTE) + V2-#13 (`pakai_ai`) | Laten: kalau suatu saat revoke `pakai_ai` lupa ditulis ulang (mis. `create or replace` dengan signature baru), tamu bisa manggil dengan `batas` raksasa. Hari ini 42501 (tes 10). Tetap hardening Info (SE-4). |
+| V2-#3 (Storage) + SE-8 (hapus-akun silent fail) | Nggak nambah: file tamu yang ditinggal udah permanen lewat SE-3. |
+
+## Apakah ada vonis induk yang berubah?
+
+**Nggak ada.** SE-1 (TP Tinggi), SE-3 (TP Sedang), D4 (TP Sedang), F5 (TP Sedang) tetap. SE-4, SE-7, SE-11, SE-18, SE-19, E-7, F1a, F1b, F2, F3, F4, F6a, F7a, F7b tetap FP. Satu-satunya beda **label**: V2-#6 aku tulis "TP duplikat #4/SE-3" sementara F6b nulis "FP sebagai temuan terpisah". Isinya sama: bukan temuan baru, fix-nya SE-3. Yang perlu ditambahin ke induk:
+- **SE-3:** tambah fix `array_ndims(hashtag)` (V2-#16).
+- **SE-1:** catat bahwa CAPTCHA anonim di live hampir pasti mati (inferensi dari `llm.ts:94`), dan buktinya sekarang ada di SQL asli (`poc-g-db` tes 11).
