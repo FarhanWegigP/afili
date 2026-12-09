@@ -153,6 +153,18 @@ async function syncSekarang(scripts: Script[]) {
 
 export const cancelAll = () => Notifications.cancelAllScheduledNotificationsAsync();
 
+/**
+ * Sapu semua pengingat — dipanggil waktu keluar & hapus akun (K-9). Tanpa
+ * ini nama produk punya user sebelumnya tetap nongol di layar kunci.
+ * Lewat antrean yang sama kayak syncReminders, biar pemasangan yang lagi
+ * jalan nggak masang balik notif setelah disapu.
+ */
+export function batalSemuaPengingat() {
+  const next = antre.then(cancelAll, cancelAll);
+  antre = next.catch(() => {});
+  return next;
+}
+
 const KUNCI_TAWAR = 'affili.notif.ditawarkan';
 
 /**

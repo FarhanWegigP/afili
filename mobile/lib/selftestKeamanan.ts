@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 
+import { bacaPenanda, putuskanSesi, sesiMilik, UMUR_PINDAH_MS } from './sesiAuth';
 import { buatSesiAman, dariUtf8, keUtf8, AWALAN_SESI, namaRahasia, type KV } from './sesiAmanInti';
 
 const kvPalsu = (): KV & { isi: Map<string, string> } => {
@@ -38,6 +39,43 @@ const sandiPalsu = {
     assert.equal(dariUtf8(keUtf8(s)), s);
     assert.deepEqual([...keUtf8(s)], [...Buffer.from(s, 'utf8')]);
   }
+}
+
+// --- K-5: user app ikut sesi supabase-js -------------------------------------
+{
+  const akun = { id: 'A', email: 'a@x.id', name: 'Ani', local: false };
+  const sesiA = { user: { id: 'A', email: 'a@x.id', user_metadata: { name: 'Ani' } } };
+  assert.deepEqual(putuskanSesi(akun, 'SIGNED_OUT', null), { aksi: 'keluar' });
+  assert.deepEqual(putuskanSesi(akun, 'TOKEN_REFRESHED', null), { aksi: 'keluar' });
+  assert.deepEqual(putuskanSesi(akun, 'TOKEN_REFRESHED', sesiA), { aksi: 'biarkan' });
+  // Sesi orang lain / anonim nyelip = bukan akun ini.
+  assert.deepEqual(putuskanSesi(akun, 'TOKEN_REFRESHED', { user: { id: 'B' } }), { aksi: 'tidakCocok' });
+  assert.deepEqual(putuskanSesi(akun, 'SIGNED_IN', { user: { id: 'A', is_anonymous: true } }), { aksi: 'tidakCocok' });
+  assert.deepEqual(putuskanSesi(akun, 'USER_UPDATED', { user: { id: 'A', email: 'a@x.id', user_metadata: { name: 'Ani B' } } }), {
+    aksi: 'perbarui',
+    email: 'a@x.id',
+    name: 'Ani B',
+  });
+  // INITIAL_SESSION diurus loadAuth; tamu & layar masuk nggak disentuh.
+  assert.deepEqual(putuskanSesi(akun, 'INITIAL_SESSION', null), { aksi: 'biarkan' });
+  assert.deepEqual(putuskanSesi({ ...akun, local: true }, 'SIGNED_OUT', null), { aksi: 'biarkan' });
+  assert.deepEqual(putuskanSesi(null, 'SIGNED_IN', sesiA), { aksi: 'biarkan' });
+  // Gerbang hapus akun.
+  assert.equal(sesiMilik(sesiA, 'A'), true);
+  assert.equal(sesiMilik(sesiA, 'B'), false);
+  assert.equal(sesiMilik({ user: { id: 'A', is_anonymous: true } }, 'A'), false);
+  assert.equal(sesiMilik(null, 'A'), false);
+}
+
+// --- K-8: penanda pindah script tamu kedaluwarsa -----------------------------
+{
+  const t = 1_000_000_000_000;
+  assert.deepEqual(bacaPenanda(JSON.stringify({ dari: 'local-x', at: t }), t + 1000), { dari: 'local-x', at: t });
+  assert.equal(bacaPenanda(JSON.stringify({ dari: 'local-x', at: t }), t + UMUR_PINDAH_MS + 1), null);
+  assert.equal(bacaPenanda(JSON.stringify({ dari: 'local-x', at: t + 5000 }), t), null, 'waktu dari masa depan = basi');
+  assert.equal(bacaPenanda('local-x', t), null, 'format lama tanpa waktu = basi');
+  assert.equal(bacaPenanda('null', t), null);
+  assert.equal(bacaPenanda(null, t), null);
 }
 
 const tesAsync: (() => Promise<void>)[] = [];

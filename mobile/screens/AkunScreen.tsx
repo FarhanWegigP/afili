@@ -198,6 +198,15 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
               await hapusAkun();
             } catch (e) {
               setSibuk(null);
+              // Sesi udah bukan punya akun ini (K-5): data nggak disentuh,
+              // user diajak masuk ulang dulu baru bisa hapus.
+              if (e instanceof AuthError && e.kode === 'perlu_login') {
+                Alert.alert('Masuk lagi dulu', e.message, [
+                  { text: 'Batal', style: 'cancel' },
+                  { text: 'Masuk lagi', onPress: () => signOut() },
+                ]);
+                return;
+              }
               Alert.alert('Akun belum kehapus', e instanceof AuthError ? e.message : 'Coba lagi sebentar.');
             }
           },

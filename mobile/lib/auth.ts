@@ -10,16 +10,18 @@ import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { GOOGLE } from './config';
 import { kunciDraf } from './drafBikin';
 import { kunciFoto } from './image';
 import { migrasiKunci } from './migrasiKunci';
-import { catatPindah, jalankanPindah } from './pindahLokal';
+import { batalSemuaPengingat } from './notify';
+import { batalPindah, catatPindah, cekPindah, jalankanPindah } from './pindahLokal';
 import { pesanAuth } from './pesanGagal';
+import { putuskanSesi, sesiMilik, type SesiMinimal } from './sesiAuth';
 import { flushStore, kunciScript, type Script } from './store';
-import { isRemote, supabase } from './supabase';
+import { hapusSesiPaksa, isRemote, supabase } from './supabase';
 import { hentikanSync, kunciSync } from './sync';
 
 const KEY = 'affili.session.v1';
@@ -68,6 +70,46 @@ async function persist(user: User | null) {
 const displayName = (email: string, meta?: Record<string, unknown>) =>
   (typeof meta?.name === 'string' && meta.name.trim()) || email.split('@')[0] || 'Kreator';
 
+/**
+ * SATU pendengar onAuthStateChange (K-5): user app & uid sinkron ikut sesi
+ * supabase-js. Logout di HP lain / refresh token dicabut = SIGNED_OUT di
+ * sini, dan app ikut keluar — bukan terus nganggep user masih login lalu
+ * nulis / hapus atas nama sesi lain. Aturannya di sesiAuth.ts (dites).
+ *
+ * Kerjaannya ditunda ke luar callback: supabase-js nungguin callback ini
+ * sambil megang kuncinya, jadi manggil auth lagi dari dalam bisa macet.
+ */
+let pendengarAuth = false;
+function pasangPendengarAuth() {
+  if (pendengarAuth || !isRemote || !supabase) return;
+  pendengarAuth = true;
+  supabase.auth.onAuthStateChange((event, session) => {
+    setTimeout(() => samakanSesi(event, session as SesiMinimal), 0);
+  });
+}
+
+function samakanSesi(event: string, sesi: SesiMinimal) {
+  const u = state.user;
+  const k = putuskanSesi(u, event, sesi);
+  if (!u || k.aksi === 'biarkan') return;
+  if (k.aksi === 'perbarui') {
+    const baru = { ...u, email: k.email, name: k.name };
+    set({ ...state, user: baru });
+    persist(baru).catch(() => {});
+    return;
+  }
+  if (k.aksi === 'tidakCocok') {
+    // Sesi punya identitas lain (atau anonim): bersihin total, masuk ulang.
+    console.warn('auth: sesi nggak cocok sama user app, keluar');
+    signOut().catch(() => {});
+    return;
+  }
+  // SIGNED_OUT / sesi ilang: sesinya udah nggak ada, tinggal app-nya.
+  batalSemuaPengingat().catch(() => {});
+  set({ ready: true, user: null });
+  persist(null).catch(() => {});
+}
+
 let loading: Promise<void> | null = null;
 export function loadAuth() {
   loading ??= (async () => {
@@ -77,7 +119,8 @@ export function loadAuth() {
       if (isRemote && supabase) {
         const { data } = await supabase.auth.getSession();
         const s = data.session;
-        if (s?.user?.email) {
+        // Sesi anonim (sisa tamu yang dulu pakai AI) bukan akun.
+        if (s?.user?.email && !s.user.is_anonymous) {
           const u: User = {
             id: s.user.id,
             email: s.user.email,
@@ -97,6 +140,8 @@ export function loadAuth() {
       set({ ready: true, user: saved?.local ? saved : null });
     } catch {
       set({ ready: true, user: null });
+    } finally {
+      pasangPendengarAuth();
     }
   })();
   return loading;
@@ -112,7 +157,15 @@ export function useAuth(): State {
   );
 }
 
-export class AuthError extends Error {}
+export class AuthError extends Error {
+  /** `perlu_login` = sesi akunnya udah nggak sah; layar nawarin masuk ulang. */
+  constructor(
+    message: string,
+    readonly kode?: 'perlu_login',
+  ) {
+    super(message);
+  }
+}
 
 /**
  * Masuk pakai Google lewat browser in-app.
@@ -280,6 +333,8 @@ export async function signInLocal(name?: string) {
   // email, dan id itu nama laci script-nya — ganti satu huruf = script akun
   // "Lewati" yang udah ada nggak ketemu lagi.
   const tersimpan = name ? null : await AsyncStorage.getItem(KEY_NAMA_TAMU).catch(() => null);
+  // Masuk sebagai tamu = niat "pindahin script tamu ke akun" (kalau ada) basi.
+  await batalPindah().catch(() => {});
   return localSession('demo@afili.local', name || tersimpan || 'Kreator');
 }
 
@@ -298,11 +353,42 @@ async function localSession(email: string, name?: string) {
 }
 
 export async function signOut(opsi?: { keDaftar?: boolean }) {
-  if (isRemote && supabase) await supabase.auth.signOut().catch(() => {});
+  // Keluar biasa = niat pindah script tamu dibatalin (K-8). Cuma jalur
+  // "Daftar" dari akun tamu yang boleh bawa niat itu ke layar masuk.
+  if (!opsi?.keDaftar) await batalPindah().catch(() => {});
+  // Pengingat punya user ini jangan bunyi lagi di layar kunci (K-9).
+  await batalSemuaPengingat().catch(() => {});
+  if (isRemote && supabase) await keluarSupabase();
   // Lupain akun Google di HP ini juga, biar masuk berikutnya bisa milih akun lain.
   if (Platform.OS === 'ios' && GOOGLE.ios) await muatGoogleNative()?.GoogleSignin.signOut().catch(() => {});
   set({ ready: true, user: null, keDaftar: opsi?.keDaftar });
   await persist(null);
+}
+
+/**
+ * Keluar yang beneran keluar (K-6). `auth.signOut()` bisa gagal — offline
+ * dengan access token kedaluwarsa — dan waktu itu supabase-js NGGAK hapus
+ * sesinya dari disk: orang berikutnya yang buka app (HP dijual/dipinjem)
+ * otomatis masuk ke akun ini. Jadi kalau gagal, atau sesi masih ada sesudahnya,
+ * jejak sesinya dihapus paksa dan dicek lagi sampai kosong.
+ */
+async function keluarSupabase() {
+  const sb = supabase;
+  if (!sb) return;
+  const sesiAda = async () => {
+    const { data } = await sb.auth.getSession().catch(() => ({ data: { session: null } }));
+    return !!data.session;
+  };
+  const { error } = await sb.auth.signOut().catch((e: unknown) => ({ error: e }));
+  if (!error && !(await sesiAda())) return;
+  if (error) console.warn('signOut gagal, sesi dihapus paksa', (error as { message?: string })?.message);
+  for (let coba = 0; coba < 2; coba++) {
+    await hapusSesiPaksa().catch(() => {});
+    // Sesi di memori supabase-js ikut dibuang (scope local nggak ke server).
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    if (!(await sesiAda())) return;
+  }
+  console.warn('signOut: sesi masih kebaca setelah dihapus paksa');
 }
 
 /**
@@ -311,11 +397,30 @@ export async function signOut(opsi?: { keDaftar?: boolean }) {
  * begitu sesi kepasang, App langsung buka store akun ini dan baca lacinya.
  */
 async function masukRemote(u: User) {
-  await jalankanPindah(u.id).catch(() => {});
+  // Script tamu cuma digabung kalau user bilang iya (K-8). Ditolak = tetap
+  // aman di laci tamu, bisa dibuka lagi lewat "Coba tanpa akun".
+  const n = await cekPindah(u.id).catch(() => 0);
+  if (n > 0) {
+    if (await tanyaGabung(n)) await jalankanPindah(u.id).catch(() => {});
+    else await batalPindah().catch(() => {});
+  }
   set({ ready: true, user: u });
   await persist(u);
   return u;
 }
+
+const tanyaGabung = (n: number) =>
+  new Promise<boolean>((selesai) =>
+    Alert.alert(
+      'Pindahin script tamu ke akun ini?',
+      `Ada ${n} script yang kamu bikin tanpa akun di HP ini. Pindahin ke akun ini biar ikut tersimpan di server?`,
+      [
+        { text: 'Jangan', style: 'cancel', onPress: () => selesai(false) },
+        { text: 'Pindahin', onPress: () => selesai(true) },
+      ],
+      { cancelable: true, onDismiss: () => selesai(false) },
+    ),
+  );
 
 /**
  * Tamu mau daftar: catat dulu laci script-nya, baru keluar ke layar Daftar.
@@ -363,17 +468,34 @@ export async function hapusAkun() {
   if (!u) return;
   if (!u.local) {
     if (!supabase) throw new AuthError('Nggak bisa nyambung ke server.');
-    const { error } = await supabase.functions.invoke('hapus-akun', { method: 'POST' });
-    if (error) throw new AuthError('Akunnya belum kehapus. Cek koneksimu, lalu coba lagi.');
+    // Server ngehapus SIAPA PUN pemilik token yang dikirim. Jadi pastiin dulu
+    // sesinya punya akun yang lagi kebuka, bukan sesi lain / anonim (K-5) —
+    // kalau nggak, yang kehapus identitas lain dan app bilang "sukses".
+    // Data di HP nggak disentuh sebelum ini lolos.
+    const { data: sesi } = await supabase.auth.getSession();
+    if (!sesiMilik(sesi.session as SesiMinimal, u.id)) {
+      throw new AuthError('Sesi akunmu udah habis. Masuk lagi dulu, baru hapus akun.', 'perlu_login');
+    }
+    // invoke nggak pernah melempar — hasilnya wajib dicek (SE-10).
+    const { data, error } = await supabase.functions.invoke('hapus-akun', { method: 'POST' });
+    if (error || (data as { ok?: unknown } | null)?.ok !== true) {
+      throw new AuthError('Akunnya belum kehapus. Cek koneksimu, lalu coba lagi.');
+    }
   } else if (supabase) {
-    // Tamu yang pernah pakai AI punya akun ANONIM di server (lihat tokenSesi di
-    // llm.ts) — isinya cuma hitungan jatah, tapi "hapus akun" artinya nggak ada
-    // sisa di mana pun. Gagal di sini nggak nahan: datanya bukan data pribadi.
-    const { data } = await supabase.auth.getSession();
-    if (data.session?.user.is_anonymous) {
-      await supabase.functions.invoke('hapus-akun', { method: 'POST' }).catch(() => {});
+    // Tamu versi lama yang pernah pakai AI punya akun ANONIM di server — isinya
+    // cuma hitungan jatah, tapi "hapus akun" artinya nggak ada sisa di mana pun.
+    const { data: sesi } = await supabase.auth.getSession();
+    if (sesi.session?.user.is_anonymous) {
+      const { error } = await supabase.functions.invoke('hapus-akun', { method: 'POST' });
+      // 401/403 = token anonimnya udah nggak sah, nggak ada yang bisa dihapus
+      // lewat token ini. Selain itu (offline, server error): coba lagi nanti.
+      const status = (error as { context?: { status?: number } } | null)?.context?.status;
+      if (error && status !== 401 && status !== 403) {
+        throw new AuthError('Data tamu di server belum kehapus. Cek koneksimu, lalu coba lagi.');
+      }
     }
   }
+  await batalPindah().catch(() => {});
   // Tulisan yang masih ditunda dikeluarin & sinkron dimatiin dulu — kalau
   // nggak, salah satunya bisa nulis balik laci yang barusan dihapus.
   flushStore();
