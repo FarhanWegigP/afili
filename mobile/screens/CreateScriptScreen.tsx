@@ -40,7 +40,9 @@ import { FORM, LINK } from '../lib/config';
 import { fmtJam, fmtShort, fromISO, tambahJam, todayISO } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { AgendaError, hapusAcara, keKalender } from '../lib/agenda';
-import { aiTersedia, generateScripts, LlmError } from '../lib/llm';
+import { aiTersedia, generateScripts, LlmError, perluLogin } from '../lib/llm';
+import { daftarDariTamu, signOut, useAuth } from '../lib/auth';
+import { PESAN_PERLU_LOGIN } from '../lib/pesanGagal';
 import {
   DEFAULT_TONE,
   DURASI,
@@ -223,6 +225,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const [tanyaIzin, setTanyaIzin] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  /** Error terakhir artinya "AI butuh akun": tombol masuk ditampilin di bawahnya. */
+  const [ajakMasuk, setAjakMasuk] = useState(false);
+  const { user } = useAuth();
   /** Pesan "masih kosong" ilang begitu kolomnya diisi, bukan nunggu tombol dipencet lagi. */
   const lepasKosong = (pesan: string[], v: string) => {
     if (v.trim()) setError((e) => (e && pesan.includes(e) ? null : e));
@@ -354,6 +359,15 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       setError(kustom ? KOSONG.kategoriKustom : KOSONG.kategori);
       return;
     }
+    setAjakMasuk(false);
+    // AI cuma buat akun Apple/Google (K-1). Tamu langsung diajak masuk, nggak
+    // usah nunggu ditolak server.
+    if (user?.local) {
+      setError(PESAN_PERLU_LOGIN);
+      setAjakMasuk(true);
+      getarGagal();
+      return;
+    }
     // Belum pernah setuju = belum boleh ada satu byte pun yang berangkat.
     if (!getSetelan().izinAI) {
       setTanyaIzin(true);
@@ -417,6 +431,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     } catch (e) {
       if (ctrl.signal.aborted) return;
       setError(e instanceof LlmError ? e.message : 'Gagal generate. Coba lagi.');
+      setAjakMasuk(perluLogin(e));
     } finally {
       if (!ctrl.signal.aborted) setBusy(null);
       abort.current = null;
@@ -933,6 +948,18 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
             </Text>
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error && ajakMasuk && mode === 'ai' ? (
+            // Tamu: alur "Daftar" yang sama kayak di layar Akun (script tamu
+            // ditawarin pindah setelah masuk). Akun yang sesinya habis: keluar
+            // ke layar masuk, script di HP nggak kesentuh.
+            <Tap
+              style={styles.masukBtn}
+              onPress={() => (user?.local ? daftarDariTamu() : signOut())}
+              accessibilityRole="button"
+            >
+              <Text style={styles.masukBtnText}>{user?.local ? 'Masuk atau daftar' : 'Masuk lagi'}</Text>
+            </Tap>
+          ) : null}
 
           <View onLayout={(e) => (anchor.current = e.nativeEvent.layout.y)} />
           <Tap tekan onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
@@ -1359,6 +1386,20 @@ const styles = StyleSheet.create({
     padding: S.lg - 2,
   },
   mono: { fontFamily: FONT.bold },
+  masukBtn: {
+    marginTop: S.md,
+    alignSelf: 'flex-start',
+    minHeight: TAP,
+    justifyContent: 'center',
+    paddingHorizontal: S.lg,
+    borderRadius: RADIUS.control,
+    backgroundColor: INK.title,
+  },
+  masukBtnText: {
+    fontFamily: FONT.semibold,
+    fontSize: 14,
+    color: '#fff',
+  },
   error: {
     marginTop: S.xl + 2,
     fontFamily: FONT.medium,

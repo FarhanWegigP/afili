@@ -12,7 +12,7 @@
 import { parsePaham, type Paham } from './analyze';
 import { parseCaption } from './caption';
 import { aiTersedia, LAB, LLM, SUPABASE } from './config';
-import { putusKoneksi } from './pesanGagal';
+import { PESAN_PERLU_LOGIN, PESAN_SESI_HABIS } from './pesanGagal';
 import { BATAS_ISIAN, periksaJawaban, susunPesan, type Permintaan, type PermintaanScript } from './permintaanAI';
 import { ambilScript, CTA_GAYA, ctaBuat, isValid, kataRobot, premisBuat, type Draft, type Message } from './prompt';
 import { ambilV3, buildV3Messages, type V3Args } from './promptV3';
@@ -29,10 +29,15 @@ export class LlmError extends Error {
     message: string,
     readonly limit = false,
     readonly tungguMs = 0,
+    /** `perlu_login` = AI butuh akun Apple/Google; layar nawarin masuk. */
+    readonly kode?: 'perlu_login',
   ) {
     super(message);
   }
 }
+
+/** Error ini artinya "masuk dulu", bukan "gagal"? Dipakai layar buat nampilin tombol masuk. */
+export const perluLogin = (e: unknown) => e instanceof LlmError && e.kode === 'perlu_login';
 
 const tidur = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -70,43 +75,26 @@ const retryAfter = (res: Response) => {
 const TIDAK_TERSEDIA = 'Bikin pakai AI lagi nggak tersedia. Coba lagi nanti, atau pakai Tulis sendiri.';
 
 /**
- * Token sesi buat server. Akun beneran udah punya sesi. Tamu ("Lewati") nggak,
- * jadi dibikinin sesi ANONIM — cuma buat ngenalin dia ke server AI (jatahnya
- * dihitung per orang). Script tamu tetap di HP: sync.ts cuma jalan buat
- * `user.local === false`, dan loadAuth nggak nganggep sesi tanpa email sebagai
- * akun.
+ * Token sesi buat server. AI WAJIB akun (Apple/Google) — K-1/K-4: sesi anonim
+ * gratis tanpa batas bikin jatah AI global habis dimakan akun buangan.
+ * Tamu ("Lewati") atau sesi yang ilang = `perlu_login`, layar nawarin masuk.
+ * Sesi anonim sisa versi lama juga ditolak di sini (server pun nolak).
+ *
+ * Dulu tamu dibikinin sesi ANONIM di sini, dan itu juga yang bikin sesi akun
+ * bisa ketimpa diam-diam (K-5). Sekarang nggak pernah bikin sesi apa pun.
  *
  * `require` di dalam fungsi, bukan import di atas: supabase.ts narik React
  * Native, dan skrip lab di Node ikut import file ini. Metro tetap membundel
  * modulnya; Node cuma nyentuhnya kalau jalur server kepanggil — dan lab nggak
  * pernah lewat sini.
  */
-let masukTamu: Promise<string> | null = null;
 async function tokenSesi(): Promise<string> {
   const { supabase } = require('./supabase') as typeof import('./supabase');
   if (!supabase) throw new LlmError(TIDAK_TERSEDIA);
   const { data } = await supabase.auth.getSession();
-  if (data.session) return data.session.access_token;
-  // Ditahan satu janji: generator nembak beberapa panggilan barengan, dan
-  // tanpa ini tamu yang baru pertama kali pakai AI dibikinin beberapa akun anonim.
-  masukTamu ??= (async () => {
-    try {
-      const { data: d, error } = await supabase.auth.signInAnonymously().catch((e: unknown) => ({
-        data: { session: null },
-        error: e,
-      }));
-      // Offline = sesi tamu gagal dibikin. Itu masalah koneksi, bukan "butuh
-      // akun" — tamu yang sama tadi bisa pakai AI.
-      if (putusKoneksi(error)) throw new LlmError('Gagal nyambung ke server AI. Cek koneksi internet kamu.');
-      if (error || !d.session) {
-        throw new LlmError('Bikin pakai AI butuh akun dulu. Masuk atau daftar, gratis kok.');
-      }
-      return d.session.access_token;
-    } finally {
-      masukTamu = null;
-    }
-  })();
-  return masukTamu;
+  const s = data.session;
+  if (!s || s.user.is_anonymous) throw new LlmError(PESAN_PERLU_LOGIN, false, 0, 'perlu_login');
+  return s.access_token;
 }
 
 /** Jalur app: Edge Function `llm`. Balikin isi jawaban model (string JSON). */
@@ -150,8 +138,11 @@ async function lewatServer(permintaan: Permintaan, signal?: AbortSignal): Promis
           ? 'Jatah AI harian buat tamu udah habis. Daftar akun gratis buat jatah lebih banyak, atau coba lagi besok.'
           : 'Jatah AI kamu hari ini udah habis. Coba lagi besok ya.',
       );
+    case 'perlu_login':
+      // Server nolak sesi anonim & akun email-only: AI cuma buat Apple/Google.
+      throw new LlmError(PESAN_PERLU_LOGIN, false, 0, 'perlu_login');
     case 'unauthorized':
-      throw new LlmError('Sesi kamu udah habis. Keluar terus masuk lagi ya.');
+      throw new LlmError(PESAN_SESI_HABIS, false, 0, 'perlu_login');
     case 'bentuk':
       throw new LlmError('Isiannya nggak bisa dikirim ke AI. Cek lagi produk dan catatannya, lalu coba lagi.');
     case 'putus':

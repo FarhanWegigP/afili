@@ -23,6 +23,14 @@ export function pesanAuth(msg: string): string | null {
   return null;
 }
 
+/**
+ * AI cuma buat akun Apple/Google (kode server `perlu_login`, juga dilempar
+ * app sendiri kalau nggak ada sesi akun). Layar nampilin tombol masuk.
+ */
+export const PESAN_PERLU_LOGIN = 'Bikin pakai AI butuh akun. Masuk pakai Apple atau Google dulu, gratis kok.';
+/** Token ditolak server (`unauthorized`): sesinya udah nggak sah. */
+export const PESAN_SESI_HABIS = 'Sesi kamu udah habis. Masuk lagi dulu, ya.';
+
 /** Error dari supabase-js ini gara-gara jaringan (bukan ditolak server)? */
 export function putusKoneksi(e: unknown): boolean {
   if (!e || typeof e !== 'object') return false;
