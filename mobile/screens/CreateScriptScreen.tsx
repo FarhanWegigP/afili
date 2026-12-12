@@ -308,6 +308,27 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
     if (pemilik) hapusDraf(pemilik);
   };
 
+  /*
+   * Script udah jadi & isian belum diubah: pencet tombol lagi bakal bikin batch
+   * yang sama persis (dan makan kuota). Jadi tombolnya ganti peran: "Buat script
+   * baru" = kosongin isian produk buat mulai lagi. Begitu isian diubah, balik
+   * jadi "Buat script" (user sengaja mau versi lain).
+   */
+  const sudahJadi = mode === 'ai' && !busy && hasil.length > 0 && drafJson === jadi.current;
+  const mulaiBaru = () => {
+    setProduk('');
+    setNotes('');
+    setFoto(null);
+    setHasil([]);
+    setAktif(null);
+    setEditId(null);
+    setCopied(null);
+    setError(null);
+    setAjakMasuk(false);
+    jadi.current = null;
+    scroller.current?.scrollTo({ y: 0, animated: true });
+  };
+
   // Batalin panggilan yang masih jalan kalau layar ditutup di tengah generate.
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -962,7 +983,11 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           ) : null}
 
           <View onLayout={(e) => (anchor.current = e.nativeEvent.layout.y)} />
-          <Tap tekan onPress={mode === 'ai' ? generate : simpanManual} disabled={!!busy}>
+          <Tap
+            tekan
+            onPress={sudahJadi ? mulaiBaru : mode === 'ai' ? generate : simpanManual}
+            disabled={!!busy}
+          >
             <LinearGradient {...DIAG135} colors={BLUE_GRAD} style={[styles.cta, !!busy && styles.ctaBusy]}>
               {busy ? <ActivityIndicator color="#fff" /> : <SparkleIcon />}
               <Text style={styles.ctaText}>
@@ -974,7 +999,9 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                     ? 'Baca produknya…'
                     : busy === 'nulis'
                       ? `Nulis script ${progress.done}/${progress.total}…`
-                      : 'Buat script'}
+                      : sudahJadi
+                        ? 'Buat script baru'
+                        : 'Buat script'}
               </Text>
             </LinearGradient>
           </Tap>
