@@ -40,3 +40,4 @@ supabase/.temp/
 audit/tools/*.log
 audit/tools/.venv/
 audit/laporan/tmp/
+*.p8

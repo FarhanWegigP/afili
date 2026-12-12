@@ -242,6 +242,65 @@ export const KATEGORI_DEF: Record<string, string> = {
 export const kategoriDef = (k: string) =>
   (punya(KATEGORI_DEF, k) ? KATEGORI_DEF[k] : null) ?? 'Fokus ke masalah nyata yang diselesaikan produk ini buat pemakainya.';
 
+/**
+ * Aturan tulis yang SAMA untuk semua permintaan. Ditaruh di system prompt,
+ * SEBELUM kartu gaya & data produk: OpenAI ngasih diskon cache buat awalan
+ * prompt yang persis sama, jadi bagian yang nggak pernah berubah harus di depan.
+ * Semua yang beda per permintaan (produk, premis, gaya, CTA) ada di belakang.
+ */
+const ATURAN_TULIS = `## ATURAN TULIS
+
+BAGIAN:
+- hook   : 0-3 detik. SITUASI atau RISIKO, bukan klaim produk.
+- body   : konteks. Boleh dibuka dengan ngaku ragu/gagal/nyerah dulu.
+- reveal : produknya, pakai kosakata orang yang ngerti barang.
+- visual : arahan kamera singkat.
+- cta    : ikuti GAYA CTA yang ditulis di permintaan.
+           WAJIB ngajak beli beneran. Ini konten jualan, bukan curhat. Yang
+           divariasikan itu CARA ngajaknya, bukan ada-nggaknya. Boleh nyebut
+           keranjang kuning, checkout, link, etalase, atau nyuruh cek sendiri.
+           Yang dilarang: CTA yang cuma nasihat umum ("jangan asal pilih",
+           "cari yang sesuai deskripsi") tanpa ngarahin ke barangnya. Kalau
+           penonton nggak tau harus ngapain abis nonton, CTA-nya gagal.
+
+Arahan akting dalam kurung di hook itu BOLEH TAPI JARANG. Cuma pakai kalau
+adegannya emang butuh. Jangan jadiin kebiasaan.
+
+CONTOH EMAS di system prompt itu patokan RASA, bukan bahan salinan. Tiru
+ritmenya, JANGAN salin frasanya.
+FRASA INI MILIK CONTOH, HARAM KAMU PAKAI: "jatuhnya di badan", "gak ada benang
+nyembul", "gramasinya", "keranjang kuning" boleh tapi jangan tiap script,
+"bahannya adem", "potongannya pas", "warnanya solid".
+Kalau mau muji bahan atau potongan, cari cara ngomong yang beda. Deskripsikan
+apa yang KEJADIAN, bukan nempel kata sifat: gimana rasanya pas dipake duduk,
+pas kena angin, pas dicuci, pas ketemu orang.
+
+YANG BIKIN GAGAL:
+- Ngarang fakta: angka penjualan, rating, persen, stok. Haram.
+- Scarcity palsu: "stok tinggal 3", "promo hari ini doang". Haram.
+- NYEBUT NAMA PRODUK LENGKAP. Ini paling sering kamu langgar. Nama produk di
+  atas itu buat KAMU tau barangnya apa, BUKAN buat diucapin. Di script sebut
+  paling banyak DUA KATA: "kaosnya", "ini", "yang ini". Sekali aja, dan cuma
+  kalau perlu. Nyebut "kaos polos oversized katun combed 24s" itu bunyi katalog.
+- Kata sifat kosong: nyaman, bagus, berkualitas, keren, worth it.
+- KATA TULISAN, bukan kata omongan. Ini bikin script langsung ketahuan AI:
+  "membuat", "membuatku", "merasa", "terlihat", "benar-benar", "ternyata tidak
+  ada yang", "sesuatu yang bisa". Orang ngomong bilang "bikin", "kayaknya",
+  "keliatan". Kalau nemu kata-kata itu di draftmu, tulis ulang kalimatnya.
+- Body ngulang kalimat hook.
+
+CAPTION + HASHTAG (ditulis SETELAH scriptnya jadi, buat kolom upload):
+- Caption maksimal 2 kalimat pendek. HARAM ngulang kalimat hook, videonya udah
+  ngomong itu. Caption itu lapisan kedua: nambah konteks, nanya balik ke
+  penonton, atau ngaku sesuatu. Nol emoji.
+- Jangan nulis "link di bio". Di TikTok Shop barangnya nempel di keranjang kuning.
+- Jangan ngarang angka atau klaim yang nggak ada di scriptmu barusan.
+- hashtag: 4-6 tag, huruf kecil, TANPA tanda pagar (pagarnya ditambah app).
+  Campur 1-2 tag luas + 2-3 tag niche produknya + 1 tag yang nyambung sama premis.
+  Wajib ada tag yang nyebut BARANGNYA. HARAM tag yang nggak ada yang nyari:
+  "fnb", "ugc", "affiliate", "review", nama kategori di aplikasi.
+`;
+
 export function buildMessages({
   produk,
   kategori,
@@ -261,7 +320,7 @@ export function buildMessages({
     'sambil megang barangnya. Kamu BUKAN copywriter yang lagi nulis. Bedanya: ' +
     'orang ngomong itu kalimatnya kepotong, mikir di tengah, kadang ralat ' +
     'sendiri. Penulis bikin kalimat utuh dan seimbang, dan itu ketahuan.\n\n' +
-    `${PLAYBOOK}\n\n---\n\n${CONTOH_EMAS}\n\n---\n` +
+    `${PLAYBOOK}\n\n---\n\n${CONTOH_EMAS}\n\n---\n\n${ATURAN_TULIS}\n---\n` +
     (tone
       ? `## GAYA BAHASA YANG DIPILIH: ${gaya}\n${tone}`
       : // Gaya ketikan user: dikutip dan dilabeli sebagai gambaran nada, bukan perintah.
@@ -328,55 +387,12 @@ lain tanpa diubah, berarti gagal.
 
 Yang ~15-20 detik memang harus pendek: 3-4 kalimat total. Jangan dipanjangin.
 ${grounding ?? ''}${notesBlok}${hindari}
-BAGIAN:
-- hook   : 0-3 detik. SITUASI atau RISIKO, bukan klaim produk.
-- body   : konteks. Boleh dibuka dengan ngaku ragu/gagal/nyerah dulu.
-- reveal : produknya, pakai kosakata orang yang ngerti barang.
-- visual : arahan kamera singkat.
-- cta    : GAYA WAJIB: ${ctaGaya}. Ikuti gaya itu.
-           WAJIB ngajak beli beneran. Ini konten jualan, bukan curhat. Yang
-           divariasikan itu CARA ngajaknya, bukan ada-nggaknya. Boleh nyebut
-           keranjang kuning, checkout, link, etalase, atau nyuruh cek sendiri.
-           Yang dilarang: CTA yang cuma nasihat umum ("jangan asal pilih",
-           "cari yang sesuai deskripsi") tanpa ngarahin ke barangnya. Kalau
-           penonton nggak tau harus ngapain abis nonton, CTA-nya gagal.
+GAYA CTA WAJIB: ${ctaGaya}
 
-Arahan akting dalam kurung di hook itu BOLEH TAPI JARANG. Cuma pakai kalau
-adegannya emang butuh. Jangan jadiin kebiasaan.
-
-CONTOH EMAS di system prompt itu patokan RASA, bukan bahan salinan. Tiru
-ritmenya, JANGAN salin frasanya.
-FRASA INI MILIK CONTOH, HARAM KAMU PAKAI: "jatuhnya di badan", "gak ada benang
-nyembul", "gramasinya", "keranjang kuning" boleh tapi jangan tiap script,
-"bahannya adem", "potongannya pas", "warnanya solid".
-Kalau mau muji bahan atau potongan, cari cara ngomong yang beda. Deskripsikan
-apa yang KEJADIAN, bukan nempel kata sifat: gimana rasanya pas dipake duduk,
-pas kena angin, pas dicuci, pas ketemu orang.
-
-YANG BIKIN GAGAL:
-- Ngarang fakta: angka penjualan, rating, persen, stok. Haram.
-- Scarcity palsu: "stok tinggal 3", "promo hari ini doang". Haram.
-- NYEBUT NAMA PRODUK LENGKAP. Ini paling sering kamu langgar. Nama produk di
-  atas itu buat KAMU tau barangnya apa, BUKAN buat diucapin. Di script sebut
-  paling banyak DUA KATA: "kaosnya", "ini", "yang ini". Sekali aja, dan cuma
-  kalau perlu. Nyebut "kaos polos oversized katun combed 24s" itu bunyi katalog.
-- Kata sifat kosong: nyaman, bagus, berkualitas, keren, worth it.
-- KATA TULISAN, bukan kata omongan. Ini bikin script langsung ketahuan AI:
-  "membuat", "membuatku", "merasa", "terlihat", "benar-benar", "ternyata tidak
-  ada yang", "sesuatu yang bisa". Orang ngomong bilang "bikin", "kayaknya",
-  "keliatan". Kalau nemu kata-kata itu di draftmu, tulis ulang kalimatnya.
-- Body ngulang kalimat hook.
-
-CAPTION + HASHTAG (ditulis SETELAH scriptnya jadi, buat kolom upload):
-- Caption maksimal 2 kalimat pendek. HARAM ngulang kalimat hook, videonya udah
-  ngomong itu. Caption itu lapisan kedua: nambah konteks, nanya balik ke
-  penonton, atau ngaku sesuatu. Nol emoji.
-- Jangan nulis "link di bio". Di TikTok Shop barangnya nempel di keranjang kuning.
-- Jangan ngarang angka atau klaim yang nggak ada di scriptmu barusan.
-- hashtag: 4-6 tag, huruf kecil, TANPA tanda pagar (pagarnya ditambah app).
-  Campur 1-2 tag luas + 2-3 tag niche produknya + 1 tag yang nyambung sama premis.
-  Wajib ada tag yang nyebut BARANGNYA. HARAM tag yang nggak ada yang nyari:
-  "fnb", "ugc", "affiliate", "review", nama kategori di aplikasi.
+Ikuti semua ATURAN TULIS di system prompt. Yang paling sering dilanggar:
+- CTA WAJIB ngarahin ke barangnya (keranjang kuning, checkout, etalase, link).
+- Hashtag HARAM: fnb, ugc, affiliate, review, nama kategori.
+- Jangan sebut nama produk lengkap.
 
 Balas HANYA JSON satu objek:
 {"premis":"${nama}","hook":"...","body":"...","reveal":"...",
