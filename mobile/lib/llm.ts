@@ -12,6 +12,7 @@
 import { parsePaham, type Paham } from './analyze';
 import { parseCaption } from './caption';
 import { aiTersedia, LAB, LLM, SUPABASE } from './config';
+import { catatKuota } from './kuotaAI';
 import { PESAN_PERLU_LOGIN, PESAN_SESI_HABIS } from './pesanGagal';
 import {
   bagiKelompok,
@@ -99,19 +100,19 @@ const TIDAK_TERSEDIA = 'Bikin pakai AI lagi nggak tersedia. Coba lagi nanti, ata
  * modulnya; Node cuma nyentuhnya kalau jalur server kepanggil — dan lab nggak
  * pernah lewat sini.
  */
-async function tokenSesi(): Promise<string> {
+async function tokenSesi(): Promise<{ token: string; uid: string }> {
   const { supabase } = require('./supabase') as typeof import('./supabase');
   if (!supabase) throw new LlmError(TIDAK_TERSEDIA);
   const { data } = await supabase.auth.getSession();
   const s = data.session;
   if (!s || s.user.is_anonymous) throw new LlmError(PESAN_PERLU_LOGIN, false, 0, 'perlu_login');
-  return s.access_token;
+  return { token: s.access_token, uid: s.user.id };
 }
 
 /** Jalur app: Edge Function `llm`. Balikin isi jawaban model (string JSON). */
 async function lewatServer(permintaan: Permintaan, signal?: AbortSignal): Promise<string> {
   if (!SUPABASE.url || !SUPABASE.anonKey) throw new LlmError(TIDAK_TERSEDIA);
-  const token = await tokenSesi();
+  const { token, uid } = await tokenSesi();
   let res: Response;
   try {
     res = await kirim(
@@ -133,6 +134,8 @@ async function lewatServer(permintaan: Permintaan, signal?: AbortSignal): Promis
   }
 
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  // Sisa jatah ikut tiap jawaban (sukses maupun "jatah habis") — buat bar Jatah AI.
+  if (body?.kuota) catatKuota(uid, body.kuota);
   if (res.ok && typeof body?.content === 'string') return body.content;
 
   // Kode error dari supabase/functions/llm/index.ts.
@@ -171,6 +174,33 @@ async function lewatServer(permintaan: Permintaan, signal?: AbortSignal): Promis
     default:
       console.warn('llm http', res.status);
       throw new LlmError('Script belum jadi. Coba lagi sebentar, atau pakai Tulis sendiri.');
+  }
+}
+
+/**
+ * Ngintip sisa jatah AI hari ini (nggak makan jatah, nggak ke OpenAI). Hasilnya
+ * masuk ke kuotaAI.ts; layar baca lewat useKuotaAI. Gagal = diam aja, bar-nya
+ * nampilin "belum bisa dicek" — ini info, bukan fitur yang boleh bikin error.
+ */
+export async function muatKuota(signal?: AbortSignal): Promise<boolean> {
+  if (!SUPABASE.url || !SUPABASE.anonKey) return false;
+  try {
+    const { token, uid } = await tokenSesi();
+    const res = await kirim(
+      `${SUPABASE.url}/functions/v1/llm`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tugas: 'kuota' }),
+      },
+      signal,
+    );
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok || !body?.kuota) return false;
+    catatKuota(uid, body.kuota);
+    return true;
+  } catch {
+    return false;
   }
 }
 

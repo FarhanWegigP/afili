@@ -40,7 +40,8 @@ import { FORM, LINK } from '../lib/config';
 import { fmtJam, fmtShort, fromISO, tambahJam, todayISO } from '../lib/date';
 import { ambilDariKamera, pilihDariGaleri, simpanFoto } from '../lib/image';
 import { AgendaError, hapusAcara, keKalender } from '../lib/agenda';
-import { aiTersedia, generateScripts, LlmError, perluLogin } from '../lib/llm';
+import { jamReset, sisaKuota, tingkatKuota, useKuotaAI } from '../lib/kuotaAI';
+import { aiTersedia, generateScripts, LlmError, muatKuota, perluLogin } from '../lib/llm';
 import { daftarDariTamu, signOut, useAuth } from '../lib/auth';
 import { PESAN_PERLU_LOGIN } from '../lib/pesanGagal';
 import {
@@ -228,6 +229,15 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   /** Error terakhir artinya "AI butuh akun": tombol masuk ditampilin di bawahnya. */
   const [ajakMasuk, setAjakMasuk] = useState(false);
   const { user } = useAuth();
+  /**
+   * Jatah AI hari ini. Diintip sekali pas layar dibuka (nggak makan jatah);
+   * sesudah itu angkanya ikut tiap jawaban AI. Tamu nggak bisa pakai AI.
+   */
+  const kuota = useKuotaAI(user && !user.local ? user.id : undefined);
+  useEffect(() => {
+    if (user && !user.local) muatKuota();
+  }, [user?.id, user?.local]);
+  const tingkat = kuota ? tingkatKuota(kuota, variasi) : 'aman';
   /** Pesan "masih kosong" ilang begitu kolomnya diisi, bukan nunggu tombol dipencet lagi. */
   const lepasKosong = (pesan: string[], v: string) => {
     if (v.trim()) setError((e) => (e && pesan.includes(e) ? null : e));
@@ -968,7 +978,28 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
               <Text style={styles.mono}>Tulis sendiri</Text> di atas.
             </Text>
           ) : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {mode === 'ai' && kuota && tingkat !== 'aman' && !busy ? (
+            // Peringatan SEBELUM mencet, bukan cuma error setelah ditolak server.
+            <View style={[styles.jatah, tingkat === 'habis' && styles.jatahHabis]} accessibilityRole="alert">
+              <Text style={[styles.jatahTeks, tingkat === 'habis' && styles.jatahTeksHabis]}>
+                {tingkat === 'habis'
+                  ? `Jatah AI hari ini udah habis. Balik penuh jam ${jamReset(kuota)}. Kamu masih bisa pakai Tulis sendiri.`
+                  : sisaKuota(kuota) <= variasi
+                    ? `Jatah AI tinggal ${sisaKuota(kuota)}, cukup buat ${Math.max(0, sisaKuota(kuota) - 1)} script lagi. Kurangi jumlah variasi, atau lanjut besok jam ${jamReset(kuota)}.`
+                    : `Jatah AI hari ini tinggal ${sisaKuota(kuota)}.`}
+              </Text>
+              <Tap
+                onPress={() => nav.push('akun', { bagian: 'jatahAI' })}
+                hitSlop={8}
+                style={styles.jatahLink}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.jatahLinkTeks, tingkat === 'habis' && styles.jatahTeksHabis]}>Lihat sisa</Text>
+              </Tap>
+            </View>
+          ) : null}
+          {/* Pesan "jatah habis" dari server dobel sama peringatan di atas. */}
+          {error && !(tingkat === 'habis' && error.startsWith('Jatah AI')) ? <Text style={styles.error}>{error}</Text> : null}
           {error && ajakMasuk && mode === 'ai' ? (
             // Tamu: alur "Daftar" yang sama kayak di layar Akun (script tamu
             // ditawarin pindah setelah masuk). Akun yang sesinya habis: keluar
@@ -1413,6 +1444,22 @@ const styles = StyleSheet.create({
     padding: S.lg - 2,
   },
   mono: { fontFamily: FONT.bold },
+  jatah: {
+    marginTop: S.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: S.md,
+    backgroundColor: '#fbf3e4',
+    borderRadius: RADIUS.control,
+    paddingVertical: S.sm,
+    paddingLeft: S.lg - 2,
+    paddingRight: S.sm,
+  },
+  jatahHabis: { backgroundColor: '#fdeceb' },
+  jatahTeks: { flex: 1, fontFamily: FONT.medium, fontSize: 13.5, lineHeight: 20, color: WARNA.waspada },
+  jatahTeksHabis: { color: WARNA.bahaya },
+  jatahLink: { minHeight: TAP, justifyContent: 'center', paddingHorizontal: S.sm },
+  jatahLinkTeks: { fontFamily: FONT.bold, fontSize: 13.5, color: WARNA.waspada, textDecorationLine: 'underline' },
   masukBtn: {
     marginTop: S.md,
     alignSelf: 'flex-start',

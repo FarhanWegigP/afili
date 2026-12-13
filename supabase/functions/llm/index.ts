@@ -51,6 +51,23 @@ const BATAS = {
 
 const SEHARI_MS = 24 * 60 * 60 * 1000;
 
+// deno-lint-ignore no-explicit-any
+type Admin = ReturnType<typeof createClient<any>>;
+type Kuota = { pakai: number; batas: number; reset: string };
+
+/**
+ * Jatah AI user hari ini, buat bar "Jatah AI" di app. Hari = tanggal UTC, sama
+ * kayak `current_date` di pakai_ai (DB jalan di UTC) — reset jam 00.00 UTC.
+ */
+async function bacaKuota(admin: Admin, uid: string, batas: number): Promise<Kuota> {
+  const kini = new Date();
+  const hari = kini.toISOString().slice(0, 10);
+  const besok = new Date(Date.UTC(kini.getUTCFullYear(), kini.getUTCMonth(), kini.getUTCDate() + 1));
+  const { data } = await admin.from('ai_kuota').select('jumlah').eq('user_id', uid).eq('hari', hari).maybeSingle();
+  const jumlah = Number((data as { jumlah?: number } | null)?.jumlah ?? 0);
+  return { pakai: Math.min(batas, Math.max(0, jumlah)), batas, reset: besok.toISOString() };
+}
+
 /** Provider login yang boleh pakai AI. Default apple + google (bukan email, bukan anonim). */
 const PROVIDER_BOLEH = new Set(
   (Deno.env.get('AI_PROVIDER_BOLEH') || 'apple,google')
@@ -160,10 +177,18 @@ Deno.serve(async (req) => {
 
   // Isian dicek ketat — ini satu-satunya input dari luar. `messages` mentah
   // (app versi lama / orang iseng) ditolak di sini, sebelum makan jatah.
+  const jenis = jenisAkun(data.user);
+  const batasUser = jenis === 'baru' ? BATAS.baru : BATAS.akun;
+
   let permintaan: Permintaan | null = null;
   try {
     const mentah = await req.text();
-    if (mentah.length <= MAKS_BADAN) permintaan = bacaPermintaan(JSON.parse(mentah));
+    const isi = mentah.length <= MAKS_BADAN ? JSON.parse(mentah) : null;
+    // Cuma ngintip sisa jatah (bar "Jatah AI" di app): nggak makan jatah, nggak ke OpenAI.
+    if (isi && typeof isi === 'object' && (isi as { tugas?: unknown }).tugas === 'kuota') {
+      return json({ kuota: await bacaKuota(admin, data.user.id, batasUser) });
+    }
+    if (isi) permintaan = bacaPermintaan(isi);
   } catch {
     // jatuh ke 'bentuk'
   }
@@ -181,13 +206,12 @@ Deno.serve(async (req) => {
   // permintaan yang sengaja dibikin gagal bisa dipakai buat nembak gratis.
   // Jatah dihitung PER SCRIPT, bukan per panggilan: tugas 'batch' (2-3 script
   // sekali jalan) makan jatah sebanyak script-nya. Analisa produk = 1.
-  const jenis = jenisAkun(data.user);
   const kali = jumlahScript(permintaan);
   for (let k = 0; k < kali; k++) {
     const { data: status, error: errKuota } = await admin.rpc('pakai_ai', {
       uid: data.user.id,
       jenis_akun: jenis,
-      batas: jenis === 'baru' ? BATAS.baru : BATAS.akun,
+      batas: batasUser,
       batas_global: jenis === 'baru' ? BATAS.globalBaru : BATAS.global,
     });
     if (errKuota) {
@@ -195,7 +219,12 @@ Deno.serve(async (req) => {
       return json({ error: 'server' }, 500);
     }
     // `tamu` tetap dikirim (selalu false sekarang) biar app lama nggak salah baca.
-    if (status === 'user') return json({ error: 'kuota_user', tamu: false, akunBaru: jenis === 'baru' }, 429);
+    if (status === 'user') {
+      return json(
+        { error: 'kuota_user', tamu: false, akunBaru: jenis === 'baru', kuota: await bacaKuota(admin, data.user.id, batasUser) },
+        429,
+      );
+    }
     if (status === 'global') return json({ error: 'kuota_global' }, 503);
     if (status !== 'ok') {
       console.error('pakai_ai status aneh', status);
@@ -224,7 +253,10 @@ Deno.serve(async (req) => {
       try {
         const isi = (await res.json())?.choices?.[0]?.message?.content;
         if (typeof isi !== 'string') return json({ error: 'format' }, 502);
-        return json({ content: periksaJawaban(permintaan, isi) });
+        // Sisa jatah ikut dibalikin: app nampilin peringatan "jatah mau habis".
+        // App lama cuma baca `content`, field tambahan ini nggak ganggu.
+        const kuota = await bacaKuota(admin, data.user.id, batasUser).catch(() => undefined);
+        return json({ content: periksaJawaban(permintaan, isi), kuota });
       } catch (e) {
         console.error('openai jawaban rusak', e instanceof Error ? e.message : e);
         return json({ error: 'format' }, 502);

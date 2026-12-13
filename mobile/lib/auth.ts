@@ -20,6 +20,7 @@ import { batalSemuaPengingat } from './notify';
 import { batalPindah, catatPindah, cekPindah, jalankanPindah } from './pindahLokal';
 import { pesanAuth } from './pesanGagal';
 import { putuskanSesi, sesiMilik, type SesiMinimal } from './sesiAuth';
+import { lupaKuota } from './kuotaAI';
 import { flushStore, kunciScript, type Script } from './store';
 import { hapusSesiPaksa, isRemote, supabase } from './supabase';
 import { hentikanSync, kunciSync } from './sync';
@@ -353,6 +354,7 @@ async function localSession(email: string, name?: string) {
 }
 
 export async function signOut(opsi?: { keDaftar?: boolean }) {
+  lupaKuota();
   // Keluar biasa = niat pindah script tamu dibatalin (K-8). Cuma jalur
   // "Daftar" dari akun tamu yang boleh bawa niat itu ke layar masuk.
   if (!opsi?.keDaftar) await batalPindah().catch(() => {});

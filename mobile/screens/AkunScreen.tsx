@@ -8,13 +8,14 @@
  */
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Linking,
   ScrollView,
   StyleSheet,
+  type ScrollViewInstance,
   Text,
   TextInput,
   View,
@@ -34,6 +35,8 @@ import {
   useAuth,
 } from '../lib/auth';
 import { LINK } from '../lib/config';
+import { jamReset, sisaKuota, tingkatKuota, useKuotaAI } from '../lib/kuotaAI';
+import { muatKuota } from '../lib/llm';
 import { nyalakanPengingat } from '../lib/notify';
 import { scriptSekarang } from '../lib/store';
 import { DURASI, TONE, VARIASI_MAX, VARIASI_MIN } from '../lib/options';
@@ -152,6 +155,63 @@ function Baris({
 
 const Garis = () => <View style={styles.garis} />;
 
+/**
+ * Bar sisa jatah AI hari ini. Angkanya dari server (ngintip, nggak makan
+ * jatah). Bar-nya nunjukin yang TERSISA, bukan yang kepake: yang ditanya user
+ * itu "masih bisa berapa lagi".
+ */
+function JatahAI({ uid }: { uid: string }) {
+  const k = useKuotaAI(uid);
+  const [status, setStatus] = useState<'muat' | 'gagal' | 'ok'>('muat');
+  const muat = () => {
+    setStatus('muat');
+    muatKuota().then((ok) => setStatus(ok ? 'ok' : 'gagal'));
+  };
+  // Tiap layar dibuka diintip ulang: angka dari generate terakhir bisa udah basi.
+  useEffect(muat, []);
+
+  if (!k) {
+    return (
+      <View style={[styles.kartu, styles.blok]}>
+        {status === 'gagal' ? (
+          <Tap onPress={muat} accessibilityRole="button" style={styles.jatahUlang}>
+            <Text style={styles.jatahCatatan}>Jatah belum bisa dicek. Ketuk buat coba lagi.</Text>
+          </Tap>
+        ) : (
+          <ActivityIndicator color={WARNA.aksen} style={styles.jatahUlang} />
+        )}
+      </View>
+    );
+  }
+
+  const sisa = sisaKuota(k);
+  const tingkat = tingkatKuota(k);
+  const warna = tingkat === 'habis' ? WARNA.bahaya : tingkat === 'tipis' ? WARNA.waspada : WARNA.aksenIsi;
+  const jam = jamReset(k);
+  return (
+    <View style={[styles.kartu, styles.blok]}>
+      <View style={styles.jatahAtas}>
+        <Text style={[styles.jatahAngka, tingkat !== 'aman' && { color: warna }]}>{sisa}</Text>
+        <Text style={styles.jatahDari}>dari {k.batas} tersisa</Text>
+      </View>
+      <View
+        style={styles.bar}
+        accessibilityRole="progressbar"
+        accessibilityLabel="Sisa jatah AI hari ini"
+        accessibilityValue={{ min: 0, max: k.batas, now: sisa, text: `${sisa} dari ${k.batas}` }}
+      >
+        <View style={[styles.barIsi, { width: `${(sisa / k.batas) * 100}%`, backgroundColor: warna }]} />
+      </View>
+      <Text style={[styles.jatahKet, tingkat === 'habis' && styles.bahaya]}>
+        {tingkat === 'habis' ? `Udah habis. Balik penuh jam ${jam}.` : `Balik penuh tiap hari jam ${jam}.`}
+      </Text>
+      <Text style={styles.jatahCatatan}>
+        1 script makan 1 jatah. Tiap kali AI baca produkmu (sekali per tombol Buat script) juga 1 jatah.
+      </Text>
+    </View>
+  );
+}
+
 export default function AkunScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -160,6 +220,10 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
   const [ngedit, setNgedit] = useState(false);
   const [nama, setNama] = useState(user?.name ?? '');
   const [sibuk, setSibuk] = useState<'nama' | 'hapus' | null>(null);
+  const gulir = useRef<ScrollViewInstance>(null);
+  /** Dibuka dari peringatan jatah di Buat Script: langsung gulir ke kartu Jatah AI. */
+  const keJatah = nav.params.bagian === 'jatahAI';
+  const sudahGulir = useRef(false);
 
   if (!user) return null;
   const tamu = user.local;
@@ -233,6 +297,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={gulir}
         // Keyboard nggak boleh nutupin kotak isian (Ubah nama / edit script).
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
@@ -319,6 +384,22 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
             <Tap style={styles.ajakBtn} onPress={() => daftarDariTamu()}>
               <Text style={styles.ajakBtnText}>Daftar</Text>
             </Tap>
+          </View>
+        ) : null}
+
+        {/* Jatah AI — cuma buat akun Apple/Google; tamu memang nggak bisa pakai AI. */}
+        {!tamu ? (
+          <View
+            onLayout={(e) => {
+              if (!keJatah || sudahGulir.current) return;
+              sudahGulir.current = true;
+              const y = e.nativeEvent.layout.y;
+              // Judul seksi jangan sampai ketutup tombol back yang melayang di atas.
+              requestAnimationFrame(() => gulir.current?.scrollTo({ y: Math.max(0, y - insets.top - 56 - S.sm), animated: true }));
+            }}
+          >
+            <Text style={styles.seksi}>Jatah AI hari ini</Text>
+            <JatahAI uid={user.id} />
           </View>
         ) : null}
 
@@ -551,6 +632,15 @@ const styles = StyleSheet.create({
   garis: { height: StyleSheet.hairlineWidth, backgroundColor: '#dfe4ea' },
 
   blok: { paddingVertical: S.md + 2, gap: S.sm + 2 },
+
+  jatahAtas: { flexDirection: 'row', alignItems: 'baseline', gap: S.sm },
+  jatahAngka: { fontFamily: FONT.extrabold, fontSize: 28, lineHeight: 32, color: INK.title, fontVariant: ['tabular-nums'] },
+  jatahDari: { fontFamily: FONT.semibold, fontSize: 14, color: INK.muted },
+  bar: { height: 8, borderRadius: RADIUS.pill, backgroundColor: '#e8edf3', overflow: 'hidden' },
+  barIsi: { height: '100%', borderRadius: RADIUS.pill },
+  jatahKet: { fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
+  jatahUlang: { minHeight: TAP, justifyContent: 'center' },
+  jatahCatatan: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: INK.muted },
   blokLabel: { fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
   pilihan: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm },
   chip: {

@@ -137,6 +137,8 @@ export const WARNA = {
   sukses: '#237750',
   /** Aksi merusak & pesan error, sebagai teks. */
   bahaya: '#b5452c',
+  /** Peringatan yang belum bahaya (jatah AI tinggal sedikit), sebagai teks & isian bar. */
+  waspada: '#935e15',
   /** Tautan di layar krem (Masuk/Daftar). */
   tautan: '#935e15',
   /** Label gelap di atas isian terang (biru muda / oren) — warna isiannya tetap. */

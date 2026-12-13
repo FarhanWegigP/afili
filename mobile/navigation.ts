@@ -9,6 +9,8 @@ export type Params = {
   scriptId?: string;
   /** Dashboard buka di periode yang tadi dipilih di kartu Home. */
   periode?: Periode;
+  /** Akun langsung gulir ke bagian ini (mis. dari peringatan jatah AI di Create). */
+  bagian?: 'jatahAI';
 };
 
 export type Nav = {

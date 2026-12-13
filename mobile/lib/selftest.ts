@@ -23,6 +23,7 @@ import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
 import { pesanAuth, putusKoneksi } from './pesanGagal';
+import { catatKuota, jamReset, lupaKuota, sisaKuota, tingkatKuota } from './kuotaAI';
 import { BATAS_ISIAN, bacaPermintaan, bagiKelompok, jumlahScript, periksaJawaban, susunPesan } from './permintaanAI';
 import { BATAS, dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
@@ -1219,6 +1220,29 @@ for (const [nama, isi] of [
   assert.deepEqual(jw.scripts[0].hashtag, ['sepatularipria', 'ootd'], 'hashtag tanpa spasi & #');
   assert.deepEqual(JSON.parse(periksaJawaban(ok!, 'bukan json')).scripts, [{}, {}]);
   assert.equal(JSON.parse(periksaJawaban(ok!, JSON.stringify([s1]))).scripts[0].hook, 'h');
+}
+
+// --- jatah AI: bar di Akun & peringatan di Buat Script (2026-12-13) ----------
+{
+  const reset = new Date(Date.now() + 3_600_000).toISOString();
+  const k = (pakai: number, batas = 40) => ({ pakai, batas, reset });
+  assert.equal(sisaKuota(k(12)), 28);
+  assert.equal(sisaKuota(k(50)), 0);
+  assert.equal(tingkatKuota(k(10)), 'aman');
+  assert.equal(tingkatKuota(k(32)), 'tipis', 'sisa 8 = 20% dari 40');
+  assert.equal(tingkatKuota(k(40)), 'habis');
+  // Sisa 10 nggak cukup buat 10 variasi + 1 baca produk.
+  assert.equal(tingkatKuota(k(30), 10), 'tipis');
+  assert.equal(tingkatKuota(k(20), 10), 'aman');
+  assert.match(jamReset(k(0)), /^\d\d\.\d\d$/);
+  // Data server yang aneh diabaikan; yang sah dipotong ke batas.
+  lupaKuota();
+  catatKuota('u1', { pakai: 'x', batas: 40, reset });
+  catatKuota('u1', { pakai: 3, batas: 0, reset });
+  catatKuota('u1', { pakai: 3, batas: 40, reset: 'bukan tanggal' });
+  catatKuota('', { pakai: 3, batas: 40, reset });
+  catatKuota('u1', { pakai: 99, batas: 40, reset });
+  lupaKuota();
 }
 
 // --- edit nggak boleh ngosongin script (QA ISSUE-008) -------------------------
