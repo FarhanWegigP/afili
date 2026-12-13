@@ -120,8 +120,10 @@ const DI_NODE = typeof process !== 'undefined' && !!process.versions?.node;
 export const LAB = {
   keys: DI_NODE ? keys(process.env.OPENAI_API_KEY) : [],
   baseUrl: str(DI_NODE ? process.env.OPENAI_BASE_URL : '', 'https://api.openai.com/v1').replace(/\/+$/, ''),
-  model: str(DI_NODE ? process.env.OPENAI_MODEL : '', 'gpt-4.1'),
+  model: str(DI_NODE ? process.env.OPENAI_MODEL : '', 'gpt-5.4-mini'),
   temperature: num(DI_NODE ? process.env.OPENAI_TEMPERATURE : '', 1),
+  /** sama kayak server (OPENAI_REASONING): cuma dikirim ke model "mikir dulu" */
+  reasoning: str(DI_NODE ? process.env.OPENAI_REASONING : '', 'low'),
 } as const;
 
 /** AI bisa dipakai: lab punya kunci, atau app punya Supabase buat nyampe ke server. */

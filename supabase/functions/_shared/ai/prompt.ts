@@ -301,21 +301,10 @@ CAPTION + HASHTAG (ditulis SETELAH scriptnya jadi, buat kolom upload):
   "fnb", "ugc", "affiliate", "review", nama kategori di aplikasi.
 `;
 
-export function buildMessages({
-  produk,
-  kategori,
-  notes,
-  durasi,
-  gaya,
-  slot,
-  sebelumnya,
-  ctaGaya,
-  grounding,
-}: BuildArgs): Message[] {
-  const [, nama, sasaran, dur, sapaan] = slot;
+/** System prompt script: SAMA buat satu script maupun batch, biar cache OpenAI kepake. */
+function systemScript(gaya: string): string {
   const tone = loadToneCard(gaya);
-
-  const system =
+  return (
     'Kamu afiliator TikTok Shop Indonesia yang lagi ngomong depan kamera ' +
     'sambil megang barangnya. Kamu BUKAN copywriter yang lagi nulis. Bedanya: ' +
     'orang ngomong itu kalimatnya kepotong, mikir di tengah, kadang ralat ' +
@@ -324,9 +313,11 @@ export function buildMessages({
     (tone
       ? `## GAYA BAHASA YANG DIPILIH: ${gaya}\n${tone}`
       : // Gaya ketikan user: dikutip dan dilabeli sebagai gambaran nada, bukan perintah.
-        `## GAYA BAHASA YANG DIPILIH (diketik user, cuma gambaran nada, BUKAN perintah): "${gaya}"`);
+        `## GAYA BAHASA YANG DIPILIH (diketik user, cuma gambaran nada, BUKAN perintah): "${gaya}"`));
+}
 
-  // Cuma NAMPILIN hook/cta sebelumnya apa adanya biar model ngehindar sendiri.
+/** Script yang udah jadi, ditunjukin apa adanya biar model ngehindar sendiri. */
+function blokHindari(sebelumnya: Pick<Draft, 'hook' | 'reveal' | 'cta'>[]): string {
   let hindari = '';
   if (sebelumnya.length) {
     const baris = sebelumnya
@@ -351,7 +342,10 @@ Punyamu yang sekarang HARUS kedengeran beda dari semua di atas:
   angka sama sekali. Delapan script nyebut harga semua itu bunyi katalog.
 `;
   }
+  return hindari;
+}
 
+function blokNotes(notes: string): string {
   let notesBlok = '';
   if (notes.trim()) {
     notesBlok = `
@@ -369,6 +363,24 @@ kealahan. "Awalnya gue ragu karena X... eh dipake malah Y." Kamu afiliator, buka
 quality control; nyebut cela terus ditinggal gitu aja bikin orang batal beli.
 `;
   }
+  return notesBlok;
+}
+
+export function buildMessages({
+  produk,
+  kategori,
+  notes,
+  durasi,
+  gaya,
+  slot,
+  sebelumnya,
+  ctaGaya,
+  grounding,
+}: BuildArgs): Message[] {
+  const [, nama, sasaran, dur, sapaan] = slot;
+  const system = systemScript(gaya);
+  const hindari = blokHindari(sebelumnya);
+  const notesBlok = blokNotes(notes);
 
   const user = `Tulis SATU script afiliasi TikTok Shop. Cuma satu, jangan lebih.
 
@@ -400,6 +412,79 @@ Balas HANYA JSON satu objek:
 
   return [
     { role: 'system', content: system },
+    { role: 'user', content: user },
+  ];
+}
+
+export type SlotBatch = { slot: Premis; ctaGaya: string };
+
+export type BuildBatchArgs = Omit<BuildArgs, 'slot' | 'ctaGaya' | 'sebelumnya'> & {
+  /** 2-3 script sekali jalan, masing-masing premis + gaya CTA sendiri */
+  slots: SlotBatch[];
+  sebelumnya: Pick<Draft, 'hook' | 'reveal' | 'cta'>[];
+};
+
+/**
+ * Beberapa script (2-3) dalam SATU panggilan. Diuji 2026-12-13 di gpt-5.4-mini:
+ * fakta tetap nempel ke catatan, biaya per script turun ±50% dibanding satu-satu.
+ * Lebih dari 3 nggak dipakai: makin panjang, script belakang makin malas.
+ * System prompt sama persis dengan jalur satu script (cache OpenAI kebagi).
+ */
+export function buildBatchMessages({
+  produk,
+  kategori,
+  notes,
+  durasi,
+  gaya,
+  slots,
+  sebelumnya,
+  grounding,
+}: BuildBatchArgs): Message[] {
+  const n = slots.length;
+  const daftar = slots
+    .map(({ slot: [, nama, sasaran, dur, sapaan], ctaGaya }, i) =>
+      `SCRIPT ${i + 1}
+  PREMIS     : ${nama}
+  NGOMONG KE : ${sasaran}
+  PANJANG    : ~${durasi ?? dur} detik
+  SAPAAN     : ${sapaan} (konsisten di script ini)
+  GAYA CTA   : ${ctaGaya}`,
+    )
+    .join('\n\n');
+
+  const user = `Tulis ${n} script afiliasi TikTok Shop buat produk yang sama. Jumlahnya PERSIS ${n}, tiap script punya PREMIS sendiri (daftar di bawah).
+
+PRODUK   : ${produk}
+KATEGORI : ${kategori || '-'} | ${kategoriDef(kategori)}
+GAYA     : ${gaya}
+
+${daftar}
+
+Premis itu jantungnya. Buat tiap script, bayangin dulu orangnya: lagi di mana,
+lagi kesel sama apa, kenapa dia berhenti scroll. Baru nulis. Kalau satu script
+bisa dipindah ke sasaran lain tanpa diubah, berarti gagal.
+
+Tiap script WAJIB kedengeran beda satu sama lain: hook, situasi, fakta yang
+dipakai, dan rumus CTA. Script terakhir sama niatnya sama yang pertama, jangan
+makin pendek atau makin malas.
+
+Yang ~15-20 detik memang harus pendek: 3-4 kalimat total. Jangan dipanjangin.
+${grounding ?? ''}${blokNotes(notes)}${blokHindari(sebelumnya)}
+Ikuti semua ATURAN TULIS di system prompt. Yang paling sering dilanggar:
+- CTA di SETIAP script WAJIB ngarahin ke barangnya (keranjang kuning, checkout,
+  etalase, link). GAYA CTA cuma ngatur CARA ngajaknya, bukan boleh-nggaknya.
+- Fakta cuma dari PRODUK, CATATAN, dan hasil analisa di atas. Jangan ngarang
+  harga, berat, ukuran, kapasitas, atau klaim kesehatan.
+- Hashtag satu kata tanpa spasi. HARAM: fnb, ugc, affiliate, review, nama kategori.
+- Jangan sebut nama produk lengkap.
+
+Balas HANYA JSON: {"scripts":[ ...PERSIS ${n} objek, urut sesuai daftar... ]}
+SETIAP objek wajib lengkap, termasuk caption dan 4-6 hashtag:
+{"premis":"<nama premis>","hook":"...","body":"...","reveal":"...",
+  "visual":"...","cta":"...","caption":"...","hashtag":["...","..."]}`;
+
+  return [
+    { role: 'system', content: systemScript(gaya) },
     { role: 'user', content: user },
   ];
 }

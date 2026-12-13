@@ -151,14 +151,20 @@ Sekali setup (jalanin dari folder root repo, bukan `mobile/`):
    Server cuma nerima isian form, jadi **app versi lama (yang ngirim
    `messages`) nggak bisa pakai AI lagi** setelah `llm` versi ini di-deploy.
 
+Script dibikin per kelompok 2-3 sekali panggilan (tugas `batch`, app build
+berikutnya setelah build 5). App lama tetap jalan lewat tugas `script` (satu per
+panggilan) — server nerima dua-duanya.
+
 Setelan opsional (secret, semua punya nilai bawaan):
 
 | Secret | Bawaan | Artinya |
 |---|---|---|
-| `OPENAI_MODEL` | `gpt-4.1` | model yang dipakai |
-| `OPENAI_TEMPERATURE` | `1` | suhu |
-| `OPENAI_MAX_TOKENS` | `2500` | batas panjang jawaban (satu script / satu analisa) |
-| `AI_BATAS_AKUN` | `200` | panggilan/hari per akun (1 batch 10 variasi ≈ 21) |
+| `OPENAI_MODEL` | `gpt-5.4-mini` | model yang dipakai (diganti dari gpt-4.1 2026-12-13, ±50% lebih murah) |
+| `OPENAI_REASONING` | `low` | seberapa lama model "mikir dulu" (gpt-5.x / o-series); suhu nggak dikirim ke model ini |
+| `OPENAI_TEMPERATURE` | `1` | suhu (cuma buat model non-"mikir", mis. gpt-4.1) |
+| `OPENAI_MAX_TOKENS` | `2500` | batas panjang jawaban PER SCRIPT; tugas `batch` dapet kelipatannya |
+| `AI_BATAS_AKUN` | `200` | jatah/hari per akun, dihitung PER SCRIPT (+1 per analisa produk). 30 script/hari ≈ 40 |
+| `AI_BATAS_BARU` | `40` | sama, buat akun umur < 24 jam |
 | `AI_BATAS_TAMU` | `60` | panggilan/hari per tamu anonim (nggak kepakai selama anonim OFF) |
 | `AI_BATAS_GLOBAL` | `5000` | rem darurat semua user per hari — batas atas tagihan |
 

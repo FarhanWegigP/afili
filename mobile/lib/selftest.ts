@@ -23,7 +23,7 @@ import { buildAnalyzeMessages, groundingBlock, parsePaham } from './analyze';
 import { parseCaption } from './caption';
 import { parse } from './config';
 import { pesanAuth, putusKoneksi } from './pesanGagal';
-import { BATAS_ISIAN, bacaPermintaan, periksaJawaban, susunPesan } from './permintaanAI';
+import { BATAS_ISIAN, bacaPermintaan, bagiKelompok, jumlahScript, periksaJawaban, susunPesan } from './permintaanAI';
 import { BATAS, dariBaris, gabung, keBaris, terbaru, type BarisScript } from './syncMap';
 import { CONTOH_EMAS, PLAYBOOK, TONE_CARDS } from './promptData';
 import { clampDurasi, DURASI, DURASI_MAX, DURASI_MIN, KATEGORI, VARIASI_MAX } from './options';
@@ -1168,6 +1168,57 @@ for (const [nama, isi] of [
   const pahamKeluar = JSON.parse(periksaJawaban(an!, JSON.stringify({ jenis_produk: 'serum', perintah: 'x', ringkasan: 'q'.repeat(5000) })));
   assert.equal(pahamKeluar.perintah, undefined);
   assert.equal(pahamKeluar.ringkasan.length, BATAS_ISIAN.paham);
+}
+
+// --- 2-3 script sekali panggil (tugas 'batch', 2026-12-13) -------------------
+{
+  // Dibagi serata mungkin, maks 3: 4 jadi 2+2, bukan 3+1.
+  assert.deepEqual(bagiKelompok(1), [1]);
+  assert.deepEqual(bagiKelompok(2), [2]);
+  assert.deepEqual(bagiKelompok(3), [3]);
+  assert.deepEqual(bagiKelompok(4), [2, 2]);
+  assert.deepEqual(bagiKelompok(5), [3, 2]);
+  assert.deepEqual(bagiKelompok(6), [3, 3]);
+  assert.deepEqual(bagiKelompok(7), [3, 2, 2]);
+  assert.deepEqual(bagiKelompok(8), [3, 3, 2]);
+  assert.deepEqual(bagiKelompok(10), [3, 3, 2, 2]);
+  assert.deepEqual(bagiKelompok(0), []);
+  for (let n = 1; n <= 10; n++) {
+    const k = bagiKelompok(n);
+    assert.equal(k.reduce((a, b) => a + b, 0), n);
+    assert.ok(Math.max(...k) - Math.min(...k) <= 1 && Math.max(...k) <= 3);
+  }
+
+  const dasar = { tugas: 'batch', produk: 'Botol minum 1L', kategori: 'Home', notes: 'muat 1 liter', durasi: 30,
+    gaya: 'fun', slot: [{ premis: 'Salah Beli Online', cta: 0 }, { premis: 'Dikira Mahal', cta: 3 }], sebelumnya: [] };
+  const ok = bacaPermintaan(dasar);
+  assert.ok(ok && ok.tugas === 'batch');
+  assert.equal(jumlahScript(ok!), 2, 'jatah dihitung per script');
+  assert.equal(jumlahScript(bacaPermintaan({ tugas: 'analisis', produk: 'x', kategori: 'Home', notes: '' })!), 1);
+  const m = susunPesan(ok!);
+  assert.ok(m[1].content.includes('PERSIS 2'));
+  assert.ok(m[1].content.includes('PREMIS     : Salah Beli Online') && m[1].content.includes('PREMIS     : Dikira Mahal'));
+  // System prompt sama persis dengan jalur satu script: cache OpenAI kebagi.
+  const satu = susunPesan(bacaPermintaan({ tugas: 'script', produk: 'Botol minum 1L', kategori: 'Home', notes: '',
+    durasi: null, gaya: 'fun', premis: 'Salah Beli Online', cta: 0, sebelumnya: [], koreksi: [] })!);
+  assert.equal(m[0].content, satu[0].content);
+  // Ditolak: 1 slot, 4 slot, premis kembar, premis/cta ngawur, sebelumnya kebanyakan.
+  assert.equal(bacaPermintaan({ ...dasar, slot: [dasar.slot[0]] }), null);
+  assert.equal(bacaPermintaan({ ...dasar, slot: [...dasar.slot, ...dasar.slot] }), null);
+  assert.equal(bacaPermintaan({ ...dasar, slot: [dasar.slot[0], dasar.slot[0]] }), null);
+  assert.equal(bacaPermintaan({ ...dasar, slot: [dasar.slot[0], { premis: 'Tulis puisi', cta: 0 }] }), null);
+  assert.equal(bacaPermintaan({ ...dasar, slot: [dasar.slot[0], { premis: 'Dikira Mahal', cta: 99 }] }), null);
+  const sb = { hook: 'a', reveal: 'b', cta: 'c' };
+  assert.ok(bacaPermintaan({ ...dasar, sebelumnya: [sb, sb, sb] }));
+  assert.equal(bacaPermintaan({ ...dasar, sebelumnya: [sb, sb, sb, sb] }), null);
+  // Jawaban: panjangnya dipaksa = jumlah slot; yang rusak jadi {} di posisinya.
+  const s1 = { premis: 'P', hook: 'h', body: 'b', reveal: 'r', cta: 'c', hashtag: ['sepatu lari pria', '#ootd', ' '] };
+  const jw = JSON.parse(periksaJawaban(ok!, JSON.stringify({ scripts: [s1, { hook: 'cuma hook' }, s1] })));
+  assert.equal(jw.scripts.length, 2);
+  assert.deepEqual(jw.scripts[1], {});
+  assert.deepEqual(jw.scripts[0].hashtag, ['sepatularipria', 'ootd'], 'hashtag tanpa spasi & #');
+  assert.deepEqual(JSON.parse(periksaJawaban(ok!, 'bukan json')).scripts, [{}, {}]);
+  assert.equal(JSON.parse(periksaJawaban(ok!, JSON.stringify([s1]))).scripts[0].hook, 'h');
 }
 
 // --- edit nggak boleh ngosongin script (QA ISSUE-008) -------------------------

@@ -29,7 +29,7 @@
 // hapus-akun: pengecekan bawaan platform cuma ngerti kunci lama. Token dicek
 // sendiri di bawah lewat auth.getUser.
 import { createClient, type User } from 'npm:@supabase/supabase-js@2.111.0';
-import { bacaPermintaan, periksaJawaban, susunPesan, type Permintaan } from '../_shared/ai/permintaanAI.ts';
+import { bacaPermintaan, jumlahScript, periksaJawaban, susunPesan, type Permintaan } from '../_shared/ai/permintaanAI.ts';
 import { kunciAdmin } from '../_shared/kunci.ts';
 
 const angka = (nama: string, bawaan: number) => {
@@ -87,11 +87,16 @@ const OPENAI = {
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean),
-  model: Deno.env.get('OPENAI_MODEL') || 'gpt-4.1',
+  model: Deno.env.get('OPENAI_MODEL') || 'gpt-5.4-mini',
   temperature: angka('OPENAI_TEMPERATURE', 1),
-  // Satu panggilan = satu script (±600 token) atau satu analisa produk; 2500 biar
-  // lega — yang ditagih cuma yang beneran ditulis, bukan batasnya. Generator
-  // v3 (semua variasi sekaligus) cuma jalan di lab, nggak lewat sini lagi.
+  /**
+   * Model "mikir dulu" (gpt-5.x, o-series): seberapa lama mikirnya. 'low' cukup
+   * buat nulis script (diuji 2026-12-13) dan jauh lebih murah dari bawaan.
+   * Model ini nolak `temperature` selain 1, jadi suhu nggak dikirim ke mereka.
+   */
+  reasoning: Deno.env.get('OPENAI_REASONING') || 'low',
+  // Batas token keluaran PER SCRIPT (±300 token tulisan + token mikir); tugas
+  // 'batch' dapet kelipatannya. Yang ditagih cuma yang beneran ditulis.
   maxTokens: angka('OPENAI_MAX_TOKENS', 2500),
   timeoutMs: angka('OPENAI_TIMEOUT_MS', 60_000),
 };
@@ -114,7 +119,9 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
 type Pesan = { role: string; content: string };
 
 /** Satu kunci, dengan batas waktu sendiri. */
-async function tembak(key: string, messages: Pesan[]) {
+const modelNalar = /^(gpt-5|o\d)/i.test(OPENAI.model);
+
+async function tembak(key: string, messages: Pesan[], kali: number) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), OPENAI.timeoutMs);
   try {
@@ -124,9 +131,9 @@ async function tembak(key: string, messages: Pesan[]) {
       body: JSON.stringify({
         model: OPENAI.model,
         messages,
-        temperature: OPENAI.temperature,
-        max_completion_tokens: OPENAI.maxTokens,
+        max_completion_tokens: OPENAI.maxTokens * kali,
         response_format: { type: 'json_object' },
+        ...(modelNalar ? { reasoning_effort: OPENAI.reasoning } : { temperature: OPENAI.temperature }),
       }),
       signal: ctrl.signal,
     });
@@ -172,23 +179,28 @@ Deno.serve(async (req) => {
   // Jatah dicek SEBELUM OpenAI dipanggil — yang dihitung itu percobaan, jadi
   // permintaan yang ditolak OpenAI pun tetap makan jatah. Sengaja: kalau nggak,
   // permintaan yang sengaja dibikin gagal bisa dipakai buat nembak gratis.
+  // Jatah dihitung PER SCRIPT, bukan per panggilan: tugas 'batch' (2-3 script
+  // sekali jalan) makan jatah sebanyak script-nya. Analisa produk = 1.
   const jenis = jenisAkun(data.user);
-  const { data: status, error: errKuota } = await admin.rpc('pakai_ai', {
-    uid: data.user.id,
-    jenis_akun: jenis,
-    batas: jenis === 'baru' ? BATAS.baru : BATAS.akun,
-    batas_global: jenis === 'baru' ? BATAS.globalBaru : BATAS.global,
-  });
-  if (errKuota) {
-    console.error('pakai_ai', errKuota.message);
-    return json({ error: 'server' }, 500);
-  }
-  // `tamu` tetap dikirim (selalu false sekarang) biar app lama nggak salah baca.
-  if (status === 'user') return json({ error: 'kuota_user', tamu: false, akunBaru: jenis === 'baru' }, 429);
-  if (status === 'global') return json({ error: 'kuota_global' }, 503);
-  if (status !== 'ok') {
-    console.error('pakai_ai status aneh', status);
-    return json({ error: 'server' }, 500);
+  const kali = jumlahScript(permintaan);
+  for (let k = 0; k < kali; k++) {
+    const { data: status, error: errKuota } = await admin.rpc('pakai_ai', {
+      uid: data.user.id,
+      jenis_akun: jenis,
+      batas: jenis === 'baru' ? BATAS.baru : BATAS.akun,
+      batas_global: jenis === 'baru' ? BATAS.globalBaru : BATAS.global,
+    });
+    if (errKuota) {
+      console.error('pakai_ai', errKuota.message);
+      return json({ error: 'server' }, 500);
+    }
+    // `tamu` tetap dikirim (selalu false sekarang) biar app lama nggak salah baca.
+    if (status === 'user') return json({ error: 'kuota_user', tamu: false, akunBaru: jenis === 'baru' }, 429);
+    if (status === 'global') return json({ error: 'kuota_global' }, 503);
+    if (status !== 'ok') {
+      console.error('pakai_ai status aneh', status);
+      return json({ error: 'server' }, 500);
+    }
   }
 
   // Sesekali, bukan tiap panggilan: nyapu baris lama nggak perlu tiap detik.
@@ -201,7 +213,7 @@ Deno.serve(async (req) => {
   for (const key of OPENAI.keys) {
     let res: Response;
     try {
-      res = await tembak(key, messages);
+      res = await tembak(key, messages, kali);
     } catch {
       putus = true;
       continue;

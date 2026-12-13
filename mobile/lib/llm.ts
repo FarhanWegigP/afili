@@ -13,7 +13,15 @@ import { parsePaham, type Paham } from './analyze';
 import { parseCaption } from './caption';
 import { aiTersedia, LAB, LLM, SUPABASE } from './config';
 import { PESAN_PERLU_LOGIN, PESAN_SESI_HABIS } from './pesanGagal';
-import { BATAS_ISIAN, periksaJawaban, susunPesan, type Permintaan, type PermintaanScript } from './permintaanAI';
+import {
+  bagiKelompok,
+  BATAS_ISIAN,
+  periksaJawaban,
+  susunPesan,
+  type Permintaan,
+  type PermintaanBatch,
+  type PermintaanScript,
+} from './permintaanAI';
 import { ambilScript, CTA_GAYA, ctaBuat, isValid, kataRobot, premisBuat, type Draft, type Message } from './prompt';
 import { ambilV3, buildV3Messages, type V3Args } from './promptV3';
 
@@ -29,8 +37,11 @@ export class LlmError extends Error {
     message: string,
     readonly limit = false,
     readonly tungguMs = 0,
-    /** `perlu_login` = AI butuh akun Apple/Google; layar nawarin masuk. */
-    readonly kode?: 'perlu_login',
+    /**
+     * `perlu_login` = AI butuh akun Apple/Google; layar nawarin masuk.
+     * `bentuk` = server nolak isian (mis. server lama belum kenal tugas 'batch').
+     */
+    readonly kode?: 'perlu_login' | 'bentuk',
   ) {
     super(message);
   }
@@ -144,7 +155,7 @@ async function lewatServer(permintaan: Permintaan, signal?: AbortSignal): Promis
     case 'unauthorized':
       throw new LlmError(PESAN_SESI_HABIS, false, 0, 'perlu_login');
     case 'bentuk':
-      throw new LlmError('Isiannya nggak bisa dikirim ke AI. Cek lagi produk dan catatannya, lalu coba lagi.');
+      throw new LlmError('Isiannya nggak bisa dikirim ke AI. Cek lagi produk dan catatannya, lalu coba lagi.', false, 0, 'bentuk');
     case 'putus':
       throw new LlmError('Server AI lagi lambat. Coba lagi sebentar lagi.');
     case 'openai':
@@ -179,8 +190,9 @@ async function langsung(messages: Message[], signal?: AbortSignal): Promise<stri
           body: JSON.stringify({
             model: LAB.model,
             messages,
-            temperature: LAB.temperature,
             response_format: { type: 'json_object' },
+            // Model "mikir dulu" (gpt-5.x / o-series) nolak suhu selain 1 — samain server.
+            ...(/^(gpt-5|o\d)/i.test(LAB.model) ? { reasoning_effort: LAB.reasoning } : { temperature: LAB.temperature }),
           }),
         },
         signal,
@@ -325,22 +337,21 @@ export type GenerateArgs = {
 };
 
 /**
- * Satu panggilan = satu script. Minta N sekaligus bikin model ngulang satu pola,
- * jadi itu tetap nggak dilakukan.
+ * Script dibikin per KELOMPOK 2-3 script sekali panggilan (tugas 'batch'),
+ * dibagi serata mungkin lewat `bagiKelompok`: 4 -> 2+2, 5 -> 3+2, 10 -> 3+3+2+2.
+ * Diuji 2026-12-13 (gpt-5.4-mini): biaya per script ±50% lebih murah dari
+ * satu-satu, fakta tetap nempel ke catatan. Lebih dari 3 sekaligus nggak
+ * dipakai: script belakang makin malas dan makin sering ngarang.
  *
- * DUA GELOMBANG, bukan berurutan penuh: script #1 sendirian, sisanya barengan.
- * Tiga hal kebeli sekaligus, dan ketiganya butuh urutan ini:
- * 1. Waktu. Berurutan penuh itu ~10 detik x N — 50 detik buat 5 script, dan user
- *    cuma liat spinner. Dua gelombang = ~2 x 10 detik, berapa pun N-nya.
- * 2. Biaya. System prompt (~1800 token) baru masuk cache OpenAI SETELAH satu
- *    panggilan selesai. Nembak semuanya barengan bikin N-nya cache miss semua.
- *    Gelombang 1 yang manasin cachenya buat gelombang 2.
- * 3. Mutu. Gelombang 2 tetap dikasih script #1 sebagai "jangan ngulang ini".
- *    Lebih lemah dari rantai penuh, tapi pembeda utamanya emang bukan itu:
- *    premis, sasaran, dan gaya CTA udah ditugasin beda per slot sejak awal.
+ * DUA GELOMBANG: kelompok #1 sendirian, sisanya barengan.
+ * 1. Waktu. Berurutan penuh bikin user nunggu lama; dua gelombang = ~2 x 5 detik.
+ * 2. Biaya. System prompt baru masuk cache OpenAI SETELAH satu panggilan
+ *    selesai. Kelompok 1 yang manasin cachenya buat gelombang 2.
+ * 3. Mutu. Gelombang 2 dikasih hasil kelompok #1 sebagai "jangan ngulang ini";
+ *    di dalam satu kelompok, modelnya sendiri yang ngejaga biar beda.
  *
- * ponytail: kalau ternyata gelombang 2 masih kembar-kembar, naikin jadi tiga
- * gelombang (1 -> 2 -> sisanya) sebelum balik ke berurutan penuh.
+ * Script yang rusak / kena kata robot diulang SENDIRIAN (tugas 'script'), jadi
+ * yang udah bagus nggak ikut dibayar ulang.
  */
 export async function generateScripts({
   produk,
@@ -373,12 +384,32 @@ export async function generateScripts({
     }
   }
 
-  // Ditaruh per indeks slot, bukan di-push: gelombang 2 selesai nggak berurutan,
+  // Ditaruh per indeks slot, bukan di-push: kelompok selesai nggak berurutan,
   // dan urutan kartu hasil harus tetap ikut urutan slot, bukan siapa yang duluan
   // mendarat — kalau nggak, dua kali generate yang sama keluar urutannya beda.
   const out: (Draft | undefined)[] = new Array(slots.length).fill(undefined);
   let done = 0;
+  const ringkas = (x: Draft) => ({ hook: pendek(x.hook), reveal: pendek(x.reveal), cta: pendek(x.cta) });
 
+  /** Script jadi: rapikan, taruh di slotnya, kabarin layar. */
+  const pasang = (i: number, draft: Draft) => {
+    // Sasaran ditempel dari slot, bukan dari jawaban model — biar kartunya
+    // bisa nunjukin "angle ini ngomong ke siapa" tanpa bisa dikarang model.
+    // Hashtag lewat parseCaption yang sama kayak jalur "bikin versi lain":
+    // model tetep sesekali nempelin '#' dan tag kembar walau dilarang.
+    const c = parseCaption(draft);
+    const jadi: Draft = {
+      ...draft,
+      sasaran: slots[i][2],
+      caption: c.caption || undefined,
+      hashtag: c.hashtag.length ? c.hashtag : undefined,
+    };
+    out[i] = jadi;
+    onScript?.(jadi);
+    onProgress?.(++done, slots.length);
+  };
+
+  /** SATU script per panggilan. Dipakai buat kelompok isi 1 & buat ngulang yang gagal di kelompok. */
   const satu = async (i: number, sebelumnya: Draft[]) => {
     const minta: PermintaanScript = {
       tugas: 'script',
@@ -390,7 +421,7 @@ export async function generateScripts({
       premis: slots[i][1],
       cta: Math.max(0, CTA_GAYA.indexOf(ctas[i])),
       // Dipotong di sini, bukan ditolak server: ini teks buatan model, bukan user.
-      sebelumnya: sebelumnya.map((x) => ({ hook: pendek(x.hook), reveal: pendek(x.reveal), cta: pendek(x.cta) })),
+      sebelumnya: sebelumnya.slice(0, BATAS_ISIAN.sebelumnyaScript).map(ringkas),
       paham: grounding,
       koreksi: [],
     };
@@ -405,47 +436,80 @@ export async function generateScripts({
         continue;
       }
       const kena = kataRobot(draft, gaya);
-      if (!kena.length || akhir) {
-        // Sasaran ditempel dari slot, bukan dari jawaban model — biar kartunya
-        // bisa nunjukin "angle ini ngomong ke siapa" tanpa bisa dikarang model.
-        // Hashtag lewat parseCaption yang sama kayak jalur "bikin versi lain":
-        // model tetep sesekali nempelin '#' dan tag kembar walau dilarang.
-        const c = parseCaption(draft);
-        const jadi: Draft = {
-          ...draft,
-          sasaran: slots[i][2],
-          caption: c.caption || undefined,
-          hashtag: c.hashtag.length ? c.hashtag : undefined,
-        };
-        out[i] = jadi;
-        onScript?.(jadi);
-        onProgress?.(++done, slots.length);
-        return;
-      }
+      if (!kena.length || akhir) return pasang(i, draft);
       // Teks koreksinya disusun server (pesanKoreksi); app cuma ngirim katanya.
       if (minta.koreksi.length < BATAS_ISIAN.koreksi) minta.koreksi = [...minta.koreksi, kena.slice(0, BATAS_ISIAN.kataPerKoreksi)];
     }
     throw new LlmError('Script yang ditulis AI kepotong. Coba lagi, ya.');
   };
 
-  onProgress?.(0, slots.length);
-  // Gelombang 1 gagal = nol script, nggak ada yang bisa diselamatkan.
-  await satu(0, []);
+  /**
+   * 2-3 script SEKALI panggilan (tugas 'batch'). Script yang rusak atau kena
+   * kata robot diulang SENDIRIAN lewat `satu` — bukan sekelompok, biar yang
+   * udah bagus nggak ikut dibayar ulang. Server lama yang belum kenal 'batch'
+   * (kode `bentuk`) = semua slot kelompok ini jatuh ke jalur satu-satu.
+   */
+  const kelompok = async (mulai: number, isi: number, sebelumnya: Draft[]) => {
+    const idx = Array.from({ length: isi }, (_, k) => mulai + k);
+    if (isi === 1) return satu(mulai, sebelumnya);
+    const minta: PermintaanBatch = {
+      tugas: 'batch',
+      produk,
+      kategori,
+      notes,
+      durasi,
+      gaya,
+      slot: idx.map((i) => ({ premis: slots[i][1], cta: Math.max(0, CTA_GAYA.indexOf(ctas[i])) })),
+      sebelumnya: sebelumnya.slice(0, BATAS_ISIAN.sebelumnyaBatch).map(ringkas),
+      paham: grounding,
+    };
+    let daftar: unknown[] = [];
+    try {
+      const data = (await callJson(minta, signal)) as { scripts?: unknown };
+      if (Array.isArray(data?.scripts)) daftar = data.scripts;
+    } catch (e) {
+      if (!(e instanceof LlmError) || e.kode !== 'bentuk') throw e;
+    }
+    const ulang: number[] = [];
+    idx.forEach((i, k) => {
+      const draft = ambilScript(JSON.stringify(daftar[k] ?? {}));
+      if (isValid(draft) && !kataRobot(draft, gaya).length) pasang(i, draft);
+      else ulang.push(i);
+    });
+    const contoh = sebelumnya.length ? sebelumnya : idx.map((i) => out[i]).filter((d): d is Draft => !!d);
+    const hasil = await Promise.allSettled(ulang.map((i) => satu(i, contoh)));
+    const gagal = hasil.find((r) => r.status === 'rejected');
+    if (gagal) throw (gagal as PromiseRejectedResult).reason;
+  };
 
-  // Sisanya dikeroyok, tapi `LLM.paralel` sekali angkut. Nembak 99 sekaligus itu
-  // yang bikin 429 beneran: yang kepentok token PER MENIT, dan 99 panggilan x
-  // ~3.500 token nembus jatah menit mana pun. Rem ini yang bikin batch gede
-  // selesai pelan-pelan, bukan gagal setengah jalan.
+  onProgress?.(0, slots.length);
+  const ukuran = bagiKelompok(slots.length);
+  const awal = ukuran.map((_, k) => ukuran.slice(0, k).reduce((a, b) => a + b, 0));
+
+  // Kelompok 1 sendirian dulu: dia yang manasin cache OpenAI & jadi contoh
+  // "jangan ngulang ini". Gagal TOTAL (nol script) = error; gagal sebagian =
+  // yang jadi tetap dipakai.
   const meleset: unknown[] = [];
-  for (let i = 1; i < slots.length; i += LLM.paralel) {
-    const angkut = slots.slice(i, i + LLM.paralel);
-    const hasil = await Promise.allSettled(angkut.map((_, k) => satu(i + k, [out[0] as Draft])));
+  try {
+    await kelompok(0, ukuran[0], []);
+  } catch (e) {
+    if (!out.some(Boolean)) throw e;
+    meleset.push(e);
+  }
+  const contoh = out.filter((d): d is Draft => !!d);
+
+  // Sisanya barengan, tapi `LLM.paralel` panggilan sekali angkut — nembak semua
+  // sekaligus itu yang bikin 429 (token PER MENIT). Rem ini bikin batch gede
+  // selesai pelan-pelan, bukan gagal setengah jalan.
+  for (let k = 1; k < ukuran.length; k += LLM.paralel) {
+    const angkut = ukuran.slice(k, k + LLM.paralel).map((isi, j) => kelompok(awal[k + j], isi, contoh));
+    const hasil = await Promise.allSettled(angkut);
     if (signal?.aborted) throw new LlmError('Dibatalin.');
     for (const r of hasil) if (r.status === 'rejected') meleset.push(r.reason);
   }
 
   const scripts = out.filter((d): d is Draft => !!d);
-  if (!meleset.length) return { scripts, paham };
+  if (!meleset.length && scripts.length === slots.length) return { scripts, paham };
   // Rate-limit sering kena di tengah batch. Yang udah jadi jangan dibuang.
   const e = meleset[0];
   return {

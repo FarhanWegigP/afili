@@ -14,6 +14,7 @@
 import { buildAnalyzeMessages, groundingBlock, parsePaham, type Paham } from './analyze';
 import {
   ambilScript,
+  buildBatchMessages,
   buildMessages,
   CTA_GAYA,
   gayaSah,
@@ -38,6 +39,11 @@ export const BATAS_ISIAN = {
   /** berapa kali "kata robot" boleh dikoreksi dalam satu permintaan */
   koreksi: 3,
   kataPerKoreksi: 20,
+  /** script per panggilan di tugas 'batch' (lihat bagiKelompok) */
+  perBatch: 3,
+  /** script sebelumnya yang boleh ditunjukin ke model, per jalur */
+  sebelumnyaScript: 1,
+  sebelumnyaBatch: 3,
 };
 
 export type PermintaanAnalisis = {
@@ -67,7 +73,31 @@ export type PermintaanScript = {
   koreksi: string[][];
 };
 
-export type Permintaan = PermintaanAnalisis | PermintaanScript;
+/**
+ * 2-3 script sekali panggil. Nggak ada `koreksi`: script yang kena kata robot
+ * atau rusak diulang SENDIRIAN lewat tugas 'script' (lihat llm.ts).
+ */
+export type PermintaanBatch = Omit<PermintaanScript, 'tugas' | 'premis' | 'cta' | 'koreksi'> & {
+  tugas: 'batch';
+  slot: { premis: string; cta: number }[];
+};
+
+export type Permintaan = PermintaanAnalisis | PermintaanScript | PermintaanBatch;
+
+/** Berapa script yang ditulis permintaan ini — jatah AI dihitung segini. */
+export const jumlahScript = (p: Permintaan) => (p.tugas === 'batch' ? p.slot.length : 1);
+
+/**
+ * N script dibagi ke kelompok maks `perBatch`, serata mungkin: 4 -> 2+2 (bukan
+ * 3+1), 5 -> 3+2, 7 -> 3+2+2, 10 -> 3+3+2+2. Kelompok 1 script = jalur biasa.
+ */
+export function bagiKelompok(n: number, maks = BATAS_ISIAN.perBatch): number[] {
+  if (!Number.isInteger(n) || n < 1) return [];
+  const k = Math.ceil(n / maks);
+  const dasar = Math.floor(n / k);
+  const lebih = n % k;
+  return Array.from({ length: k }, (_, i) => dasar + (i < lebih ? 1 : 0));
+}
 
 const teks = (v: unknown, maks: number, wajib = false): string | null => {
   if (typeof v !== 'string') return wajib ? null : v == null ? '' : null;
@@ -123,7 +153,7 @@ export function bacaPermintaan(raw: unknown): Permintaan | null {
   if (produk == null || kategori == null || notes == null) return null;
 
   if (o.tugas === 'analisis') return { tugas: 'analisis', produk, kategori, notes };
-  if (o.tugas !== 'script') return null;
+  if (o.tugas !== 'script' && o.tugas !== 'batch') return null;
 
   // Allowlist: nama tone card, atau gaya ketikan yang lolos saringan karakter.
   const gaya = teks(o.gaya, BATAS_ISIAN.gaya, true);
@@ -135,13 +165,14 @@ export function bacaPermintaan(raw: unknown): Permintaan | null {
     durasi = o.durasi;
   }
 
-  if (typeof o.premis !== 'string' || !premisKolam(kategori).some((p) => p[1] === o.premis)) return null;
-  const premis = o.premis;
+  const premisSah = (v: unknown): v is string =>
+    typeof v === 'string' && premisKolam(kategori).some((p) => p[1] === v);
+  const ctaSah = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < CTA_GAYA.length;
 
-  if (typeof o.cta !== 'number' || !Number.isInteger(o.cta) || o.cta < 0 || o.cta >= CTA_GAYA.length) return null;
-
+  const batch = o.tugas === 'batch';
   const sb = o.sebelumnya ?? [];
-  if (!Array.isArray(sb) || sb.length > 1) return null;
+  if (!Array.isArray(sb) || sb.length > (batch ? BATAS_ISIAN.sebelumnyaBatch : BATAS_ISIAN.sebelumnyaScript)) return null;
   const sebelumnya: PermintaanScript['sebelumnya'] = [];
   for (const x of sb) {
     if (!x || typeof x !== 'object') return null;
@@ -153,6 +184,25 @@ export function bacaPermintaan(raw: unknown): Permintaan | null {
     sebelumnya.push({ hook, reveal, cta });
   }
 
+  const paham = o.paham == null ? undefined : rapikanPaham(o.paham, kategori);
+
+  if (batch) {
+    const sl = o.slot;
+    if (!Array.isArray(sl) || sl.length < 2 || sl.length > BATAS_ISIAN.perBatch) return null;
+    const slot: PermintaanBatch['slot'] = [];
+    for (const x of sl) {
+      if (!x || typeof x !== 'object') return null;
+      const { premis, cta } = x as Record<string, unknown>;
+      if (!premisSah(premis) || !ctaSah(cta)) return null;
+      if (slot.some((y) => y.premis === premis)) return null;
+      slot.push({ premis, cta });
+    }
+    return { tugas: 'batch', produk, kategori, notes, durasi, gaya, slot, sebelumnya, paham };
+  }
+
+  if (!premisSah(o.premis) || !ctaSah(o.cta)) return null;
+  const premis = o.premis;
+
   const kr = o.koreksi ?? [];
   if (!Array.isArray(kr) || kr.length > BATAS_ISIAN.koreksi) return null;
   const koreksi: string[][] = [];
@@ -163,14 +213,29 @@ export function bacaPermintaan(raw: unknown): Permintaan | null {
     koreksi.push(putaran as string[]);
   }
 
-  const paham = o.paham == null ? undefined : rapikanPaham(o.paham, kategori);
-
   return { tugas: 'script', produk, kategori, notes, durasi, gaya, premis, cta: o.cta, sebelumnya, paham, koreksi };
 }
 
 /** Prompt lengkap buat satu permintaan. Dipanggil di server (dan jalur lab). */
 export function susunPesan(p: Permintaan): Message[] {
   if (p.tugas === 'analisis') return buildAnalyzeMessages(p.produk, p.kategori, p.notes);
+  if (p.tugas === 'batch') {
+    const kolam = premisKolam(p.kategori);
+    return buildBatchMessages({
+      produk: p.produk,
+      kategori: p.kategori,
+      notes: p.notes,
+      durasi: p.durasi,
+      gaya: p.gaya,
+      slots: p.slot.map(({ premis, cta }) => {
+        const slot = kolam.find((x) => x[1] === premis);
+        if (!slot) throw new Error('premis nggak dikenal');
+        return { slot, ctaGaya: CTA_GAYA[cta] };
+      }),
+      sebelumnya: p.sebelumnya,
+      grounding: p.paham ? groundingBlock(p.paham) : undefined,
+    });
+  }
   const slot = premisKolam(p.kategori).find((x) => x[1] === p.premis);
   if (!slot) throw new Error('premis nggak dikenal');
   const msgs = buildMessages({
@@ -216,7 +281,7 @@ export function periksaJawaban(p: Permintaan, isi: string): string {
   try {
     data = JSON.parse(isi);
   } catch {
-    return '{}';
+    return p.tugas === 'batch' ? JSON.stringify({ scripts: p.slot.map(() => ({})) }) : '{}';
   }
   // Semua yang nyentuh jawaban model dibungkus: jawaban aneh = '{}' (app
   // ngulang), bukan exception yang jadi 500 tanpa CORS (SE-19 / F2).
@@ -228,13 +293,31 @@ export function periksaJawaban(p: Permintaan, isi: string): string {
     }
   }
 
+  if (p.tugas === 'batch') {
+    // {"scripts":[...]} atau langsung array. Panjangnya DIPAKSA sama dengan
+    // permintaan: yang hilang/rusak jadi {} di posisinya, biar app tau script
+    // mana yang perlu diulang sendirian.
+    const o = data as Record<string, unknown> | unknown[] | null;
+    const daftar = Array.isArray(o) ? o : Array.isArray(o?.scripts) ? (o.scripts as unknown[]) : [];
+    const scripts = p.slot.map((_, i) => bersihkanScript(daftar[i]) ?? {});
+    return JSON.stringify({ scripts });
+  }
+  const bersih = bersihkanScript(data);
+  return bersih ? JSON.stringify(bersih) : '{}';
+}
+
+/** Hashtag: satu kata, tanpa '#' dan spasi ("sepatu lari pria" -> "sepatularipria"). */
+const rapikanTag = (x: string) => x.replace(/[#\s]+/g, '').slice(0, 60);
+
+/** Satu script dari model -> cuma field yang dikenal, dipotong. Rusak = null. */
+function bersihkanScript(data: unknown): Partial<Draft> | null {
   let d: Partial<Draft>;
   try {
     d = ambilScript(JSON.stringify(data));
   } catch {
-    return '{}';
+    return null;
   }
-  if (!d || typeof d !== 'object' || Array.isArray(d)) return '{}';
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
   const s = (v: unknown) => (typeof v === 'string' ? v.slice(0, MAKS_FIELD) : undefined);
   const bersih: Partial<Draft> = {
     premis: s(d.premis),
@@ -245,8 +328,12 @@ export function periksaJawaban(p: Permintaan, isi: string): string {
     cta: s(d.cta),
     caption: s(d.caption),
     hashtag: Array.isArray(d.hashtag)
-      ? d.hashtag.filter((x): x is string => typeof x === 'string').slice(0, MAKS_HASHTAG).map((x) => x.slice(0, 60))
+      ? d.hashtag
+          .filter((x): x is string => typeof x === 'string')
+          .map(rapikanTag)
+          .filter(Boolean)
+          .slice(0, MAKS_HASHTAG)
       : undefined,
   };
-  return isValid(bersih) ? JSON.stringify(bersih) : '{}';
+  return isValid(bersih) ? bersih : null;
 }
