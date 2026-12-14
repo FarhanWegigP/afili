@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AngkaGulir from '../components/AngkaGulir';
 import BackButton from '../components/BackButton';
+import PudarAtas, { usePudarScroll } from '../components/PudarAtas';
 import Tap from '../components/Tap';
 import CentangGambar from '../components/CentangGambar';
 import { CalendarIcon, CheckIcon, GiftIcon, GoalBoardIcon } from '../components/icons';
@@ -61,6 +62,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
   const streak = streakOf(scripts);
   const reward = streakReward(streak);
   const weekly = weeklyQuest(scripts);
+  const pudar = usePudarScroll(120);
 
   return (
     <View style={styles.screen}>
@@ -70,6 +72,8 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
       // nyangkut di bawahnya waktu progresnya masih sedikit.
       contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}
       showsVerticalScrollIndicator={false}
+      onScroll={pudar.onScroll}
+      scrollEventThrottle={16}
     >
       {/* Bounce bawah: board putih diterusin ke bawah layar. */}
       <View style={styles.bounceBottom} />
@@ -237,6 +241,7 @@ export default function QuestScreen({ nav }: { nav: Nav }) {
 
     {/* Di luar ScrollView biar nggak ikut ketarik pas halaman di-bounce.
         Lihat catatan kembarannya di CalendarScreen. */}
+    <PudarAtas warna="#ffffff" tinggi={insets.top + 76} tampil={pudar.tampil} />
     <BackButton
       variant="warm"
       top={insets.top + S.sm}

@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
+import PudarAtas, { usePudarScroll } from '../components/PudarAtas';
 import Marquee from '../components/Marquee';
 import Pop from '../components/Pop';
 import JadwalPicker from '../components/JadwalPicker';
@@ -149,6 +150,7 @@ function Surface({
 
 export default function CalendarScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
+  const pudar = usePudarScroll(120);
   const { scripts } = useStore();
   const today = todayISO();
 
@@ -379,6 +381,8 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
         // ada pita warna latar di bawah sheet yang kebaca kayak kepotong.
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        onScroll={pudar.onScroll}
+        scrollEventThrottle={16}
         // SENGAJA nggak dikasih latar sendiri — lihat catatan yang sama di layar
         // Buat Script. Ujung atas dipegang banner (marginTop: -ATAS), ujung
         // bawah dipegang `screen` yang warnanya disamain sama sheet.
@@ -893,6 +897,7 @@ export default function CalendarScreen({ nav }: { nav: Nav }) {
       {/* Back DI LUAR ScrollView, bukan nempel di banner. Waktu masih di dalem
           dia ikut ketarik turun pas halaman di-bounce, dan tombol keluar yang
           posisinya pindah-pindah itu yang paling bikin ragu. */}
+      <PudarAtas warna="#f4f6f9" tinggi={insets.top + 76} tampil={pudar.tampil} />
       <BackButton onPress={goBack} top={insets.top + S.sm} />
 
       {/* Popup jadwal: kalender + jam mulai/selesai, sekali beres. Isinya

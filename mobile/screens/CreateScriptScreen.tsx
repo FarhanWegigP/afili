@@ -19,6 +19,7 @@ import { umumkan } from '../lib/umumkan';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BackButton from '../components/BackButton';
+import PudarAtas, { usePudarScroll } from '../components/PudarAtas';
 import Marquee from '../components/Marquee';
 import JadwalPicker from '../components/JadwalPicker';
 import ScriptSections, { CaptionBox, type Field } from '../components/ScriptSections';
@@ -164,6 +165,7 @@ const KOSONG = {
 
 export default function CreateScriptScreen({ nav }: { nav: Nav }) {
   const insets = useSafeAreaInsets();
+  const pudar = usePudarScroll(120);
   /** ai = digenerate, manual = user ngetik sendiri. */
   const [mode, setMode] = useState<'ai' | 'manual'>('ai');
   const [produk, setProduk] = useState('');
@@ -608,6 +610,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
       <ScrollView
         ref={scroller}
         contentContainerStyle={styles.isi}
+        onScroll={pudar.onScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         // SENGAJA nggak dikasih latar sendiri. Tarik-mentok nampilin latar
         // ScrollView, dan satu warna nggak bisa bener buat dua ujung: yang ATAS
@@ -1199,6 +1203,7 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
           setError(null);
         }}
       />
+      <PudarAtas warna="#f6faff" tinggi={insets.top + 76} tampil={pudar.tampil} />
       <BackButton
         onPress={nav.back}
         top={insets.top + S.sm}
