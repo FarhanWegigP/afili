@@ -75,7 +75,7 @@ import {
 import { useJagaIsi } from '../lib/jagaIsi';
 import * as videoTools from '../modules/video-tools';
 import type { Nav } from '../navigation';
-import { BLUE, FONT, FONT_MIRING, TEKS, GUTTER, RADIUS, S } from '../theme';
+import { BLUE, FONT, FONT_MIRING, TEKS, TRACKING_KAPITAL, GUTTER, RADIUS, S } from '../theme';
 
 /** Lebar satu takik di penggaris kecepatan. */
 const TAKIK = 46;
@@ -2253,7 +2253,7 @@ const styles = StyleSheet.create({
   blokLabel: {
     fontFamily: FONT.extrabold,
     fontSize: TEKS.mikro,
-    letterSpacing: 1,
+    letterSpacing: TRACKING_KAPITAL,
     textTransform: 'uppercase',
     color: '#dcefff',
   },

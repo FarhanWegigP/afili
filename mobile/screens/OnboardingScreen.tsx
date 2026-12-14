@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Tap from '../components/Tap';
 import { getarPilih } from '../lib/getar';
 import { useGerakPelan } from '../lib/gerakPelan';
-import { FONT, TEKS, INK, WARNA } from '../theme';
+import { FONT, TEKS, TRACKING_KAPITAL, INK, WARNA } from '../theme';
 
 const BIRU = '#6f9edb';
 const OREN = '#e8983f';
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontFamily: FONT.medium,
     fontSize: TEKS.keterangan,
-    letterSpacing: 1.4,
+    letterSpacing: TRACKING_KAPITAL,
     color: INK.muted,
     textTransform: 'uppercase',
   },

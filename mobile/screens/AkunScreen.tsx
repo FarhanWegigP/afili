@@ -44,7 +44,7 @@ import InputJumlah from '../components/InputJumlah';
 import { PILIHAN_MENIT, ubahSetelan, useSetelan } from '../lib/setelan';
 import { useStatusSync } from '../lib/sync';
 import type { Nav } from '../navigation';
-import { FONT, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
+import { FONT, TEKS, TRACKING_KAPITAL, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
 
 const VERSI = Constants.expoConfig?.version ?? '';
 
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   seksi: {
     fontFamily: FONT.bold,
     fontSize: TEKS.keterangan,
-    letterSpacing: 0.4,
+    letterSpacing: TRACKING_KAPITAL,
     textTransform: 'uppercase',
     color: INK.muted,
     marginTop: S.xxl,

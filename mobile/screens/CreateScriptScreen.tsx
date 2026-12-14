@@ -72,7 +72,7 @@ import type { Nav } from '../navigation';
 import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
 import { getSetelan, ubahSetelan } from '../lib/setelan';
 import { tawarkanPengingat } from '../lib/notify';
-import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, FONT_MIRING, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
+import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, FONT_MIRING, TEKS, TRACKING_KAPITAL, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
 
 const GRAD = BLUE_SOFT;
 
@@ -1562,7 +1562,7 @@ const styles = StyleSheet.create({
   secLabel: {
     fontFamily: FONT.extrabold,
     fontSize: TEKS.mikro,
-    letterSpacing: 0.5,
+    letterSpacing: TRACKING_KAPITAL,
     textTransform: 'uppercase',
     color: WARNA.aksen,
     marginBottom: 6,

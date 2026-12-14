@@ -22,7 +22,7 @@ import { appleTersedia, AuthError, signInLocal, signInWithApple, signInWithGoogl
 import { durasiGerak, useGerakPelan } from '../lib/gerakPelan';
 import { LINK } from '../lib/config';
 import { BUKA_TUTUP, GERAK } from '../lib/motion';
-import { FONT, TEKS, INK, WARNA } from '../theme';
+import { FONT, TEKS, TRACKING_KAPITAL, INK, WARNA } from '../theme';
 
 export type Mode = 'masuk' | 'daftar';
 
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   lewatiText: {
     fontFamily: FONT.medium,
     fontSize: TEKS.keterangan,
-    letterSpacing: 1.2,
+    letterSpacing: TRACKING_KAPITAL,
     color: COKLAT,
     textTransform: 'uppercase',
   },
