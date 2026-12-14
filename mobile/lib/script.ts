@@ -237,7 +237,7 @@ export function weeklyQuest(scripts: Script[], now = new Date()) {
   const terjadwal = scripts.filter((s) => !s.shot && s.date >= today && s.date <= akhir);
   const n = QUEST.weeklyTarget;
   return [
-    { index: '01', title: `Buat ${n} script`, now: mingguIni.length, target: n },
+    { index: '01', title: `Bikin ${n} script`, now: mingguIni.length, target: n },
     { index: '02', title: `Rekam ${n} konten`, now: direkam.length, target: n },
     { index: '03', title: `Jadwalin ${n} syuting`, now: terjadwal.length, target: n },
     {

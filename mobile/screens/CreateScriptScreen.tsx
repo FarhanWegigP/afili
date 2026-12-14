@@ -1035,8 +1035,8 @@ export default function CreateScriptScreen({ nav }: { nav: Nav }) {
                     : busy === 'nulis'
                       ? `Nulis script ${progress.done}/${progress.total}…`
                       : sudahJadi
-                        ? 'Buat script baru'
-                        : 'Buat script'}
+                        ? 'Bikin script baru'
+                        : 'Bikin script'}
               </Text>
             </LinearGradient>
           </Tap>

@@ -206,7 +206,7 @@ function JatahAI({ uid }: { uid: string }) {
         {tingkat === 'habis' ? `Udah habis. Balik penuh jam ${jam}.` : `Balik penuh tiap hari jam ${jam}.`}
       </Text>
       <Text style={styles.jatahCatatan}>
-        1 script makan 1 jatah. Tiap kali AI baca produkmu (sekali per tombol Buat script) juga 1 jatah.
+        1 script makan 1 jatah. Tiap kali AI baca produkmu (sekali per tombol Bikin script) juga 1 jatah.
       </Text>
     </View>
   );
@@ -432,7 +432,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
         </View>
 
         {/* Default borang */}
-        <Text style={styles.seksi}>Default buat script</Text>
+        <Text style={styles.seksi}>Default bikin script</Text>
         <View style={styles.kartu}>
           <View style={styles.blok}>
             <Text style={styles.blokLabel}>Durasi</Text>
