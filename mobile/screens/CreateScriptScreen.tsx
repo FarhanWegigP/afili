@@ -71,7 +71,7 @@ import type { Nav } from '../navigation';
 import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
 import { getSetelan, ubahSetelan } from '../lib/setelan';
 import { tawarkanPengingat } from '../lib/notify';
-import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
+import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, FONT_MIRING, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
 
 const GRAD = BLUE_SOFT;
 
@@ -1213,8 +1213,7 @@ const styles = StyleSheet.create({
   header: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
   watermark: {
-    fontFamily: FONT.extrabold,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.extrabold,
     fontSize: TEKS.judul,
     lineHeight: 40,
     letterSpacing: 1,
@@ -1566,8 +1565,7 @@ const styles = StyleSheet.create({
   secBody: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 22, color: '#3b4553' },
   secInput: { borderWidth: 1, borderColor: '#cfe0f2', backgroundColor: '#fff' },
   visual: {
-    fontFamily: FONT.regular,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.regular,
     fontSize: TEKS.keterangan,
     lineHeight: 20,
     color: INK.muted,

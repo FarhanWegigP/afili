@@ -30,7 +30,7 @@ import { countsByDate, nextToRecord, questPct, stats, useStore } from '../lib/st
 import { useGerakPelan } from '../lib/gerakPelan';
 import { geserSamping } from '../lib/swipe';
 import type { Nav } from '../navigation';
-import { CARD_RADIUS, FONT, TEKS, GUTTER, INK, PALET, RADIUS, S, SHADOW, tabBarClearance, TAP, WARNA } from '../theme';
+import { CARD_RADIUS, FONT, FONT_MIRING, TEKS, GUTTER, INK, PALET, RADIUS, S, SHADOW, tabBarClearance, TAP, WARNA } from '../theme';
 
 /** Tinggi kartu pendek di kolom kanan (Streak). */
 const PENDEK_H = 84;
@@ -480,8 +480,7 @@ const styles = StyleSheet.create({
     // dipotong pakai elipsis.
     flexShrink: 1,
     minWidth: 0,
-    fontFamily: FONT.medium,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.medium,
     color: '#ffffff',
     fontSize: TEKS.kecil,
   },

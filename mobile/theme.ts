@@ -7,6 +7,17 @@ export const FONT = {
 } as const;
 
 /**
+ * Wajah MIRING asli. `fontStyle: 'italic'` di atas font kustom bikin iPhone
+ * memiringkan huruf tegak (keliatan ketarik) — pakai wajah ini, tanpa fontStyle.
+ */
+export const FONT_MIRING = {
+  regular: 'PlusJakartaSans_400Regular_Italic',
+  medium: 'PlusJakartaSans_500Medium_Italic',
+  semibold: 'PlusJakartaSans_600SemiBold_Italic',
+  extrabold: 'PlusJakartaSans_800ExtraBold_Italic',
+} as const;
+
+/**
  * Skala ukuran huruf. Dulu ada 26 ukuran (termasuk 12.5 / 13.5 / 14.5 / 15.5)
  * dan judul layar sejenis beda-beda (26 / 30 / 32) — kebaca nggak rapi tanpa
  * ketahuan kenapa. Pakai nama PERAN, bukan angka; kalau butuh ukuran baru,

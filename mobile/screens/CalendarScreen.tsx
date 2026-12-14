@@ -64,7 +64,7 @@ import {
   CARD_GRAD as GRAD,
   DIAG,
   DIAG135,
-  FONT,
+  FONT, FONT_MIRING,
   GUTTER,
   INK,
   RADIUS,
@@ -964,8 +964,7 @@ const styles = StyleSheet.create({
   // kelihatan beda sendiri, padahal dua banner ini duduk bersebelahan di alur
   // yang sama. Kalau salah satu diubah, ubah dua-duanya.
   watermark: {
-    fontFamily: FONT.extrabold,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.extrabold,
     fontSize: TEKS.judul,
     lineHeight: 40,
     letterSpacing: 1,
@@ -1184,8 +1183,7 @@ const styles = StyleSheet.create({
   shotText: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: WARNA.sukses },
   shotTextOn: { color: '#fff' },
   tlMeta: {
-    fontFamily: FONT.regular,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.regular,
     fontSize: TEKS.kecil,
     lineHeight: 20,
     color: INK.muted,
@@ -1241,8 +1239,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 36,
   },
   detailPremis: {
-    fontFamily: FONT.semibold,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.semibold,
     fontSize: TEKS.kecil,
     lineHeight: 19,
     color: '#ffffff',
@@ -1288,7 +1285,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 6px 14px -8px rgba(0,0,0,.32)',
   },
   factText: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: '#2b3440' },
-  factDuration: { fontFamily: FONT.extrabold, fontStyle: 'italic', fontSize: TEKS.sub },
+  factDuration: { fontFamily: FONT_MIRING.extrabold, fontSize: TEKS.sub },
   dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, marginTop: 12 },
   dot: { width: 6, height: 6, borderRadius: 3, opacity: 0.3 },
   dotOn: { width: 18, opacity: 1 },
@@ -1367,8 +1364,7 @@ const styles = StyleSheet.create({
   detailSecBody: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 21, color: INK.body, marginTop: 3 },
   detailSecInput: { borderWidth: 1, borderColor: '#dbe6f2', backgroundColor: '#fbfdff', borderRadius: RADIUS.control },
   detailVisual: {
-    fontFamily: FONT.regular,
-    fontStyle: 'italic',
+    fontFamily: FONT_MIRING.regular,
     fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: INK.muted,
