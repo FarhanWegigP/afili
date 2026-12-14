@@ -40,7 +40,7 @@ import {
 import { fmtLong, fromISO, todayISO } from '../lib/date';
 import { useStore } from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
+import { FONT, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
 
 /** Sama dengan layar Akun: dua layar "data diri" yang dibuka dari Home. */
 const LATAR = '#f4f6f9';
@@ -401,7 +401,7 @@ function Legenda({ warna, label }: { warna: string; label: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: LATAR },
   pudar: { position: 'absolute', top: 0, left: 0, right: 0 },
-  judul: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: INK.title },
+  judul: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 34, letterSpacing: -0.6, color: INK.title },
 
   periode: { marginTop: S.xl },
   navPeriode: { flexDirection: 'row', alignItems: 'center', marginTop: S.md, gap: S.sm },
@@ -416,12 +416,12 @@ const styles = StyleSheet.create({
   },
   balik: { transform: [{ rotate: '180deg' }] },
   navTengah: { flex: 1, minHeight: TAP, alignItems: 'center', justifyContent: 'center' },
-  navJudul: { fontFamily: FONT.extrabold, fontSize: 17, lineHeight: 22, color: INK.title },
-  navSub: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.muted },
+  navJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.sub, lineHeight: 22, color: INK.title },
+  navSub: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 18, color: INK.muted },
   ubahBaris: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  ubahTeks: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: WARNA.aksen },
+  ubahTeks: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, lineHeight: 18, color: WARNA.aksen },
   balikSekarang: { alignSelf: 'center', marginTop: S.xs, paddingVertical: S.xs },
-  balikSekarangTeks: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.aksen },
+  balikSekarangTeks: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: WARNA.aksen },
 
   kartu: {
     backgroundColor: '#fff',
@@ -432,9 +432,9 @@ const styles = StyleSheet.create({
   kartuJarak: { marginTop: S.lg },
   kartuKepala: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: S.md },
   kepalaTeks: { flex: 1 },
-  kartuJudul: { fontFamily: FONT.extrabold, fontSize: 18, lineHeight: 24, color: INK.title },
-  kartuSub: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.muted, marginTop: 2 },
-  kartuNilai: { fontFamily: FONT.bold, fontSize: 14, color: INK.body, fontVariant: ['tabular-nums'] },
+  kartuJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.sub, lineHeight: 24, color: INK.title },
+  kartuSub: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 18, color: INK.muted, marginTop: 2 },
+  kartuNilai: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: INK.body, fontVariant: ['tabular-nums'] },
   tutup: { width: TAP, height: TAP, marginRight: -S.sm, alignItems: 'center', justifyContent: 'center' },
   grid: { marginTop: S.md },
 
@@ -448,29 +448,29 @@ const styles = StyleSheet.create({
   },
   ubinKepala: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kotakWarna: { width: 10, height: 10, borderRadius: 3 },
-  ubinLabel: { flexShrink: 1, fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: INK.body },
+  ubinLabel: { flexShrink: 1, fontFamily: FONT.bold, fontSize: TEKS.keterangan, lineHeight: 18, color: INK.body },
   // Angka besar pakai angka proporsional (bawaan font), bukan tabular: "11"
   // tabular kelihatan renggang di ukuran segini.
-  ubinAngka: { fontFamily: FONT.extrabold, fontSize: 38, lineHeight: 44, letterSpacing: -1, color: INK.title, marginTop: S.xs },
-  delta: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: INK.muted, marginTop: 2 },
+  ubinAngka: { fontFamily: FONT.extrabold, fontSize: TEKS.display, lineHeight: 44, letterSpacing: -1, color: INK.title, marginTop: S.xs },
+  delta: { fontFamily: FONT.semibold, fontSize: TEKS.mikro, lineHeight: 16, color: INK.muted, marginTop: 2 },
   deltaNaik: { color: WARNA.sukses },
   deltaTurun: { color: WARNA.bahaya },
 
   legenda: { flexDirection: 'row', gap: S.md },
   legendaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  legendaTeks: { fontFamily: FONT.semibold, fontSize: 12, color: INK.body },
+  legendaTeks: { fontFamily: FONT.semibold, fontSize: TEKS.mikro, color: INK.body },
 
   bacaan: { marginTop: S.md, marginBottom: S.sm, minHeight: 38 },
-  bacaanJudul: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 19, color: INK.title },
-  bacaanSub: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 19, color: INK.muted, fontVariant: ['tabular-nums'] },
+  bacaanJudul: { fontFamily: FONT.bold, fontSize: TEKS.kecil, lineHeight: 19, color: INK.title },
+  bacaanSub: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 19, color: INK.muted, fontVariant: ['tabular-nums'] },
 
   // Lintasan meter = biru muda dari keluarga yang sama dengan isinya, biar
   // kebaca satu bar utuh, bukan bar biru di atas kotak abu.
   meter: { height: 10, borderRadius: 5, backgroundColor: '#e1edfa', overflow: 'hidden', marginTop: S.md },
   meterIsi: { height: 10, borderRadius: 5, backgroundColor: WARNA.aksenIsi },
   kelewat: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: S.md },
-  kelewatTeks: { flex: 1, fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: WARNA.bahaya },
-  kosong: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: INK.muted, marginTop: S.sm },
+  kelewatTeks: { flex: 1, fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 18, color: WARNA.bahaya },
+  kosong: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 20, color: INK.muted, marginTop: S.sm },
 
   sesi: {
     flexDirection: 'row',
@@ -482,8 +482,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.field,
     backgroundColor: '#f6f8fb',
   },
-  sesiJam: { fontFamily: FONT.bold, fontSize: 14, color: INK.title, fontVariant: ['tabular-nums'] },
-  sesiProduk: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
+  sesiJam: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: INK.title, fontVariant: ['tabular-nums'] },
+  sesiProduk: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.body },
 
   bikin: {
     flexDirection: 'row',
@@ -496,13 +496,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#d6e4f3',
   },
-  bikinTeks: { fontFamily: FONT.bold, fontSize: 15, color: WARNA.aksen },
+  bikinTeks: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: WARNA.aksen },
 
   baris: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
   barisKepala: { marginTop: S.sm, minHeight: 28 },
   barisGaris: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#e3e7ed' },
-  sel: { fontFamily: FONT.semibold, fontSize: 14, color: INK.body, fontVariant: ['tabular-nums'] },
-  selKepala: { fontFamily: FONT.bold, fontSize: 12, color: INK.muted },
+  sel: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.body, fontVariant: ['tabular-nums'] },
+  selKepala: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: INK.muted },
   selLabel: { flex: 1, minWidth: 0, paddingRight: S.sm },
   selAngka: { width: 64, textAlign: 'right' },
   selHariIni: { fontFamily: FONT.extrabold, color: INK.title },

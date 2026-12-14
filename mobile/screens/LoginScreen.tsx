@@ -22,7 +22,7 @@ import { appleTersedia, AuthError, signInLocal, signInWithApple, signInWithGoogl
 import { durasiGerak, useGerakPelan } from '../lib/gerakPelan';
 import { LINK } from '../lib/config';
 import { BUKA_TUTUP, GERAK } from '../lib/motion';
-import { FONT, INK, WARNA } from '../theme';
+import { FONT, TEKS, INK, WARNA } from '../theme';
 
 export type Mode = 'masuk' | 'daftar';
 
@@ -277,21 +277,21 @@ const styles = StyleSheet.create({
   lewati: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   lewatiText: {
     fontFamily: FONT.medium,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     letterSpacing: 1.2,
     color: COKLAT,
     textTransform: 'uppercase',
   },
 
   isi: { width: '100%', maxWidth: 390, flex: 1, justifyContent: 'center', paddingTop: 18, paddingBottom: 8 },
-  judul: { fontFamily: FONT.bold, fontSize: 32, lineHeight: 37, letterSpacing: -0.4, color: OREN_TEKS, marginBottom: 8 },
-  sub: { fontFamily: FONT.regular, fontSize: 14.5, lineHeight: 22, color: ABU, maxWidth: 340, marginBottom: 30 },
+  judul: { fontFamily: FONT.bold, fontSize: TEKS.judul, lineHeight: 37, letterSpacing: -0.4, color: OREN_TEKS, marginBottom: 8 },
+  sub: { fontFamily: FONT.regular, fontSize: TEKS.isi, lineHeight: 22, color: ABU, maxWidth: 340, marginBottom: 30 },
 
   tebal: { fontFamily: FONT.semibold, color: '#3d3a34' },
   tautan: { fontFamily: FONT.semibold, color: TAUTAN, textDecorationLine: 'underline' },
   setujuGoogle: {
     fontFamily: FONT.regular,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: COKLAT,
     textAlign: 'center',
@@ -312,9 +312,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  googleText: { fontFamily: FONT.semibold, fontSize: 15, color: '#3d3a34' },
+  googleText: { fontFamily: FONT.semibold, fontSize: TEKS.isi, color: '#3d3a34' },
 
   toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 24 },
   toast: { backgroundColor: 'rgba(32,29,25,.9)', borderRadius: 999, paddingVertical: 11, paddingHorizontal: 18 },
-  toastText: { fontFamily: FONT.medium, fontSize: 13, color: '#fff', textAlign: 'center' },
+  toastText: { fontFamily: FONT.medium, fontSize: TEKS.keterangan, color: '#fff', textAlign: 'center' },
 });

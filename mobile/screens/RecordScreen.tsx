@@ -75,7 +75,7 @@ import {
 import { useJagaIsi } from '../lib/jagaIsi';
 import * as videoTools from '../modules/video-tools';
 import type { Nav } from '../navigation';
-import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
+import { BLUE, FONT, TEKS, GUTTER, RADIUS, S } from '../theme';
 
 /** Lebar satu takik di penggaris kecepatan. */
 const TAKIK = 46;
@@ -2102,10 +2102,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   source: { flex: 1, alignItems: 'center' },
-  sourceTitle: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
+  sourceTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: '#fff' },
   sourceMeta: {
     fontFamily: FONT.medium,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     color: '#fff',
     marginTop: 1,
     // Di atas frame kamera yang terang, putih tanpa bayangan cuma 3:1.
@@ -2147,7 +2147,7 @@ const styles = StyleSheet.create({
    *  kelihatan, nggak ketutup jempol. */
   timerTengah: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   // Angka lebar-tetap: tanpa ini timernya goyang kiri-kanan tiap detik.
-  timerText: { fontFamily: FONT.bold, fontSize: 12.5, color: '#fff', fontVariant: ['tabular-nums'] },
+  timerText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: '#fff', fontVariant: ['tabular-nums'] },
 
   stage: { flex: 1, marginTop: S.md, marginBottom: S.md },
   // .6, bukan .45: teks putih di atasnya harus kebaca walau yang di belakang
@@ -2192,7 +2192,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,.16)',
   },
   speedBtnOn: { backgroundColor: 'rgba(255,255,255,.34)' },
-  speedBtnText: { fontFamily: FONT.bold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
+  speedBtnText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: '#fff', fontVariant: ['tabular-nums'] },
   /** Penggaris nempel di bawah tombolnya dan MELAYANG di atas teks: dia numpang
    *  lewat sebentar, nggak boleh ngegeser satu baris pun. */
   garisWrap: {
@@ -2215,8 +2215,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,.2)',
   },
   takik: { width: TAKIK, alignItems: 'center', justifyContent: 'center' },
-  takikText: { fontFamily: FONT.bold, fontSize: 13, color: 'rgba(255,255,255,.5)' },
-  takikTextOn: { fontSize: 15, color: '#fff' },
+  takikText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: 'rgba(255,255,255,.5)' },
+  takikTextOn: { fontSize: TEKS.isi, color: '#fff' },
   /** Kotak isian pas mode ubah — tipis aja, teksnya tetap yang paling kebaca. */
   blokInput: {
     borderWidth: 1,
@@ -2252,16 +2252,16 @@ const styles = StyleSheet.create({
   resizeMark2: { right: 5, bottom: 5, width: 8 },
   blokLabel: {
     fontFamily: FONT.extrabold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: '#dcefff',
   },
-  blokBody: { fontFamily: FONT.semibold, fontSize: 24, lineHeight: 34, color: '#fff', marginTop: S.xs + 2 },
+  blokBody: { fontFamily: FONT.semibold, fontSize: TEKS.judulKartu, lineHeight: 34, color: '#fff', marginTop: S.xs + 2 },
   visual: {
     fontFamily: FONT.regular,
     fontStyle: 'italic',
-    fontSize: 15,
+    fontSize: TEKS.isi,
     lineHeight: 22,
     color: 'rgba(255,255,255,.85)',
   },
@@ -2281,13 +2281,13 @@ const styles = StyleSheet.create({
   panelKosong: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: S.xl },
   panelKosongText: {
     fontFamily: FONT.bold,
-    fontSize: 14.5,
+    fontSize: TEKS.isi,
     color: 'rgba(255,255,255,.9)',
     textAlign: 'center',
   },
   panelKosongSub: {
     fontFamily: FONT.medium,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     color: 'rgba(255,255,255,.85)',
     textAlign: 'center',
     marginTop: 4,
@@ -2304,11 +2304,11 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip - 6,
     backgroundColor: 'rgba(60,150,95,.4)',
   },
-  kelarText: { fontFamily: FONT.bold, fontSize: 12, color: '#bff0d0' },
+  kelarText: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: '#bff0d0' },
 
   error: {
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: '#ffd9d3',
     backgroundColor: 'rgba(150,40,25,.78)',
@@ -2318,7 +2318,7 @@ const styles = StyleSheet.create({
   },
   ok: {
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: '#d8f6e6',
     backgroundColor: 'rgba(25,120,80,.78)',
@@ -2369,7 +2369,7 @@ const styles = StyleSheet.create({
   /** Panelnya lagi kebuka — beda dari `chipOn` yang artinya "nilai kepilih". */
   chipBuka: { backgroundColor: 'rgba(255,255,255,.22)' },
   chipMati: { opacity: 0.35 },
-  chipText: { fontFamily: FONT.bold, fontSize: 13, color: '#fff' },
+  chipText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: '#fff' },
   chipTextOn: { color: '#fff' },
   customBox: {
     flexDirection: 'row',
@@ -2383,7 +2383,7 @@ const styles = StyleSheet.create({
   customInput: {
     minWidth: 46,
     fontFamily: FONT.bold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     color: '#fff',
     textAlign: 'center',
     paddingVertical: S.sm,
@@ -2405,7 +2405,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 48,
     fontFamily: FONT.semibold,
-    fontSize: 11,
+    fontSize: TEKS.mikro,
     color: '#fff',
     textShadowColor: 'rgba(0,0,0,.6)',
     textShadowRadius: 4,
@@ -2422,14 +2422,14 @@ const styles = StyleSheet.create({
   },
   hitungAngka: {
     fontFamily: FONT.extrabold,
-    fontSize: 120,
+    fontSize: TEKS.hitungMundur,
     lineHeight: 132,
     color: '#F5F2EC',
     fontVariant: ['tabular-nums'],
     textShadowColor: 'rgba(0,0,0,.45)',
     textShadowRadius: 12,
   },
-  hitungBatal: { fontFamily: FONT.semibold, fontSize: 14, color: '#fff', marginTop: S.sm, textShadowColor: 'rgba(0,0,0,.6)', textShadowRadius: 4 },
+  hitungBatal: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: '#fff', marginTop: S.sm, textShadowColor: 'rgba(0,0,0,.6)', textShadowRadius: 4 },
 
   bottomBar: {
     flexDirection: 'row',
@@ -2460,7 +2460,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,.8)',
     backgroundColor: 'rgba(25,120,80,.85)',
   },
-  thumbCount: { fontFamily: FONT.bold, fontSize: 11, color: '#fff', marginTop: 1 },
+  thumbCount: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: '#fff', marginTop: 1 },
   shutterRing: {
     width: 76,
     height: 76,
@@ -2474,7 +2474,7 @@ const styles = StyleSheet.create({
   shutterStop: { width: 28, height: 28, borderRadius: 7, backgroundColor: '#ff4d4d' },
   hint: {
     fontFamily: FONT.medium,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     lineHeight: 18,
     // Tinggi DIPATOK satu baris. `stage` itu flex:1, jadi kalau baris ini
     // berubah tinggi, tombol rekam ikut naik-turun.
@@ -2493,10 +2493,10 @@ const styles = StyleSheet.create({
     gap: S.md + 2,
     paddingVertical: 60,
   },
-  kosongJudul: { fontFamily: FONT.extrabold, fontSize: 24, color: '#fff', textAlign: 'center' },
+  kosongJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKartu, color: '#fff', textAlign: 'center' },
   kosongPesan: {
     fontFamily: FONT.regular,
-    fontSize: 15,
+    fontSize: TEKS.isi,
     lineHeight: 23,
     color: 'rgba(255,255,255,.85)',
     textAlign: 'center',
@@ -2510,7 +2510,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kosongBtnText: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff' },
+  kosongBtnText: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#fff' },
 });
 
 /**

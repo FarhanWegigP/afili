@@ -24,7 +24,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Line, Path, Rect } from 'react-native-svg';
 
 import { skalaY, type Ember } from '../lib/dashboard';
-import { FONT, INK } from '../theme';
+import { FONT, TEKS, INK } from '../theme';
 
 /**
  * Warna seri. Diuji pakai validator dataviz di atas putih: lolos pita terang,
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     width: SUMBU_Y - 6,
     textAlign: 'right',
     fontFamily: FONT.semibold,
-    fontSize: 11,
+    fontSize: TEKS.mikro,
     lineHeight: 16,
     color: INK.muted,
     fontVariant: ['tabular-nums'],
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     textAlign: 'center',
     fontFamily: FONT.semibold,
-    fontSize: 11,
+    fontSize: TEKS.mikro,
     lineHeight: 15,
     color: INK.muted,
   },
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     right: 0,
     textAlign: 'center',
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 20,
     color: INK.muted,
   },

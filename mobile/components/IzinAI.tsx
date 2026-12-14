@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Tap from './Tap';
 import { LINK } from '../lib/config';
 import { useGerakPelan } from '../lib/gerakPelan';
-import { FONT, GUTTER, INK, RADIUS, S, TAP, WARNA } from '../theme';
+import { FONT, TEKS, GUTTER, INK, RADIUS, S, TAP, WARNA } from '../theme';
 
 const DIKIRIM = ['Nama produk dan kategorinya', 'Catatan yang kamu tulis', 'Pilihan gaya bahasa dan durasi'];
 const TIDAK = ['Foto produk', 'Nama, email, dan data akunmu', 'Video rekamanmu'];
@@ -103,8 +103,8 @@ function Baris({ teks, ya = false }: { teks: string; ya?: boolean }) {
 const styles = StyleSheet.create({
   layar: { flex: 1, backgroundColor: '#f7f3ea', paddingHorizontal: GUTTER },
   isi: { paddingTop: S.xxxl, paddingBottom: S.lg },
-  judul: { fontFamily: FONT.bold, fontSize: 26, lineHeight: 32, color: INK.title },
-  sub: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 23, color: INK.body, marginTop: S.md },
+  judul: { fontFamily: FONT.bold, fontSize: TEKS.judulKartu, lineHeight: 32, color: INK.title },
+  sub: { fontFamily: FONT.regular, fontSize: TEKS.besar, lineHeight: 23, color: INK.body, marginTop: S.md },
   kotak: {
     marginTop: S.xl,
     padding: S.lg,
@@ -115,17 +115,17 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     color: INK.muted,
     marginBottom: S.xs,
   },
   garis: { height: StyleSheet.hairlineWidth, backgroundColor: '#e7ded0', marginVertical: S.md },
   baris: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: S.xs + 1 },
-  tanda: { width: 22, fontFamily: FONT.bold, fontSize: 15, lineHeight: 22 },
-  barisText: { flex: 1, fontFamily: FONT.medium, fontSize: 15, lineHeight: 22, color: INK.title },
-  catatan: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: INK.muted, marginTop: S.lg },
+  tanda: { width: 22, fontFamily: FONT.bold, fontSize: TEKS.isi, lineHeight: 22 },
+  barisText: { flex: 1, fontFamily: FONT.medium, fontSize: TEKS.isi, lineHeight: 22, color: INK.title },
+  catatan: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 20, color: INK.muted, marginTop: S.lg },
   tautan: { minHeight: TAP, justifyContent: 'center', alignSelf: 'flex-start' },
-  tautanText: { fontFamily: FONT.semibold, fontSize: 14, color: WARNA.aksen },
+  tautanText: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: WARNA.aksen },
   setuju: {
     minHeight: 56,
     borderRadius: RADIUS.pill,
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  setujuText: { fontFamily: FONT.semibold, fontSize: 17, color: '#fff' },
+  setujuText: { fontFamily: FONT.semibold, fontSize: TEKS.sub, color: '#fff' },
   tolak: { marginTop: S.xs, minHeight: TAP, alignItems: 'center', justifyContent: 'center' },
-  tolakText: { fontFamily: FONT.semibold, fontSize: 15, color: INK.body },
+  tolakText: { fontFamily: FONT.semibold, fontSize: TEKS.isi, color: INK.body },
 });

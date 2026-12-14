@@ -71,7 +71,7 @@ import type { Nav } from '../navigation';
 import { getarGagal, getarRingan, getarSukses } from '../lib/getar';
 import { getSetelan, ubahSetelan } from '../lib/setelan';
 import { tawarkanPengingat } from '../lib/notify';
-import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
+import { BLUE_GRAD, BLUE_SOFT, DIAG135, FONT, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, VERT, WARNA } from '../theme';
 
 const GRAD = BLUE_SOFT;
 
@@ -1215,7 +1215,7 @@ const styles = StyleSheet.create({
   watermark: {
     fontFamily: FONT.extrabold,
     fontStyle: 'italic',
-    fontSize: 28,
+    fontSize: TEKS.judul,
     lineHeight: 40,
     letterSpacing: 1,
     color: '#9cc4ec',
@@ -1263,8 +1263,8 @@ const styles = StyleSheet.create({
     paddingTop: S.xl + 2,
     backgroundColor: '#f6faff',
   },
-  label: { fontFamily: FONT.extrabold, fontSize: 16, color: '#1f2937' },
-  optional: { fontFamily: FONT.medium, fontSize: 13, color: INK.muted },
+  label: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#1f2937' },
+  optional: { fontFamily: FONT.medium, fontSize: TEKS.keterangan, color: INK.muted },
   labelSpaced: { marginTop: S.xxl - 4, marginBottom: S.md },
   labelTight: { marginBottom: S.md },
 
@@ -1286,7 +1286,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#eef6ff',
     boxShadow: SHADOW.sm,
   },
-  modeTitle: { fontFamily: FONT.extrabold, fontSize: 14.5, color: '#3a4653' },
+  modeTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: '#3a4653' },
   modeTitleOn: { color: '#1e6cbb' },
 
   input: {
@@ -1296,7 +1296,7 @@ const styles = StyleSheet.create({
     borderColor: '#e8eef5',
     backgroundColor: '#fff',
     fontFamily: FONT.regular,
-    fontSize: 15,
+    fontSize: TEKS.isi,
     color: '#2b3440',
     boxShadow: SHADOW.sm,
   },
@@ -1346,7 +1346,7 @@ const styles = StyleSheet.create({
   },
   kotakCekOn: { backgroundColor: WARNA.aksenIsi, borderColor: WARNA.aksenIsi },
   sinkronTeks: { flex: 1 },
-  sinkronJudul: { fontFamily: FONT.bold, fontSize: 14.5, color: '#1f2937' },
+  sinkronJudul: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: '#1f2937' },
   pillInput: {
     flex: 1,
     // minWidth:0 wajib, kalau nggak teks panjang nembus keluar pilnya.
@@ -1355,7 +1355,7 @@ const styles = StyleSheet.create({
     // pilnya lebih jangkung dari pil sebelahnya.
     padding: 0,
     fontFamily: FONT.bold,
-    fontSize: 15,
+    fontSize: TEKS.isi,
     color: '#fff',
   },
   textarea: { padding: 16, minHeight: 96, lineHeight: 22, textAlignVertical: 'top' },
@@ -1375,7 +1375,7 @@ const styles = StyleSheet.create({
     borderColor: '#c6ddf2',
     backgroundColor: '#fff',
   },
-  fotoBtnText: { fontFamily: FONT.bold, fontSize: 14, color: WARNA.aksen },
+  fotoBtnText: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: WARNA.aksen },
   fotoWrap: {
     flexDirection: 'row',
     gap: S.md + 2,
@@ -1396,12 +1396,12 @@ const styles = StyleSheet.create({
     outlineOffset: -1,
   },
   fotoSide: { flex: 1, justifyContent: 'center', gap: S.sm },
-  fotoNote: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: INK.muted },
+  fotoNote: { fontFamily: FONT.regular, fontSize: TEKS.mikro, lineHeight: 17, color: INK.muted },
   fotoAksi: { flexDirection: 'row', alignItems: 'center', gap: S.lg },
-  fotoGantiText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.aksen },
+  fotoGantiText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: WARNA.aksen },
   lapor: { alignSelf: 'flex-start', minHeight: TAP, justifyContent: 'center' },
-  laporText: { fontFamily: FONT.semibold, fontSize: 13, color: INK.muted, textDecorationLine: 'underline' },
-  fotoHapusText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.bahaya },
+  laporText: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, color: INK.muted, textDecorationLine: 'underline' },
+  fotoHapusText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: WARNA.bahaya },
 
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.md },
@@ -1420,7 +1420,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     boxShadow: '0 6px 14px rgba(47,136,224,.32)',
   },
-  pillText: { fontFamily: FONT.bold, fontSize: 15, color: '#3a4653' },
+  pillText: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: '#3a4653' },
   pillTextOn: { color: '#fff' },
 
   twoCol: { flexDirection: 'row', gap: S.lg + 2, marginTop: S.xxl - 4 },
@@ -1428,7 +1428,7 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', backgroundColor: '#eef2f7', borderRadius: RADIUS.field, padding: S.xs },
   seg: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: TAP, borderRadius: RADIUS.chip },
   segOn: { boxShadow: '0 4px 10px rgba(47,136,224,.3)' },
-  segText: { fontFamily: FONT.bold, fontSize: 15, color: INK.muted },
+  segText: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: INK.muted },
   segTextOn: { color: '#fff' },
 
 
@@ -1436,7 +1436,7 @@ const styles = StyleSheet.create({
   warn: {
     marginTop: S.xl + 2,
     fontFamily: FONT.medium,
-    fontSize: 13.5,
+    fontSize: TEKS.kecil,
     lineHeight: 20,
     color: '#946719',
     backgroundColor: '#fdf4e2',
@@ -1456,10 +1456,10 @@ const styles = StyleSheet.create({
     paddingRight: S.sm,
   },
   jatahHabis: { backgroundColor: '#fdeceb' },
-  jatahTeks: { flex: 1, fontFamily: FONT.medium, fontSize: 13.5, lineHeight: 20, color: WARNA.waspada },
+  jatahTeks: { flex: 1, fontFamily: FONT.medium, fontSize: TEKS.kecil, lineHeight: 20, color: WARNA.waspada },
   jatahTeksHabis: { color: WARNA.bahaya },
   jatahLink: { minHeight: TAP, justifyContent: 'center', paddingHorizontal: S.sm },
-  jatahLinkTeks: { fontFamily: FONT.bold, fontSize: 13.5, color: WARNA.waspada, textDecorationLine: 'underline' },
+  jatahLinkTeks: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: WARNA.waspada, textDecorationLine: 'underline' },
   masukBtn: {
     marginTop: S.md,
     alignSelf: 'flex-start',
@@ -1471,13 +1471,13 @@ const styles = StyleSheet.create({
   },
   masukBtnText: {
     fontFamily: FONT.semibold,
-    fontSize: 14,
+    fontSize: TEKS.kecil,
     color: '#fff',
   },
   error: {
     marginTop: S.xl + 2,
     fontFamily: FONT.medium,
-    fontSize: 13.5,
+    fontSize: TEKS.kecil,
     lineHeight: 20,
     color: '#b0402c',
     backgroundColor: '#fdeceb',
@@ -1496,10 +1496,10 @@ const styles = StyleSheet.create({
     boxShadow: '0 14px 28px -8px rgba(43,131,222,.6), inset 0 1px 0 rgba(255,255,255,.3)',
   },
   ctaBusy: { opacity: 0.75 },
-  ctaText: { fontFamily: FONT.extrabold, fontSize: 19, color: '#fff', letterSpacing: 0.2 },
+  ctaText: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#fff', letterSpacing: 0.2 },
 
   results: { marginTop: S.xxl, gap: S.lg + 2 },
-  savedNote: { fontFamily: FONT.semibold, fontSize: 13.5, color: WARNA.aksen, textAlign: 'center' },
+  savedNote: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: WARNA.aksen, textAlign: 'center' },
   card: {
     backgroundColor: '#fff',
     borderRadius: RADIUS.card,
@@ -1526,8 +1526,8 @@ const styles = StyleSheet.create({
     paddingVertical: S.sm,
     borderRadius: RADIUS.chip,
   },
-  tagText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 19, color: '#2470b8' },
-  tagSasaran: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 17, color: INK.muted, marginTop: S.sm - 2 },
+  tagText: { fontFamily: FONT.bold, fontSize: TEKS.kecil, lineHeight: 19, color: '#2470b8' },
+  tagSasaran: { fontFamily: FONT.regular, fontSize: TEKS.mikro, lineHeight: 17, color: INK.muted, marginTop: S.sm - 2 },
   cardActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: S.sm, marginTop: S.md },
   // 44x44 = batas minimum HIG. Sebelumnya 40x36 — kecil banget buat jempol,
   // dan tombol hapus yang meleset itu mahal.
@@ -1553,29 +1553,29 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.control,
     backgroundColor: '#fff',
   },
-  copyText: { fontFamily: FONT.bold, fontSize: 13, color: WARNA.aksen },
+  copyText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: WARNA.aksen },
   cardBody: { marginTop: S.md },
   secLabel: {
     fontFamily: FONT.extrabold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
     color: WARNA.aksen,
     marginBottom: 6,
   },
-  secBody: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 22, color: '#3b4553' },
+  secBody: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 22, color: '#3b4553' },
   secInput: { borderWidth: 1, borderColor: '#cfe0f2', backgroundColor: '#fff' },
   visual: {
     fontFamily: FONT.regular,
     fontStyle: 'italic',
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 20,
     color: INK.muted,
   },
   // Garis pemisah: caption itu buat kolom upload, bukan buat diucapin — beda
   // urusan sama empat bagian di atasnya, jadi dikasih jarak yang keliatan.
   capWrap: { marginTop: S.lg, paddingTop: S.lg, borderTopWidth: 1, borderTopColor: '#e6eef7' },
-  capTag: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 21, color: WARNA.aksen },
+  capTag: { fontFamily: FONT.bold, fontSize: TEKS.kecil, lineHeight: 21, color: WARNA.aksen },
   doneBtn: {
     marginTop: S.lg,
     height: TAP,
@@ -1586,5 +1586,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#cfe0f2',
   },
-  doneText: { fontFamily: FONT.bold, fontSize: 14.5, color: '#2470b8' },
+  doneText: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: '#2470b8' },
 });

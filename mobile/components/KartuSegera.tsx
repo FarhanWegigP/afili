@@ -13,7 +13,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { CARD_RADIUS, FONT, GUTTER, PALET, RADIUS, S, WARNA } from '../theme';
+import { CARD_RADIUS, FONT, TEKS, GUTTER, PALET, RADIUS, S, WARNA } from '../theme';
 
 /** Tinggi kartu pendek PRO PLAN. */
 const PRO_H = 84;
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   },
   masterTitle: {
     fontFamily: FONT.extrabold,
-    fontSize: 30,
+    fontSize: TEKS.judul,
     lineHeight: 36,
     // Teks GELAP, bukan putih. Latar pastel bikin putih cuma 2:1 kontrasnya.
     color: '#1c5893',
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   masterSub: {
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 18,
     color: '#2a6091',
     marginTop: 4,
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   /** Penanda fitur yang belum jalan. Satu bentuk buat semua kartu segera. */
   soon: {
     fontFamily: FONT.bold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     lineHeight: 16,
     letterSpacing: 0.6,
     textAlign: 'center',
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     boxShadow: '0 12px 26px -12px rgba(30,120,138,.38)',
   },
-  newsTitle: { fontFamily: FONT.extrabold, fontSize: 32, lineHeight: 34, color: '#17708a', letterSpacing: -0.8 },
-  newsSub: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: '#266a71', marginTop: S.sm - 2 },
+  newsTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 34, color: '#17708a', letterSpacing: -0.8 },
+  newsSub: { fontFamily: FONT.semibold, fontSize: TEKS.mikro, lineHeight: 16, color: '#266a71', marginTop: S.sm - 2 },
   newsCharBox: { flex: 1, minHeight: 96, marginTop: 6, marginHorizontal: -16 },
   newsChar: {
     position: 'absolute', pointerEvents: 'none',
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   // Label GELAP, bukan putih: putih di oren #eba562 cuma 2.1:1.
   proText: {
     fontFamily: FONT.extrabold,
-    fontSize: 24,
+    fontSize: TEKS.judulKartu,
     lineHeight: 28,
     textAlign: 'center',
     color: WARNA.labelDiOren,

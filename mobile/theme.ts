@@ -7,6 +7,42 @@ export const FONT = {
 } as const;
 
 /**
+ * Skala ukuran huruf. Dulu ada 26 ukuran (termasuk 12.5 / 13.5 / 14.5 / 15.5)
+ * dan judul layar sejenis beda-beda (26 / 30 / 32) — kebaca nggak rapi tanpa
+ * ketahuan kenapa. Pakai nama PERAN, bukan angka; kalau butuh ukuran baru,
+ * tambah di sini dulu.
+ */
+export const TEKS = {
+  /** Badge, sumbu chart, label HURUF BESAR. Batas bawah: jangan di bawah 12. */
+  mikro: 12,
+  /** Keterangan, status, teks kecil di bawah isian. */
+  keterangan: 13,
+  /** Isi sekunder, chip, label tombol kecil. */
+  kecil: 14,
+  /** Isi utama, kotak isian, label tombol. */
+  isi: 15,
+  /** Tombol utama, baris setelan. */
+  besar: 16,
+  /** Subjudul kartu & nama. */
+  sub: 17,
+  /** Judul bagian, angka di pemilih. */
+  judulKecil: 20,
+  /** Judul kartu & dialog. */
+  judulKartu: 24,
+  /** Judul layar & judul kartu Home, angka besar. */
+  judul: 30,
+  /** Judul hero. */
+  display: 36,
+  /** Judul hero paling besar (Kalender). */
+  raksasa: 44,
+  /** Angka hitung mundur rekam. */
+  hitungMundur: 120,
+} as const;
+
+/** Jarak huruf label HURUF BESAR kecil (nama seksi, Lewati, label blok). */
+export const TRACKING_KAPITAL = 0.6;
+
+/**
  * Skala 4pt. Sebelumnya tiap layar milih angkanya sendiri (20 / 22 / 14 / 26)
  * dan jadi keliatan miring pas dua layar ditempel. Semua jarak baru pakai ini.
  */

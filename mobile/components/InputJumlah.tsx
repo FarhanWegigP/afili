@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { StrokeIcon } from './icons';
 import Tap from './Tap';
-import { FONT, INK, RADIUS, S, TAP, WARNA } from '../theme';
+import { FONT, TEKS, INK, RADIUS, S, TAP, WARNA } from '../theme';
 
 export default function InputJumlah({
   nilai,
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     minHeight: TAP,
     textAlign: 'center',
     fontFamily: FONT.bold,
-    fontSize: 17,
+    fontSize: TEKS.sub,
     color: INK.title,
     padding: 0,
   },

@@ -17,7 +17,7 @@ import Tap from './Tap';
 import { useGerakPelan } from '../lib/gerakPelan';
 import { cariVideo } from '../lib/video';
 import type { Script } from '../lib/script';
-import { FONT, GUTTER, RADIUS, S } from '../theme';
+import { FONT, TEKS, GUTTER, RADIUS, S } from '../theme';
 
 export default function VideoBox({ script, onClose }: { script: Script; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   pesanKotak: { paddingHorizontal: GUTTER },
   pesan: {
     fontFamily: FONT.semibold,
-    fontSize: 14.5,
+    fontSize: TEKS.isi,
     lineHeight: 21,
     color: 'rgba(255,255,255,.85)',
     textAlign: 'center',

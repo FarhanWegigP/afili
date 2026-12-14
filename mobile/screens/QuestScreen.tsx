@@ -16,7 +16,7 @@ import {
   weeklyQuest,
 } from '../lib/store';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, INK, RADIUS, S, TAP, WARNA } from '../theme';
+import { FONT, TEKS, GUTTER, INK, RADIUS, S, TAP, WARNA } from '../theme';
 
 /** Ungu Quest. #5a63e8 cuma 4.2:1 sebagai teks di chip-nya. */
 const PURPLE = '#4d57e6';
@@ -281,10 +281,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#fffdf8',
     boxShadow: '0 8px 18px -8px rgba(120,100,70,.35)',
   },
-  streakNum: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 32, color: '#ce821f' },
+  streakNum: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 32, color: '#ce821f' },
   streakLabel: {
     fontFamily: FONT.bold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     lineHeight: 15,
     color: '#857251',
     textAlign: 'center',
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   },
   boardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   boardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: S.sm },
-  boardTitle: { fontFamily: FONT.extrabold, fontSize: 26, color: '#2c2f5a', letterSpacing: -0.4 },
+  boardTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKartu, color: '#2c2f5a', letterSpacing: -0.4 },
   calBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     boxShadow: '0 3px 10px -5px rgba(90,80,120,.3)',
   },
-  calBtnText: { fontFamily: FONT.bold, fontSize: 15, color: '#3f3f4d' },
+  calBtnText: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: '#3f3f4d' },
 
   section: {
     marginTop: S.xl,
@@ -334,11 +334,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: S.md,
   },
-  sectionTitle: { fontFamily: FONT.extrabold, fontSize: 18, color: '#26262e' },
-  sectionSub: { fontFamily: FONT.semibold, fontSize: 13, color: INK.muted },
+  sectionTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.sub, color: '#26262e' },
+  sectionSub: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, color: INK.muted },
   sectionTag: {
     fontFamily: FONT.extrabold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     letterSpacing: 0.4,
     color: PURPLE,
     backgroundColor: '#eceefb',
@@ -360,12 +360,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tickOn: { backgroundColor: GREEN, borderColor: GREEN },
-  taskText: { flex: 1, fontFamily: FONT.bold, fontSize: 15.5, color: '#3a3f45' },
+  taskText: { flex: 1, fontFamily: FONT.bold, fontSize: TEKS.besar, color: '#3a3f45' },
   taskTextOn: { color: INK.muted, textDecorationLine: 'line-through' },
-  taskCount: { fontFamily: FONT.bold, fontSize: 13, color: INK.muted },
+  taskCount: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: INK.muted },
   dailyNote: {
     fontFamily: FONT.regular,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     lineHeight: 18,
     color: INK.muted,
     marginTop: S.sm,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   stepTodo: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#e4e6ee' },
   rewardNote: {
     fontFamily: FONT.regular,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     lineHeight: 18,
     color: INK.muted,
     marginTop: S.md,
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
 
   weeklyHead: {
     fontFamily: FONT.extrabold,
-    fontSize: 18,
+    fontSize: TEKS.sub,
     color: '#26262e',
     marginTop: S.xxl,
     marginBottom: S.md,
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   },
   goalMain: { flex: 1 },
   goalHead: { flexDirection: 'row', alignItems: 'baseline', gap: S.sm },
-  goalTitle: { flex: 1, fontFamily: FONT.extrabold, fontSize: 17, color: '#26262e', letterSpacing: -0.3 },
+  goalTitle: { flex: 1, fontFamily: FONT.extrabold, fontSize: TEKS.sub, color: '#26262e', letterSpacing: -0.3 },
   goalTrack: {
     marginTop: S.sm + 2,
     height: 8,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   goalFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4 },
-  goalValue: { fontFamily: FONT.bold, fontSize: 13, color: '#5b6376', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  goalValue: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: '#5b6376', textAlign: 'center', fontVariant: ['tabular-nums'] },
   goalTick: {
     width: 28,
     height: 28,

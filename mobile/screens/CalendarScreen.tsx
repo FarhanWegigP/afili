@@ -73,6 +73,7 @@ import {
   tabBarClearance,
   TAP,
   VERT,
+  TEKS,
   WARNA,
 } from '../theme';
 
@@ -965,7 +966,7 @@ const styles = StyleSheet.create({
   watermark: {
     fontFamily: FONT.extrabold,
     fontStyle: 'italic',
-    fontSize: 28,
+    fontSize: TEKS.judul,
     lineHeight: 40,
     letterSpacing: 1,
     color: '#9cc4ec',
@@ -1023,13 +1024,13 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontFamily: FONT.extrabold,
-    fontSize: 44,
+    fontSize: TEKS.raksasa,
     lineHeight: 46,
     color: '#3a3f45',
     letterSpacing: -1,
     textAlign: 'center',
   },
-  sheetSub: { fontFamily: FONT.medium, fontSize: 15, color: INK.muted, textAlign: 'center', marginTop: S.sm },
+  sheetSub: { fontFamily: FONT.medium, fontSize: TEKS.isi, color: INK.muted, textAlign: 'center', marginTop: S.sm },
 
   panelDay: {
     backgroundColor: '#fff',
@@ -1051,12 +1052,12 @@ const styles = StyleSheet.create({
   },
 
   weekdayRow: { flexDirection: 'row', marginBottom: 6 },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13.5, color: INK.muted },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.muted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
   gridCell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
   dateBubble: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   dateBubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
-  dateText: { fontFamily: FONT.semibold, fontSize: 16, color: '#2b3440' },
+  dateText: { fontFamily: FONT.semibold, fontSize: TEKS.besar, color: '#2b3440' },
   dateTextOn: { fontFamily: FONT.extrabold, color: '#fff' },
   // Tanggal bulan lain masih BISA dipencet — jadi warnanya teks, bukan 'mati' (#c4c9d0 = 1.66:1).
   dateTextMuted: { color: INK.muted },
@@ -1072,7 +1073,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countText: { fontFamily: FONT.bold, fontSize: 11, color: WARNA.aksen },
+  countText: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: WARNA.aksen },
   /**
    * Hijau = semua script tanggal ini udah direkam.
    *
@@ -1089,7 +1090,7 @@ const styles = StyleSheet.create({
 
   empty: {
     fontFamily: FONT.medium,
-    fontSize: 14,
+    fontSize: TEKS.kecil,
     lineHeight: 21,
     color: INK.muted,
     textAlign: 'center',
@@ -1108,20 +1109,20 @@ const styles = StyleSheet.create({
   /** Kelompok kanan: panah bulan + tombol buka/tutup. Posisinya dihitung dari
    *  tepi KANAN, jadi nggak ikut geser waktu nama bulannya ganti panjang. */
   stripKanan: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  stripBulan: { flexShrink: 1, fontFamily: FONT.extrabold, fontSize: 15, color: '#3a3f45' },
+  stripBulan: { flexShrink: 1, fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: '#3a3f45' },
   /** Tanggal yang lagi kepilih tapi bukan hari ini — di grid sebulan. */
   dateBubbleSel: { borderWidth: 2, borderColor: BLUE },
   bukaPanahAtas: { transform: [{ rotate: '90deg' }] },
   /** Ikonnya panah `back` diputar -90 derajat = panah ke bawah, artinya "buka". */
   buka: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingLeft: S.sm },
-  bukaText: { fontFamily: FONT.bold, fontSize: 13, color: BLUE },
+  bukaText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: BLUE },
   bukaPanah: { transform: [{ rotate: '-90deg' }] },
 
   stripRow: { flexDirection: 'row' },
   stripCell: { flex: 1, alignItems: 'center', gap: 8 },
   stripBubble: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   stripBubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
-  stripText: { fontFamily: FONT.semibold, fontSize: 17, color: '#2b3440' },
+  stripText: { fontFamily: FONT.semibold, fontSize: TEKS.sub, color: '#2b3440' },
   stripTextToday: { fontFamily: FONT.extrabold, color: BLUE },
   stripDot: { width: 5, height: 5, borderRadius: 2.5, marginTop: -4, backgroundColor: 'transparent' },
   /** Kembaran stripDot buat hari yang udah kelar: tinggi yang dipakai sama,
@@ -1167,7 +1168,7 @@ const styles = StyleSheet.create({
     borderColor: '#e4ebf3',
   },
   timelineCardOn: { boxShadow: '0 14px 28px -10px rgba(59,142,224,.6)' },
-  tlTitle: { flexShrink: 1, fontFamily: FONT.extrabold, fontSize: 19, color: '#3a3f45', letterSpacing: -0.2 },
+  tlTitle: { flexShrink: 1, fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#3a3f45', letterSpacing: -0.2 },
   tlTitleOn: { color: '#fff' },
   shotTag: {
     flexDirection: 'row',
@@ -1180,19 +1181,19 @@ const styles = StyleSheet.create({
   },
   // Gelap tembus, bukan putih tembus: teks putih di putih-tembus cuma 3:1.
   shotTagOn: { backgroundColor: 'rgba(0,0,0,.18)' },
-  shotText: { fontFamily: FONT.bold, fontSize: 12, color: WARNA.sukses },
+  shotText: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: WARNA.sukses },
   shotTextOn: { color: '#fff' },
   tlMeta: {
     fontFamily: FONT.regular,
     fontStyle: 'italic',
-    fontSize: 14,
+    fontSize: TEKS.kecil,
     lineHeight: 20,
     color: INK.muted,
     marginTop: 8,
   },
   tlMetaOn: { color: '#ffffff' },
-  tlHookLabel: { fontFamily: FONT.bold, fontSize: 14, color: '#fff', marginTop: 14 },
-  tlHook: { fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 20, color: '#ffffff', marginTop: 4 },
+  tlHookLabel: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: '#fff', marginTop: 14 },
+  tlHook: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 20, color: '#ffffff', marginTop: 4 },
 
   actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.lg, marginTop: S.lg },
   // recordBtn 24 vs addBtnWide 26 — dua tombol sebaris, radius beda 2px.
@@ -1208,7 +1209,7 @@ const styles = StyleSheet.create({
   },
   recordBtnDone: { borderColor: '#b6e0cd', backgroundColor: '#eefaf4' },
   recordBtnOff: { opacity: 0.45 },
-  recordText: { fontFamily: FONT.bold, fontSize: 16, color: '#4a5560' },
+  recordText: { fontFamily: FONT.bold, fontSize: TEKS.besar, color: '#4a5560' },
   recordTextDone: { color: WARNA.sukses },
   addBtn: {
     width: 52,
@@ -1218,7 +1219,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: '0 10px 20px -6px rgba(43,131,222,.6)',
   },
-  addText: { fontFamily: FONT.regular, fontSize: 26, lineHeight: 30, color: '#fff' },
+  addText: { fontFamily: FONT.regular, fontSize: TEKS.judulKartu, lineHeight: 30, color: '#fff' },
 
   detail: { marginTop: 20 },
   detailHead: {
@@ -1230,7 +1231,7 @@ const styles = StyleSheet.create({
   },
   detailTitle: {
     fontFamily: FONT.extrabold,
-    fontSize: 30,
+    fontSize: TEKS.judul,
     lineHeight: 34,
     color: '#fff',
     textAlign: 'center',
@@ -1242,7 +1243,7 @@ const styles = StyleSheet.create({
   detailPremis: {
     fontFamily: FONT.semibold,
     fontStyle: 'italic',
-    fontSize: 14,
+    fontSize: TEKS.kecil,
     lineHeight: 19,
     color: '#ffffff',
     textAlign: 'center',
@@ -1250,7 +1251,7 @@ const styles = StyleSheet.create({
   },
   detailSasaran: {
     fontFamily: FONT.regular,
-    fontSize: 12.5,
+    fontSize: TEKS.keterangan,
     lineHeight: 18,
     color: '#ffffff',
     textAlign: 'center',
@@ -1286,8 +1287,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     boxShadow: '0 6px 14px -8px rgba(0,0,0,.32)',
   },
-  factText: { fontFamily: FONT.bold, fontSize: 14, color: '#2b3440' },
-  factDuration: { fontFamily: FONT.extrabold, fontStyle: 'italic', fontSize: 17 },
+  factText: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: '#2b3440' },
+  factDuration: { fontFamily: FONT.extrabold, fontStyle: 'italic', fontSize: TEKS.sub },
   dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, marginTop: 12 },
   dot: { width: 6, height: 6, borderRadius: 3, opacity: 0.3 },
   dotOn: { width: 18, opacity: 1 },
@@ -1319,16 +1320,16 @@ const styles = StyleSheet.create({
   },
   /** Padding pindah ke sini: di ScrollView, padding di `style` motong isinya. */
   popupIsi: { padding: S.xl },
-  popupJudul: { fontFamily: FONT.extrabold, fontSize: 19, color: '#1f2937', marginBottom: S.lg },
+  popupJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#1f2937', marginBottom: S.lg },
   popupAksi: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: S.sm, marginTop: S.xl },
   popupBatal: { paddingHorizontal: S.lg, minHeight: TAP, justifyContent: 'center' },
-  popupBatalText: { fontFamily: FONT.bold, fontSize: 15, color: INK.muted },
+  popupBatalText: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: INK.muted },
   popupSimpan: { paddingHorizontal: S.xxl, minHeight: TAP, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
-  popupSimpanText: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
+  popupSimpanText: { fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: '#fff' },
 
-  detailDate: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff', textAlign: 'center', marginTop: 16 },
+  detailDate: { fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: '#fff', textAlign: 'center', marginTop: 16 },
   /** Penanda kalau tanggalnya bisa dipencet. Tanpa ini nggak ada yang nyangka. */
-  detailDateAksi: { fontFamily: FONT.bold, fontSize: 13.5, color: '#ffffff', textDecorationLine: 'underline' },
+  detailDateAksi: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: '#ffffff', textDecorationLine: 'underline' },
 
   detailScript: {
     backgroundColor: '#fff',
@@ -1349,7 +1350,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 14,
   },
-  detailScriptTitle: { fontFamily: FONT.extrabold, fontSize: 16, color: '#2b3440' },
+  detailScriptTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#2b3440' },
   editBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1361,14 +1362,14 @@ const styles = StyleSheet.create({
     borderColor: '#dbe6f2',
     backgroundColor: '#fff',
   },
-  editText: { fontFamily: FONT.bold, fontSize: 13 },
-  detailSecLabel: { fontFamily: FONT.extrabold, fontSize: 15 },
-  detailSecBody: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21, color: INK.body, marginTop: 3 },
+  editText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan },
+  detailSecLabel: { fontFamily: FONT.extrabold, fontSize: TEKS.isi },
+  detailSecBody: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 21, color: INK.body, marginTop: 3 },
   detailSecInput: { borderWidth: 1, borderColor: '#dbe6f2', backgroundColor: '#fbfdff', borderRadius: RADIUS.control },
   detailVisual: {
     fontFamily: FONT.regular,
     fontStyle: 'italic',
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: INK.muted,
   },
@@ -1389,7 +1390,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: TAP,
   },
-  captionJudul: { fontFamily: FONT.extrabold, fontSize: 16, color: '#2b3440' },
+  captionJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#2b3440' },
   captionCopy: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1398,12 +1399,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: S.md,
     borderRadius: RADIUS.control,
   },
-  captionCopyText: { fontFamily: FONT.bold, fontSize: 13.5 },
-  captionKosong: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: INK.muted },
-  captionIsi: { fontFamily: FONT.regular, fontSize: 14.5, lineHeight: 22, color: INK.body },
+  captionCopyText: { fontFamily: FONT.bold, fontSize: TEKS.kecil },
+  captionKosong: { fontFamily: FONT.regular, fontSize: TEKS.keterangan, lineHeight: 19, color: INK.muted },
+  captionIsi: { fontFamily: FONT.regular, fontSize: TEKS.isi, lineHeight: 22, color: INK.body },
   captionTag: {
     fontFamily: FONT.semibold,
-    fontSize: 13.5,
+    fontSize: TEKS.kecil,
     lineHeight: 21,
     color: '#2f76c9',
     marginTop: S.sm,
@@ -1413,7 +1414,7 @@ const styles = StyleSheet.create({
   // 4 tombol, dua per baris — muat tanpa teksnya kepotong.
   error: {
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: '#b4472f',
     backgroundColor: '#fdeae5',
@@ -1430,7 +1431,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: S.lg,
   },
-  bikinText: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
+  bikinText: { fontFamily: FONT.bold, fontSize: TEKS.besar, color: '#fff' },
   detailTools: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm, marginTop: S.lg },
   toolBtn: {
     flexGrow: 1,
@@ -1446,5 +1447,5 @@ const styles = StyleSheet.create({
     borderColor: '#e2e9f1',
     backgroundColor: '#fff',
   },
-  toolText: { fontFamily: FONT.bold, fontSize: 12.5 },
+  toolText: { fontFamily: FONT.bold, fontSize: TEKS.keterangan },
 });

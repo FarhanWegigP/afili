@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Tap from '../components/Tap';
 import { getarPilih } from '../lib/getar';
 import { useGerakPelan } from '../lib/gerakPelan';
-import { FONT, INK, WARNA } from '../theme';
+import { FONT, TEKS, INK, WARNA } from '../theme';
 
 const BIRU = '#6f9edb';
 const OREN = '#e8983f';
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   skip: { position: 'absolute', right: 26, paddingVertical: 6, paddingHorizontal: 2 },
   skipText: {
     fontFamily: FONT.medium,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     letterSpacing: 1.4,
     color: INK.muted,
     textTransform: 'uppercase',
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
   },
   // Biru solid + label putih: kebaca jelas sebagai aksi utama. Label gelap di
   // biru pucat (#6f9edb) lolos kontras tapi kelihatan kayak tombol mati.
-  nextText: { fontFamily: FONT.semibold, fontSize: 17, letterSpacing: 0.3, color: '#ffffff' },
+  nextText: { fontFamily: FONT.semibold, fontSize: TEKS.sub, letterSpacing: 0.3, color: '#ffffff' },
 
   pilWrap: { paddingHorizontal: 28 },
   pil: {
@@ -504,6 +504,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pilText: { fontFamily: FONT.semibold, fontSize: 19, letterSpacing: 0.2, color: '#ffffff' },
+  pilText: { fontFamily: FONT.semibold, fontSize: TEKS.judulKecil, letterSpacing: 0.2, color: '#ffffff' },
   pilTextOren: { color: WARNA.labelDiOren },
 });

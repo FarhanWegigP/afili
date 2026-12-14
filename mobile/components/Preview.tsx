@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Tap from './Tap';
 import { StrokeIcon } from './icons';
 import * as videoTools from '../modules/video-tools';
-import { BLUE, FONT, GUTTER, RADIUS, S } from '../theme';
+import { BLUE, FONT, TEKS, GUTTER, RADIUS, S } from '../theme';
 
 const HANDLE = 22;
 /** Tinggi track — sekaligus tinggi filmstrip & area sentuh pegangan. */
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff' },
+  title: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#fff' },
 
   bottom: {
     position: 'absolute',
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   },
   error: {
     fontFamily: FONT.semibold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: '#ffd9d3',
     backgroundColor: 'rgba(150,40,25,.8)',
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   },
 
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.sm },
-  time: { fontFamily: FONT.bold, fontSize: 12.5, color: '#fff', fontVariant: ['tabular-nums'] },
+  time: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, color: '#fff', fontVariant: ['tabular-nums'] },
   timeCut: { color: '#bfe4ff' },
 
   track: { height: TRACK_H, justifyContent: 'center' },
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
 
   fineRow: { flexDirection: 'row', gap: S.md, marginTop: S.xs },
   fine: { flex: 1, alignItems: 'center', gap: S.xs },
-  fineLabel: { fontFamily: FONT.semibold, fontSize: 12, color: 'rgba(255,255,255,.9)' },
+  fineLabel: { fontFamily: FONT.semibold, fontSize: TEKS.mikro, color: 'rgba(255,255,255,.9)' },
   fineCtrl: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -485,18 +485,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: S.xs,
   },
   fineBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  fineSign: { fontFamily: FONT.bold, fontSize: 19, lineHeight: 22, color: '#fff' },
+  fineSign: { fontFamily: FONT.bold, fontSize: TEKS.judulKecil, lineHeight: 22, color: '#fff' },
   fineValue: {
     minWidth: 52,
     textAlign: 'center',
     fontFamily: FONT.bold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     color: '#fff',
   },
 
   hint: {
     fontFamily: FONT.regular,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     lineHeight: 17,
     color: 'rgba(255,255,255,.9)',
     marginTop: S.xs,
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ghostText: { fontFamily: FONT.bold, fontSize: 15.5, color: '#fff' },
+  ghostText: { fontFamily: FONT.bold, fontSize: TEKS.besar, color: '#fff' },
   primary: {
     flex: 1,
     minHeight: 52,
@@ -524,5 +524,5 @@ const styles = StyleSheet.create({
     gap: S.sm,
   },
   primaryBusy: { opacity: 0.7 },
-  primaryText: { fontFamily: FONT.extrabold, fontSize: 16, color: '#fff' },
+  primaryText: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#fff' },
 });

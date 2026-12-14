@@ -8,7 +8,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tap from './Tap';
-import { FONT, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
+import { FONT, TEKS, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
 
 export default function Segmen<T extends string>({
   opsi,
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   },
   segKecil: { minHeight: 34 },
   segOn: { backgroundColor: WARNA.aksenIsi, boxShadow: SHADOW.sm },
-  teks: { fontFamily: FONT.bold, fontSize: 14, color: INK.muted },
-  teksKecil: { fontSize: 13 },
+  teks: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: INK.muted },
+  teksKecil: { fontSize: TEKS.keterangan },
   teksOn: { color: '#fff' },
 });

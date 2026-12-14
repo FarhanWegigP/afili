@@ -44,7 +44,7 @@ import InputJumlah from '../components/InputJumlah';
 import { PILIHAN_MENIT, ubahSetelan, useSetelan } from '../lib/setelan';
 import { useStatusSync } from '../lib/sync';
 import type { Nav } from '../navigation';
-import { FONT, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
+import { FONT, TEKS, GUTTER, INK, RADIUS, S, SHADOW, TAP, WARNA } from '../theme';
 
 const VERSI = Constants.expoConfig?.version ?? '';
 
@@ -533,7 +533,7 @@ export default function AkunScreen({ nav }: { nav: Nav }) {
 const styles = StyleSheet.create({
   catatanKartu: {
     fontFamily: FONT.regular,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: INK.muted,
     paddingHorizontal: S.lg,
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: '#f4f6f9' },
   pudar: { position: 'absolute', top: 0, left: 0, right: 0 },
-  judul: { fontFamily: FONT.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: INK.title },
+  judul: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 34, letterSpacing: -0.6, color: INK.title },
 
   kartu: {
     backgroundColor: '#fff',
@@ -563,14 +563,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: FONT.extrabold, fontSize: 22, color: '#8d7a4f' },
+  avatarText: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#8d7a4f' },
   profilIsi: { flex: 1, minWidth: 0 },
-  nama: { fontFamily: FONT.extrabold, fontSize: 18, color: INK.title },
-  email: { fontFamily: FONT.regular, fontSize: 14, color: INK.muted, marginTop: 2 },
+  nama: { fontFamily: FONT.extrabold, fontSize: TEKS.sub, color: INK.title },
+  email: { fontFamily: FONT.regular, fontSize: TEKS.kecil, color: INK.muted, marginTop: 2 },
   profilBawah: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: S.sm },
   penyedia: {
     fontFamily: FONT.semibold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     color: INK.muted,
     backgroundColor: '#eef1f5',
     paddingHorizontal: S.sm,
@@ -578,10 +578,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     overflow: 'hidden',
   },
-  ubah: { fontFamily: FONT.bold, fontSize: 14, color: WARNA.aksen },
+  ubah: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: WARNA.aksen },
   inputNama: {
     fontFamily: FONT.bold,
-    fontSize: 16,
+    fontSize: TEKS.besar,
     color: INK.title,
     borderWidth: 1.5,
     borderColor: WARNA.aksenIsi,
@@ -591,13 +591,13 @@ const styles = StyleSheet.create({
   },
   editAksi: { flexDirection: 'row', justifyContent: 'flex-end', gap: S.sm, marginTop: S.sm },
   editBtn: { minHeight: TAP, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
-  editBatal: { fontFamily: FONT.bold, fontSize: 15, color: INK.muted },
-  editSimpan: { fontFamily: FONT.extrabold, fontSize: 15, color: WARNA.aksen },
-  status: { fontFamily: FONT.medium, fontSize: 13, color: INK.muted, marginTop: S.sm, marginLeft: S.xs },
+  editBatal: { fontFamily: FONT.bold, fontSize: TEKS.isi, color: INK.muted },
+  editSimpan: { fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: WARNA.aksen },
+  status: { fontFamily: FONT.medium, fontSize: TEKS.keterangan, color: INK.muted, marginTop: S.sm, marginLeft: S.xs },
 
   ajak: { marginTop: S.lg, paddingVertical: S.lg, gap: S.sm },
-  ajakJudul: { fontFamily: FONT.extrabold, fontSize: 16, color: INK.title },
-  ajakIsi: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: INK.body },
+  ajakJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: INK.title },
+  ajakIsi: { fontFamily: FONT.regular, fontSize: TEKS.kecil, lineHeight: 20, color: INK.body },
   ajakBtn: {
     marginTop: S.xs,
     alignSelf: 'flex-start',
@@ -607,11 +607,11 @@ const styles = StyleSheet.create({
     backgroundColor: WARNA.aksenIsi,
     justifyContent: 'center',
   },
-  ajakBtnText: { fontFamily: FONT.extrabold, fontSize: 15, color: '#fff' },
+  ajakBtnText: { fontFamily: FONT.extrabold, fontSize: TEKS.isi, color: '#fff' },
 
   seksi: {
     fontFamily: FONT.bold,
-    fontSize: 13,
+    fontSize: TEKS.keterangan,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     color: INK.muted,
@@ -621,8 +621,8 @@ const styles = StyleSheet.create({
   },
 
   baris: { flexDirection: 'row', alignItems: 'center', minHeight: TAP + 8, gap: S.sm },
-  barisLabel: { flex: 1, fontFamily: FONT.semibold, fontSize: 16, color: INK.title },
-  barisNilai: { fontFamily: FONT.medium, fontSize: 15, color: INK.muted },
+  barisLabel: { flex: 1, fontFamily: FONT.semibold, fontSize: TEKS.besar, color: INK.title },
+  barisNilai: { fontFamily: FONT.medium, fontSize: TEKS.isi, color: INK.muted },
   chevron: { transform: [{ rotate: '180deg' }] },
   barisAksi: { textAlign: 'center' },
   barisTengah: { justifyContent: 'center' },
@@ -634,14 +634,14 @@ const styles = StyleSheet.create({
   blok: { paddingVertical: S.md + 2, gap: S.sm + 2 },
 
   jatahAtas: { flexDirection: 'row', alignItems: 'baseline', gap: S.sm },
-  jatahAngka: { fontFamily: FONT.extrabold, fontSize: 28, lineHeight: 32, color: INK.title, fontVariant: ['tabular-nums'] },
-  jatahDari: { fontFamily: FONT.semibold, fontSize: 14, color: INK.muted },
+  jatahAngka: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 32, color: INK.title, fontVariant: ['tabular-nums'] },
+  jatahDari: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.muted },
   bar: { height: 8, borderRadius: RADIUS.pill, backgroundColor: '#e8edf3', overflow: 'hidden' },
   barIsi: { height: '100%', borderRadius: RADIUS.pill },
-  jatahKet: { fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
+  jatahKet: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.body },
   jatahUlang: { minHeight: TAP, justifyContent: 'center' },
-  jatahCatatan: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: INK.muted },
-  blokLabel: { fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
+  jatahCatatan: { fontFamily: FONT.regular, fontSize: TEKS.keterangan, lineHeight: 19, color: INK.muted },
+  blokLabel: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.body },
   pilihan: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm },
   chip: {
     minHeight: TAP,
@@ -657,6 +657,6 @@ const styles = StyleSheet.create({
   seg: { flex: 1, minHeight: TAP, borderRadius: RADIUS.chip, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: WARNA.aksenIsi, boxShadow: SHADOW.sm },
   segText: { color: INK.muted },
-  chipText: { fontFamily: FONT.bold, fontSize: 14, color: INK.title },
+  chipText: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: INK.title },
   chipTextOn: { color: '#fff' },
 });

@@ -13,7 +13,7 @@ import Tap from './Tap';
 import { StrokeIcon } from './icons';
 import { fmtLong, monthGrid, monthLabel, todayISO, toISO, WEEKDAYS } from '../lib/date';
 import { geserSamping } from '../lib/swipe';
-import { BLUE, FONT, INK, S, WARNA } from '../theme';
+import { BLUE, FONT, TEKS, INK, S, WARNA } from '../theme';
 
 export default function MonthGrid({
   selected,
@@ -194,12 +194,12 @@ const styles = StyleSheet.create({
   // layar sendirian. 36pt masih di atas ambang sentuh yang nyaman karena
   // selnya rapat dan nggak ada yang di sebelahnya bisa salah kepencet.
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.sm },
-  bulan: { fontFamily: FONT.extrabold, fontSize: 15.5, color: '#3a3f45' },
+  bulan: { fontFamily: FONT.extrabold, fontSize: TEKS.besar, color: '#3a3f45' },
   panah: { padding: S.xs },
   panahBalik: { padding: S.xs, transform: [{ rotate: '180deg' }] },
 
   weekdayRow: { flexDirection: 'row', marginBottom: 4 },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 12, color: INK.muted },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: FONT.semibold, fontSize: TEKS.mikro, color: INK.muted },
   // rowGap 8, bukan 2: lencana angka nempel di BAWAH gelembung, jadi jarak
   // antarbaris yang terlalu rapat bikin lencana baris atas keliatan nabrak
   // tanggal baris bawahnya.
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   bubbleOn: { backgroundColor: BLUE, boxShadow: '0 6px 14px -4px rgba(59,142,224,.6)' },
   /** Hari ini yang TIDAK kepilih: cuma dilingkari, biar nggak rebutan perhatian. */
   bubbleToday: { borderWidth: 1.5, borderColor: BLUE },
-  angka: { fontFamily: FONT.semibold, fontSize: 14, color: '#2b3440' },
+  angka: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: '#2b3440' },
   angkaOn: { fontFamily: FONT.extrabold, color: '#fff' },
   angkaToday: { fontFamily: FONT.extrabold, color: BLUE },
   angkaRedup: { color: '#c4c9d0' },
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   pill: { minWidth: 17, paddingHorizontal: 3, height: 15, borderRadius: 7, backgroundColor: '#e7f0fa', alignItems: 'center', justifyContent: 'center' },
   // 11, sama kayak lencana lain. Lencana angka satu-satunya teks yang boleh
   // di bawah 12: kotaknya nyempil di sel tanggal 38pt.
-  pillText: { fontFamily: FONT.bold, fontSize: 11, color: WARNA.aksen },
+  pillText: { fontFamily: FONT.bold, fontSize: TEKS.mikro, color: WARNA.aksen },
   /** Kembarannya ada di CalendarScreen (`countPillKelar`) — lihat catatan di
    *  sana soal kenapa dua grid ini dipisah. Warnanya harus sama. */
   pillKelar: { backgroundColor: '#dcf3e4' },

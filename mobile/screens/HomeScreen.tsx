@@ -30,7 +30,7 @@ import { countsByDate, nextToRecord, questPct, stats, useStore } from '../lib/st
 import { useGerakPelan } from '../lib/gerakPelan';
 import { geserSamping } from '../lib/swipe';
 import type { Nav } from '../navigation';
-import { CARD_RADIUS, FONT, GUTTER, INK, PALET, RADIUS, S, SHADOW, tabBarClearance, TAP, WARNA } from '../theme';
+import { CARD_RADIUS, FONT, TEKS, GUTTER, INK, PALET, RADIUS, S, SHADOW, tabBarClearance, TAP, WARNA } from '../theme';
 
 /** Tinggi kartu pendek di kolom kanan (Streak). */
 const PENDEK_H = 84;
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: FONT.extrabold, fontSize: 20, color: '#8d7a4f' },
+  avatarText: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#8d7a4f' },
   // Rata kiri, nempel avatar: tanpa tombol di kanan, teks di tengah bikin
   // barisnya kelihatan miring dan nama panjang kepotong sia-sia.
   greeting: { flex: 1, alignItems: 'flex-start' },
@@ -428,12 +428,12 @@ const styles = StyleSheet.create({
     // Turun dari 23: sekarang ada nama user di belakangnya, dan di iPhone
     // kecil "Selamat malam, Nama" kepotong di ukuran lama.
     fontFamily: FONT.extrabold,
-    fontSize: 18,
+    fontSize: TEKS.sub,
     lineHeight: 22,
     color: '#111',
     letterSpacing: -0.3,
   },
-  helloSub: { fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 17, color: '#67625a', marginTop: 2 },
+  helloSub: { fontFamily: FONT.regular, fontSize: TEKS.keterangan, lineHeight: 17, color: '#67625a', marginTop: 2 },
 
   hero: {
     marginTop: 26,
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
     // 44 bikin "Scripting!" nabrak maskot di iPhone 390pt. 36 masih dominan
     // tapi ada ruang napas ke karakternya.
     fontFamily: FONT.extrabold,
-    fontSize: 36,
+    fontSize: TEKS.display,
     lineHeight: 38,
     color: '#ffffff',
     letterSpacing: -0.5,
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
     fontStyle: 'italic',
     color: '#ffffff',
-    fontSize: 14,
+    fontSize: TEKS.kecil,
   },
   /**
    * Kotaknya tetap 136x180 di right:8/bottom:0 — itu yang nentuin di mana
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: FONT.extrabold,
-    fontSize: 31,
+    fontSize: TEKS.judul,
     color: '#2f5f70',
     letterSpacing: -0.3,
   },
@@ -569,9 +569,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 2,
   },
-  dayBadgeText: { fontFamily: FONT.bold, color: '#fff', fontSize: 11, lineHeight: 14 },
-  dayName: { fontFamily: FONT.bold, fontSize: 14, color: '#377689' },
-  dayNum: { fontFamily: FONT.semibold, fontSize: 19, color: '#8e6724' },
+  dayBadgeText: { fontFamily: FONT.bold, color: '#fff', fontSize: TEKS.mikro, lineHeight: 14 },
+  dayName: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: '#377689' },
+  dayNum: { fontFamily: FONT.semibold, fontSize: TEKS.judulKecil, color: '#8e6724' },
 
   cardsRow: {
     flexDirection: 'row',
@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
   },
   questTitle: {
     fontFamily: FONT.extrabold,
-    fontSize: 32,
+    fontSize: TEKS.judul,
     lineHeight: 34,
     color: '#ab7722',
     letterSpacing: -0.8,
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
   // di tangan. Digelapin sampai lewat 4.5:1.
   questSub: {
     fontFamily: FONT.semibold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     lineHeight: 17,
     color: '#7e6028',
     marginTop: S.sm,
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
   progressFill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: '#e5ac3c', borderRadius: RADIUS.pill },
   // Angkanya coklat tua, bukan putih: dia duduk pas di batas isi vs sisa bar,
   // dan putih cuma kebaca di separuhnya.
-  progressText: { fontFamily: FONT.bold, textAlign: 'center', color: '#5f410c', fontSize: 13, fontVariant: ['tabular-nums'] },
+  progressText: { fontFamily: FONT.bold, textAlign: 'center', color: '#5f410c', fontSize: TEKS.keterangan, fontVariant: ['tabular-nums'] },
   // Ruang yang dijatah buat maskot. INI knob tinggi kartunya: dua kolom saling
   // ngunci tinggi, jadi angka ini + minHeight `news` yang nentuin seberapa
   // jangkung baris bento-nya. Turunin bareng-bareng kalau mau lebih pendek lagi.
@@ -661,8 +661,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     boxShadow: '0 12px 26px -12px rgba(30,120,138,.38)',
   },
-  rekamTitle: { fontFamily: FONT.extrabold, fontSize: 32, lineHeight: 34, color: '#17708a', letterSpacing: -0.8 },
-  rekamProduk: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 19, color: '#0f4f57', marginTop: S.xs },
+  rekamTitle: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 34, color: '#17708a', letterSpacing: -0.8 },
+  rekamProduk: { fontFamily: FONT.bold, fontSize: TEKS.isi, lineHeight: 19, color: '#0f4f57', marginTop: S.xs },
   rekamCharBox: { flex: 1, minHeight: 96, marginTop: 6, marginHorizontal: -16 },
   /**
    * Kakinya mendarat di tepi BAWAH kartu, bukan di dasar kotaknya: `bottom`
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     maxWidth: '100%',
     fontFamily: FONT.bold,
-    fontSize: 12,
+    fontSize: TEKS.mikro,
     lineHeight: 16,
     color: '#1d5f66',
     // .85, bukan .7: pilnya numpuk di atas kaki maskot, dan sepatu pink yang
@@ -718,13 +718,13 @@ const styles = StyleSheet.create({
   // Teks GELAP di oren: putih di #eba562 cuma 2.1:1.
   streakAngka: {
     fontFamily: FONT.extrabold,
-    fontSize: 36,
+    fontSize: TEKS.display,
     lineHeight: 40,
     color: WARNA.labelDiOren,
     letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   },
-  streakLabel: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: WARNA.labelDiOren },
+  streakLabel: { fontFamily: FONT.bold, fontSize: TEKS.keterangan, lineHeight: 16, color: WARNA.labelDiOren },
 
   /**
    * Kartu lebar (slot Master Class lama). PUTIH, bukan pastel kayak kartu
@@ -742,8 +742,8 @@ const styles = StyleSheet.create({
   },
   dashKepala: { flexDirection: 'row', alignItems: 'center', gap: S.md },
   dashJudulBox: { flex: 1, minWidth: 0 },
-  dashJudul: { fontFamily: FONT.extrabold, fontSize: 24, lineHeight: 30, color: '#1c5893', letterSpacing: -0.5 },
-  dashSub: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.muted },
+  dashJudul: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKartu, lineHeight: 30, color: '#1c5893', letterSpacing: -0.5 },
+  dashSub: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 18, color: INK.muted },
   // Tombol teks, tapi area sentuhnya tetap 44pt.
   dashBuka: {
     flexDirection: 'row',
@@ -755,21 +755,21 @@ const styles = StyleSheet.create({
     marginRight: -S.sm,
     borderRadius: RADIUS.pill,
   },
-  dashBukaTeks: { fontFamily: FONT.bold, fontSize: 14, color: WARNA.aksen },
+  dashBukaTeks: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: WARNA.aksen },
   dashSegmen: { marginTop: S.md },
   dashIsi: { marginTop: S.lg },
   dashAngka: { flexDirection: 'row' },
   dashKolom: { flex: 1, alignItems: 'center' },
   // Angka proporsional (bawaan font), bukan tabular: angka besar yang berdiri
   // sendiri kelihatan renggang kalau tiap digitnya dipaksa selebar "0".
-  dashNum: { fontFamily: FONT.extrabold, fontSize: 28, lineHeight: 32, color: INK.title },
+  dashNum: { fontFamily: FONT.extrabold, fontSize: TEKS.judul, lineHeight: 32, color: INK.title },
   dashLabelBaris: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   dashKotak: { width: 9, height: 9, borderRadius: 2.5 },
-  dashLabel: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.body },
+  dashLabel: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 18, color: INK.body },
   dashArea: { height: AREA_DASH, marginTop: S.lg, justifyContent: 'center' },
   dashSesi: { flexDirection: 'row', alignItems: 'center', gap: S.md, height: 32 },
-  dashJam: { fontFamily: FONT.bold, fontSize: 14, color: INK.title, fontVariant: ['tabular-nums'] },
-  dashProduk: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: 14, color: INK.body },
-  dashLagi: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: INK.muted, marginTop: 2 },
-  dashKosong: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: INK.muted, textAlign: 'center' },
+  dashJam: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: INK.title, fontVariant: ['tabular-nums'] },
+  dashProduk: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: TEKS.kecil, color: INK.body },
+  dashLagi: { fontFamily: FONT.semibold, fontSize: TEKS.keterangan, lineHeight: 18, color: INK.muted, marginTop: 2 },
+  dashKosong: { fontFamily: FONT.semibold, fontSize: TEKS.kecil, lineHeight: 20, color: INK.muted, textAlign: 'center' },
 });

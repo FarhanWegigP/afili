@@ -22,7 +22,7 @@ import { getarPilih } from '../lib/getar';
 import MonthGrid from './MonthGrid';
 import Tap from './Tap';
 import { fmtLong, fromISO, menitJam, tambahJam } from '../lib/date';
-import { BLUE, FONT, INK, RADIUS, S } from '../theme';
+import { BLUE, FONT, TEKS, INK, RADIUS, S } from '../theme';
 
 /** Tinggi satu angka di roda. Di bawah 34 jentikannya gampang kelewat sebaris. */
 const ITEM = 34;
@@ -265,9 +265,9 @@ const styles = StyleSheet.create({
   chipJam: { minWidth: 66, paddingHorizontal: S.sm },
   jamGrup: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   chipOn: { borderColor: BLUE, backgroundColor: '#f2f8fe' },
-  chipTeks: { fontFamily: FONT.bold, fontSize: 15.5, color: '#1f2937' },
+  chipTeks: { fontFamily: FONT.bold, fontSize: TEKS.besar, color: '#1f2937' },
   chipTeksOn: { color: '#1d6fc4' },
-  panah: { fontFamily: FONT.bold, fontSize: 14, color: INK.muted },
+  panah: { fontFamily: FONT.bold, fontSize: TEKS.kecil, color: INK.muted },
 
   panelKalender: { marginTop: S.md },
   panel: { marginTop: S.md, justifyContent: 'center' },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   roda: { height: ITEM * TAMPIL, width: 62 },
   sel: { height: ITEM, alignItems: 'center', justifyContent: 'center' },
-  angka: { fontFamily: FONT.semibold, fontSize: 19, color: INK.muted },
-  angkaOn: { fontFamily: FONT.extrabold, fontSize: 21, color: '#1f2937' },
-  titik: { fontFamily: FONT.extrabold, fontSize: 19, color: '#1f2937' },
+  angka: { fontFamily: FONT.semibold, fontSize: TEKS.judulKecil, color: INK.muted },
+  angkaOn: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#1f2937' },
+  titik: { fontFamily: FONT.extrabold, fontSize: TEKS.judulKecil, color: '#1f2937' },
 });
