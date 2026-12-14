@@ -536,7 +536,8 @@ const styles = StyleSheet.create({
     fontSize: TEKS.keterangan,
     lineHeight: 19,
     color: INK.muted,
-    paddingHorizontal: S.lg,
+    // Kartu udah punya padding samping; dulu ditambah S.lg lagi, jadi catatan
+    // menjorok lebih dalam dari label barisnya.
     paddingVertical: S.md,
   },
   screen: { flex: 1, backgroundColor: '#f4f6f9' },

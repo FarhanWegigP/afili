@@ -856,7 +856,7 @@ export default function RecordScreen({ nav }: { nav: Nav }) {
   if (!scripts.length) {
     return (
       <Kosong
-        judul="Belum ada script buat direkam"
+        judul="Belum ada script"
         pesan="Script yang kamu bikin bakal muncul di sini."
         aksi="Bikin script"
         onPress={() => nav.select('create')}
